@@ -1,0 +1,63 @@
+name: 'Informar de un fallo'
+description: 'Algo no funciona, se ve mal o se cierra.'
+title: '[Fallo] '
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por avisar. **Lo que escribas aquí será público:** no incluyas contraseñas, claves de Steam ni datos personales.
+  - type: textarea
+    id: que-pasa
+    attributes:
+      label: '¿Qué ha pasado?'
+      description: 'Cuenta también qué esperabas que pasara.'
+    validations:
+      required: true
+  - type: textarea
+    id: pasos
+    attributes:
+      label: '¿Cómo se repite?'
+      placeholder: |
+        1. Abro...
+        2. Pulso...
+        3. Aparece...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 'Versión de Vitrina'
+      description: 'Está en Ajustes, en el apartado Acerca de Vitrina.'
+      placeholder: '0.9.0'
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: 'Versión de Windows'
+      description: 'Pulsa Windows + R y escribe winver.'
+      placeholder: 'Windows 11 24H2'
+    validations:
+      required: true
+  - type: dropdown
+    id: zona
+    attributes:
+      label: '¿Dónde ocurre?'
+      options:
+        - 'Instalar, actualizar o desinstalar'
+        - 'Abrir un juego o contar el tiempo'
+        - 'Biblioteca y fichas'
+        - 'Pantalla completa o mando'
+        - 'Emuladores'
+        - 'Copias de seguridad'
+        - 'Aspecto o rendimiento'
+        - 'Otro sitio'
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: 'Capturas o registro de errores'
+      description: |
+        Opcional. El registro es el archivo vitrina.log, en la carpeta que indica Ajustes, en Tus datos. Puede contener nombres de juegos, rutas y tu nombre de usuario de Windows: revísalo y pega solo las líneas necesarias.

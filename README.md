@@ -45,8 +45,13 @@ Si añades un campo a `Game` que influya en qué se ejecuta, inclúyelo en `Back
 ## Datos y privacidad
 
 Todo se guarda en `%APPDATA%\Vitrina`. Con un archivo vacío `portable.txt` junto al `.exe`, se guarda en `Datos`, a su lado.
-La app solo se conecta a Steam (nombres, fichas e imágenes) y a Epic (carátulas de sus juegos), además de los enlaces de imagen que pegues tú.
+La app no se conecta por su cuenta hasta que se acepta la bienvenida. Después consulta Steam (nombres, fichas e imágenes) y descarga carátulas de Epic e itch.io, salvo que se desactive en Ajustes. Los detalles están en la [política de privacidad](legal/PRIVACIDAD.md).
 La clave opcional de la API de Steam se cifra con tu cuenta de Windows.
+
+## Beta
+
+- [Notas de la versión 0.9.0](docs/notas/0.9.0.md)
+- [Lista de pruebas](docs/PRUEBAS-BETA.md), para quien quiera ayudar a probarla
 
 ## Licencia
 

@@ -1,0 +1,63 @@
+name: 'Problema con una tienda'
+description: 'Faltan juegos, sobran, salen repetidos o no se abren.'
+title: '[Tienda] '
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Lo que escribas aquí será público:** no incluyas contraseñas, claves de Steam ni datos personales.
+  - type: dropdown
+    id: tienda
+    attributes:
+      label: 'Tienda'
+      options:
+        - 'Steam'
+        - 'Epic Games'
+        - 'GOG'
+        - 'Xbox'
+        - 'Ubisoft Connect'
+        - 'EA'
+        - 'Battle.net'
+        - 'Riot'
+        - 'itch.io'
+    validations:
+      required: true
+  - type: dropdown
+    id: problema
+    attributes:
+      label: '¿Qué ocurre?'
+      multiple: true
+      options:
+        - 'Falta un juego instalado'
+        - 'Falta un juego sin instalar'
+        - 'Aparece algo que no es un juego'
+        - 'Un juego sale repetido'
+        - 'El juego no se abre'
+        - 'El tiempo jugado no es correcto'
+        - 'El nombre o la carátula no corresponden'
+    validations:
+      required: true
+  - type: textarea
+    id: detalles
+    attributes:
+      label: 'Juegos afectados y detalles'
+      description: 'Si el juego está en otro disco o en una carpeta poco habitual, indícalo.'
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 'Versión de Vitrina'
+      description: 'Está en Ajustes, en el apartado Acerca de Vitrina.'
+      placeholder: '0.9.0'
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: 'Versión de Windows'
+      description: 'Pulsa Windows + R y escribe winver.'
+      placeholder: 'Windows 11 24H2'
+    validations:
+      required: true

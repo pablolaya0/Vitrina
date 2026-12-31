@@ -1,0 +1,73 @@
+# Lista de pruebas de la beta
+
+Gracias por probar Vitrina. No hace falta completar la lista: elige lo que puedas probar con tu equipo. Lo básico lleva unos 15 minutos.
+
+Si algo no va como se describe, abre un informe en la pestaña Issues. Si todo va bien, también nos sirve saberlo, sobre todo en las tiendas marcadas con ★.
+
+## Antes de empezar
+
+- Si ya usas Vitrina, guarda una copia en **Ajustes > Tus datos > Guardar copia**.
+- Apunta tu versión de Windows: pulsa `Windows + R` y escribe `winver`.
+
+## Lo básico
+
+- [ ] El instalador se abre, se entiende y termina sin errores.
+- [ ] Al abrir Vitrina aparece la bienvenida. Si es tu primera vez, la biblioteca está vacía hasta que pulsas **Empezar**.
+- [ ] Aparecen los juegos de tus tiendas, con el nombre correcto y sin repetidos.
+- [ ] Un juego se abre al pulsar **Jugar**.
+- [ ] Al cerrar el juego, Vitrina vuelve y suma un tiempo parecido al que has jugado.
+- [ ] Los favoritos, las notas y las categorías siguen ahí después de cerrar y abrir Vitrina.
+
+## Tiendas
+
+En cada tienda que uses, comprueba que salen los juegos instalados, que se abren y que cuentan el tiempo.
+
+- [ ] Steam
+- [ ] Epic Games ★
+- [ ] GOG ★
+- [ ] Xbox ★
+- [ ] Ubisoft Connect ★
+- [ ] EA ★
+- [ ] Battle.net ★
+- [ ] Riot ★
+- [ ] itch.io ★
+
+## Mando y pantalla completa ★
+
+Entra con `F11` o con View + Menú en el mando.
+
+- [ ] La cruceta y el joystick izquierdo cambian de juego.
+- [ ] A abre el juego, B vuelve atrás, X marca como favorito e Y elige uno al azar.
+- [ ] Todo se lee bien desde lejos, en un televisor.
+
+Anota la marca y el modelo del mando.
+
+## Emuladores ★
+
+- [ ] En **Ajustes > Emuladores** puedes añadir un emulador y la carpeta con tus juegos.
+- [ ] Los juegos aparecen en la biblioteca y se abren con el emulador.
+- [ ] Se cuenta el tiempo jugado.
+
+## Copias de seguridad ★
+
+Restaurar **sustituye** toda tu biblioteca y tus ajustes por los de la copia.
+
+- [ ] Guarda una copia y después cambia la nota de un juego.
+- [ ] Restaura la copia: la nota vuelve a estar como antes.
+- [ ] Si llevas la copia a otro equipo, Vitrina te pide revisar los juegos añadidos a mano antes de abrirlos.
+
+## Pantalla y rendimiento
+
+- [ ] La interfaz se ve bien con tu escala de Windows (100 %, 125 %, 150 %…) y al pasar de un monitor a otro.
+- [ ] Se mueve con fluidez. Si no, prueba a poner **Refracción del cristal** a cero en Ajustes y cuéntanos si mejora.
+
+## Sin WebView2 ★
+
+Solo si tu equipo todavía no lo tiene. **No lo desinstales para probarlo:** otros programas lo usan.
+
+- [ ] El instalador lo descarga y Vitrina se abre después.
+
+## Al terminar
+
+- [ ] Instalar otra vez encima, con Vitrina abierta, la cierra y conserva tu biblioteca.
+- [ ] Al desinstalar, pregunta si quieres borrar tus datos y respeta lo que elijas. Si eliges **Sí**, se borran la biblioteca, las notas y el tiempo jugado.

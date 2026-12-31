@@ -3,7 +3,7 @@
 'use strict';
 /* Reloj simulado: la interfaz solo avanza cuando el tráiler pide el siguiente fotograma. */
 const reloj = window.reloj = (() => {
-  const BASE = new Date(2026, 11, 31, 21, 30).getTime(), D = Date, espera = window.setTimeout.bind(window);
+  const BASE = new Date(2026, 11, 31, 21, location.search === '?color' ? 0 : 30).getTime(), D = Date, espera = window.setTimeout.bind(window);
   let T = -9000, n = 0, tareas = new Map(), raf = new Map();
   performance.now = () => T;
   window.Date = class extends D { constructor(...a) { a.length ? super(...a) : super(BASE + T); } static now() { return BASE + T; } };

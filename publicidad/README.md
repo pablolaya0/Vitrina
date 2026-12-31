@@ -14,6 +14,7 @@
 | `analiza.html` | Mide el pulso y la energía de una canción |
 | `mp4.js` | Codificación con WebCodecs y unión en MP4 |
 | `ingles.json` | Equivalencias para la versión en inglés del vídeo; la interfaz usa los idiomas de la app |
+| `launchers.html`, `launchers.js` | TikTok de 30 s en 9:21 (1080×2520), en inglés: dos horas entre launchers y, con la vuelta de la música, Vitrina |
 | `render/` | Programa que lo une todo. Necesita .NET 10 y Chrome o Edge |
 
 Las carátulas y la canción pertenecen a sus autores: no se guardan en Git ni las cubre la licencia de Vitrina.
@@ -25,4 +26,4 @@ dotnet run --project publicidad/trailer/render -c Release -- artifacts/trailer p
 dotnet run --project publicidad/trailer/render -c Release -- artifacts/trailer video
 ```
 
-Salen dos vídeos: uno con la canción y otro solo con los efectos. Con `en` al final de la orden salen en inglés, acabados en `-en`. Con `horizontal` (y después `en`, si se quiere) salen en 16:9, acabados en `-16x9`. `comprobar` los reproduce y mide; `fotos 0,6.5,24` guarda solo esos instantes. Los vídeos no se incluyen en Git.
+Salen dos vídeos: uno con la canción y otro solo con los efectos. Con `en` al final de la orden salen en inglés, acabados en `-en`. Con `horizontal` (y después `en`, si se quiere) salen en 16:9, acabados en `-16x9`. Con `launchers en` sale el TikTok de los launchers, con su propia canción en `cancion.mp3`. `comprobar` los reproduce y mide; `fotos 0,6.5,24` guarda solo esos instantes. Los vídeos no se incluyen en Git.

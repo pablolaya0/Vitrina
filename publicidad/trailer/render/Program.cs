@@ -9,10 +9,12 @@ const int Puerto = 9471, Cdp = 9472, Fps = 60;
 var ingles = args[^1] == "en"; if (ingles) args = args[..^1];
 var horizontal = args[^1] == "horizontal"; if (horizontal) args = args[..^1]; // antes de «en»: 1920×1080 en vez de 1080×1920
 int ancho = horizontal ? 1920 : 1080, alto = horizontal ? 1080 : 1920;
+var guion = args[^1] == "launchers" ? "launchers" : "trailer"; if (guion != "trailer") { args = args[..^1]; alto = 2520; } // TikTok de los launchers, en 9:21
 var salida = Path.GetFullPath(args[0]); var modo = args[1];
 var trailer = Directory.GetCurrentDirectory(); while (!File.Exists(Path.Combine(trailer, "Vitrina.csproj"))) trailer = Path.GetDirectoryName(trailer) ?? throw new("Ejecútalo dentro del proyecto");
 var ui = Path.Combine(trailer, "ui"); trailer = Path.Combine(trailer, "publicidad", "trailer");
 var medios = Path.Combine(salida, "media"); Directory.CreateDirectory(medios);
+var nombre = guion == "trailer" ? "vitrina-trailer-bn" : "vitrina-tiktok-" + guion;
 var cuadros = new System.Collections.Concurrent.ConcurrentDictionary<int, byte[]>();
 
 if (modo == "preparar") { // copia carátula, fondo y logotipo de cada juego del tráiler
@@ -23,7 +25,7 @@ if (modo == "preparar") { // copia carátula, fondo y logotipo de cada juego del
     foreach (var (k, s) in new[] { ("cover", "-c.jpg"), ("hero", "-h.jpg"), ("logo", "-l.png") }) File.Copy(Path.Combine(args[2], "media", (string)g[k]!), Path.Combine(medios, id + s), true); n++; }
   Console.WriteLine($"{n} de {usados.Count} juegos"); return;
 }
-var pares = JsonSerializer.Deserialize<List<string[]>>(File.ReadAllText(Path.Combine(trailer, "ingles.json")))!; var usadas = new bool[pares.Count]; string cola = "?" + (ingles ? "en&" : "") + (horizontal ? "h" : ""), sufijo = (ingles ? "-en" : "") + (horizontal ? "-16x9" : "");
+var pares = JsonSerializer.Deserialize<List<string[]>>(File.ReadAllText(Path.Combine(trailer, "ingles.json")))!; var usadas = new bool[pares.Count]; string cola = "?" + (ingles ? "en&" : "") + (horizontal ? "h" : guion != "trailer" ? "g=" + guion : ""), sufijo = (ingles ? "-en" : "") + (horizontal ? "-16x9" : "");
 var web = new HttpListener(); web.Prefixes.Add($"http://127.0.0.1:{Puerto}/"); web.Start();
 _ = Task.Run(async () => { while (true) { var c = await web.GetContextAsync(); _ = Task.Run(() => Atiende(c)); } });
 
@@ -42,7 +44,7 @@ async Task Atiende(HttpListenerContext c) {
         b = File.ReadAllBytes(f);
         if (p == "/ui/index.html") {
           var t = Encoding.UTF8.GetString(b); t = System.Text.RegularExpressions.Regex.Replace(t, "<meta http-equiv=\"Content-Security-Policy\"[^>]*>", "");
-          b = Encoding.UTF8.GetBytes(t.Replace("</head>", "<link rel=\"stylesheet\" href=\"/bn.css\"></head>").Replace("<script src=\"glass.js\">", "<script src=\"/reloj.js\"></script><script src=\"/juegos.js\"></script><script src=\"/simulacro.js\"></script><script src=\"glass.js\">"));
+          b = Encoding.UTF8.GetBytes((c.Request.Url!.Query == "?color" ? t : t.Replace("</head>", "<link rel=\"stylesheet\" href=\"/bn.css\"></head>")).Replace("<script src=\"glass.js\">", "<script src=\"/reloj.js\"></script><script src=\"/juegos.js\"></script><script src=\"/simulacro.js\"></script><script src=\"glass.js\">"));
         }
         if (p.StartsWith("/ui/") && p.EndsWith(".js")) b = Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(b).Replace("https://media.vitrina.example/", "/media/").Replace("loading=\"lazy\"", "").Replace("decoding=\"async\"", "decoding=\"sync\""));
       }
@@ -70,7 +72,7 @@ try {
 
   if (modo == "analizar") { var p = await Abre(raiz + "analiza.html"); await Task.Delay(500); Console.WriteLine(await p.Js("analizar()")); return; }
   if (modo == "comprobar") { var p = await Abre(raiz + "comprobar.html" + cola); await Task.Delay(800); Console.WriteLine(await p.Js("comprobar()")); return; }
-  var esc = await Abre(raiz + "trailer.html" + cola);
+  var esc = await Abre(raiz + guion + ".html" + cola);
   await esc.Cdp("Emulation.setDeviceMetricsOverride", new() { ["width"] = ancho, ["height"] = alto, ["deviceScaleFactor"] = 1, ["mobile"] = false });
   for (int i = 0; i < 100 && (await esc.Js("typeof listo"))?.ToString() != "function"; i++) await Task.Delay(100);
   Console.WriteLine("listo: " + await esc.Js("listo()"));
@@ -85,7 +87,7 @@ try {
     }
     Console.WriteLine("errores: " + await esc.Js("errores.join(' | ')")); return;
   }
-  foreach (var v in new[] { $"vitrina-trailer-bn{sufijo}.mp4", $"vitrina-trailer-bn-sin-cancion{sufijo}.mp4" }) File.Delete(Path.Combine(salida, v)); // que un fallo no deje pasar el anterior
+  foreach (var v in new[] { $"{nombre}{sufijo}.mp4", $"{nombre}-sin-cancion{sufijo}.mp4" }) File.Delete(Path.Combine(salida, v)); // que un fallo no deje pasar el anterior
   int total = args.Length > 2 ? int.Parse(args[2]) : int.Parse((await esc.Js("TOTAL"))!.ToString()); var cod = await Abre(raiz + "codificar.html" + cola); await Task.Delay(800);
   await esc.Cdp("Page.bringToFront"); // una pestaña tapada no se dibuja
   var fin2 = cod.Js($"codificar({total},{Fps})"); var sw = Stopwatch.StartNew();

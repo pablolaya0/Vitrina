@@ -37,8 +37,8 @@ async function sonido(conCancion) {
 async function codificar(total, fps) {
   const A = await sonido(true), F = await sonido(false), V = { tipo: 'vide', escala: fps * 256, muestras: [], w: AN, h: AL }; let cfg, falla;
   const e = new VideoEncoder({ error: x => { falla = x; }, output: (c, m) => { if (m?.decoderConfig) cfg ??= m.decoderConfig; const d = new Uint8Array(c.byteLength); c.copyTo(d); V.muestras.push({ d, n: 256, k: c.type === 'key' }); } });
-  const base = { width: AN, height: AL, framerate: fps, bitrate: 18e6, bitrateMode: 'variable', latencyMode: 'quality', avc: { format: 'avc' } };
-  let usa; for (const codec of ['avc1.64002a', 'avc1.4d002a', 'avc1.42002a']) for (const hardwareAcceleration of ['prefer-hardware', 'no-preference']) { const c = { ...base, codec, hardwareAcceleration }; if (!usa && (await VideoEncoder.isConfigSupported(c)).supported) usa = c; }
+  const base = { width: AN, height: AL, framerate: fps, bitrate: AL > 1920 ? 22e6 : 18e6, bitrateMode: 'variable', latencyMode: 'quality', avc: { format: 'avc' } };
+  let usa; for (const codec of AL > 1920 ? ['avc1.640033', 'avc1.4d0033'] : ['avc1.64002a', 'avc1.4d002a', 'avc1.42002a']) for (const hardwareAcceleration of ['prefer-hardware', 'no-preference']) { const c = { ...base, codec, hardwareAcceleration }; if (!usa && (await VideoEncoder.isConfigSupported(c)).supported) usa = c; }
   if (!usa) throw new Error('Este navegador no codifica H.264'); e.configure(usa);
   for (let n = 0; n < total; n++) {
     const r = await fetch('/cuadro/' + n); if (!r.ok) throw new Error('Falta el fotograma ' + n);
@@ -48,7 +48,7 @@ async function codificar(total, fps) {
   await e.flush(); const d = cfg.description, avcC = new Uint8Array(d.buffer ?? d, d.byteOffset ?? 0, d.byteLength), cs = cfg.colorSpace ?? {};
   const P = { bt709: 1, smpte170m: 6 }[cs.primaries] ?? 1, M = { bt709: 1, smpte170m: 6 }[cs.matrix] ?? 1;
   V.entrada = caja('avc1', n32(0), n16(0, 1), n32(0, 0, 0, 0), n16(AN, AL), n32(0x480000, 0x480000, 0), n16(1), new Uint8Array(32), n16(24, 0xffff), caja('avcC', avcC), caja('colr', tx('nclx'), n16(P, 1, M), n8(cs.fullRange ? 128 : 0)));
-  const b = mp4(V, A, total / fps); await fetch('/vitrina-trailer-bn' + SUFIJO + '.mp4', { method: 'POST', body: b }); await fetch('/vitrina-trailer-bn-sin-cancion' + SUFIJO + '.mp4', { method: 'POST', body: mp4(V, F, total / fps) });
+  const b = mp4(V, A, total / fps); await fetch('/' + NOMBRE + SUFIJO + '.mp4', { method: 'POST', body: b }); await fetch('/' + NOMBRE + '-sin-cancion' + SUFIJO + '.mp4', { method: 'POST', body: mp4(V, F, total / fps) });
   return `${V.muestras.length} fotogramas, ${usa.codec} (${usa.hardwareAcceleration}), ${(b.size / 1e6).toFixed(1)} MB, color ${JSON.stringify(cs)}`;
 }
 async function escucha() { const b = await musica(), o = []; for (let s = 0; s < 30; s++) { let e = 0, p = 0; for (const x of b.getChannelData(0).subarray(s * 48000, (s + 1) * 48000)) { e += x * x; p = Math.max(p, Math.abs(x)); } o.push(`${s}: ${(10 * Math.log10(e / 48000 + 1e-9)).toFixed(0)}/${p.toFixed(2)}`); } return o.join('  '); }

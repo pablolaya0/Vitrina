@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<!-- Vitrina - Copyright (C) 2026 pablolaya_. SPDX-License-Identifier: GPL-3.0-only -->
+<html lang="en"><head><meta charset="utf-8"><title>TikTok: los launchers</title>
+<style>
+*{box-sizing:border-box;margin:0}
+html{height:5200px;scrollbar-width:none;background:#fff}
+body{position:fixed;inset:0;width:1080px;height:2520px;overflow:hidden;font-family:"Segoe UI Variable Display","Segoe UI",sans-serif;color:#26242e}
+.capa{position:absolute;inset:0;overflow:hidden}
+#fondo{position:absolute;left:0;top:0;width:1080px;height:2520px}
+.txt{position:absolute;left:50px;right:50px;text-align:center;font-weight:700;font-size:100px;line-height:1.1;letter-spacing:-.035em}
+.txt span{display:inline-block;white-space:pre}
+.txt em{font-style:normal;background:linear-gradient(100deg,#6a55cc,#2f86ad 34%,#b8663a 66%,#6a55cc);background-size:200% 100%;-webkit-background-clip:text;color:transparent;padding:0 .06em .16em;margin:0 -.06em -.16em}
+.cristal{background:linear-gradient(135deg,rgba(255,255,255,.86),rgba(255,255,255,.58) 45%,rgba(255,255,255,.74));box-shadow:0 26px 60px rgba(92,80,120,.26),inset 0 0 0 2px rgba(255,255,255,.95),inset 0 -12px 30px rgba(176,160,245,.16)}
+.vent{position:absolute;left:0;top:0;width:740px;padding:34px 38px;border-radius:46px;display:flex;align-items:center;gap:30px}
+.vent>i{flex:none;width:108px;height:108px;border-radius:32px;background:#26242e;display:grid;place-items:center;font:700 62px "Segoe UI Variable Display","Segoe UI";color:#fff}
+.vent>i svg{width:64px;height:64px;fill:#fff}
+.vent>div{flex:1;font-weight:650;font-size:44px;letter-spacing:-.02em;line-height:1.15}
+.vent small{display:block;font-weight:400;font-size:33px;letter-spacing:0;opacity:.78;margin-top:6px}
+.vent u{display:block;height:14px;margin-top:18px;border-radius:9px;background:rgba(60,52,84,.14);overflow:hidden}.vent u b{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#8f7be8,#6fc0dd)}
+#reloj{position:absolute;left:0;right:0;top:640px;display:flex;justify-content:center}
+#reloj span{padding:16px 46px 22px;border-radius:60px;font-weight:650;font-size:70px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#ventana{position:absolute;left:0;top:0;width:928px;height:1560px;border-radius:46px;padding:14px;background:linear-gradient(135deg,#fff,rgba(214,206,244,.8) 40%,#fff);box-shadow:0 60px 140px rgba(92,80,120,.36),inset 0 0 0 2px #fff}
+#ventana iframe{border:0;width:100%;height:100%;display:block;border-radius:32px;background:#f1efec}
+#toque{position:absolute;width:70px;height:70px;margin:-35px;border-radius:50%;border:5px solid #6a55cc}
+.fila{position:absolute;left:0;right:0;display:flex;justify-content:center;gap:15px}
+.logo{width:92px;height:92px;border-radius:30px;display:grid;place-items:center}.logo svg{width:52px;height:52px;fill:#26242e}
+.sello{position:absolute;left:0;right:0;top:1560px;text-align:center}
+.sello span{display:inline-block;padding:18px 70px 34px;border-radius:90px;font-weight:750;font-size:150px;letter-spacing:-.04em}
+#marca{position:absolute;left:0;right:0}#marca img{width:460px;height:460px;border-radius:112px;box-shadow:0 50px 120px rgba(92,80,120,.38);display:block;margin:0 auto}
+#nombre{position:absolute;left:0;right:0;text-align:center;font-weight:350;font-size:124px;text-transform:uppercase}
+.linea{position:absolute;left:50px;right:50px;text-align:center;font-weight:700;font-size:78px;letter-spacing:-.03em;line-height:1.12}
+.linea .cristal{display:inline-block;padding:24px 62px 32px;border-radius:70px;font-size:60px}
+#hora{position:absolute;left:0;right:0;top:900px;text-align:center;font-weight:700;font-size:270px;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.gota{position:absolute;left:0;top:0;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.8),inset 14px 20px 44px rgba(255,255,255,.7),inset -20px -26px 60px rgba(150,130,220,.22),0 40px 90px rgba(92,80,120,.22)}
+#destello{position:absolute;inset:0;background:#fff}
+</style></head><body>
+<svg id="defs" width="0" height="0" style="position:absolute"></svg>
+<canvas id="fondo"></canvas>
+<div id="ventana"><iframe src="/ui/index.html?color"></iframe><div id="toque"></div></div>
+<div id="chips" class="capa"></div>
+<div id="caos" class="capa"></div>
+<div id="reloj"><span class="cristal"></span></div>
+<div id="final" class="capa"><div id="hora">9:01 PM</div><div id="marca"><img src="/ui/icon.png" alt=""></div><div id="nombre">Vitrina</div></div>
+<div id="textos" class="capa"></div>
+<div id="gotas" class="capa"></div>
+<div id="destello"></div>
+<script src="formato.js"></script><script src="liquido.js"></script><script src="launchers.js"></script></body></html>

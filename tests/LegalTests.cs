@@ -12,6 +12,16 @@ static class LegalTests
         Check.True(Read("privacidad").StartsWith("# Privacidad")); Check.True(Read("avisos").Contains("Microsoft.Web.WebView2"));
     }
 
+    [Test] static void La_estetica_nueva_se_aplica_una_vez_y_respeta_lo_elegido()
+    {
+        var old = new Settings { Theme = "dark", Accent = "#5ac8fa" }.Renew();
+        Check.Equal("light", old.Theme); Check.Equal("#b8a9f6", old.Accent);
+        old.Theme = "dark"; old.Accent = "#5ac8fa"; old.Renew();
+        Check.Equal("dark", old.Theme); Check.Equal("#5ac8fa", old.Accent);
+        var own = new Settings { Theme = "dark", Accent = "#ff8a5c" }.Renew();
+        Check.Equal("dark", own.Theme); Check.Equal("#ff8a5c", own.Accent);
+    }
+
     [Test] static void Conectarse_exige_permiso_y_una_copia_no_lo_concede()
     {
         using var t = new Temp();

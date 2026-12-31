@@ -31,7 +31,7 @@ public class MainForm : Form
         _startHidden = tray || store.Settings.StartMinimized;
         _bridge = new Bridge(store, this);
         Text = "Vitrina";
-        BackColor = store.Settings.Theme == "light" ? Color.FromArgb(226, 232, 240) : Color.FromArgb(12, 15, 22);
+        BackColor = store.Settings.Theme == "light" ? Color.FromArgb(241, 239, 236) : Color.FromArgb(18, 16, 23);
         Icon = new Icon(Assembly.GetExecutingAssembly().GetManifestResourceStream("vitrina.ico"));
         StartPosition = FormStartPosition.Manual;
         MinimumSize = new Size(LogicalToDeviceUnits(860), LogicalToDeviceUnits(560));

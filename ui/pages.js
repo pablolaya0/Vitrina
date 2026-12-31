@@ -152,7 +152,7 @@ function statsPage() {
 $('#view').addEventListener('click', e => { const o = e.target.closest('[data-open]'); if (o) openGame(o.dataset.open); });
 
 /* ---------- ajustes ---------- */
-const ACCENTS = { '#5ac8fa': 'Hielo', '#ff8a5c': 'Coral', '#ffd257': 'Ámbar', '#7be0a3': 'Menta', '#b9a2ff': 'Lavanda', '#ff7eb0': 'Rosa', '#eef2f8': 'Blanco' };
+const ACCENTS = { '#b8a9f6': 'Iris', '#5ac8fa': 'Hielo', '#ff8a5c': 'Coral', '#ffd257': 'Ámbar', '#7be0a3': 'Menta', '#ff7eb0': 'Rosa', '#eef2f8': 'Blanco' };
 function settingsPage() {
   const s = S.settings; ambient(featured());
   const range = (k, t, min, max, sub = '') => `<label class="f"><span>${t}</span><input type="range" data-range="${k}" min="${min}" max="${max}" value="${s[k]}">${sub ? `<small>${sub}</small>` : ''}</label>`;
@@ -167,7 +167,7 @@ function settingsPage() {
   <div class="panel"><h2>Comportamiento</h2>${sw('minimizeOnLaunch', s.minimizeOnLaunch, 'Minimizar al jugar', 'La ventana vuelve cuando cierras el juego.')}${sw('closeToTray', s.closeToTray, 'Seguir en la bandeja al cerrar')}${sw('autostart', S.autostart, 'Iniciar con Windows', 'Arranca en la bandeja.')}${sw('startFullscreen', s.startFullscreen, 'Abrir en pantalla completa', 'El modo pensado para mando y televisor.')}</div>
   <div class="panel"><h2>Tus datos</h2><p>Todo se guarda en ${esc(S.dataDir)}</p><div class="chips"><button class="btn" data-set="export">Guardar copia</button><button class="btn" data-set="restore">Restaurar copia</button>${S.ignored ? '<button class="btn" data-set="ignored">Recuperar juegos quitados</button>' : ''}</div></div>
   <div class="panel"><h2>Atajos</h2><div class="keys"><kbd>Ctrl F</kbd><span>Buscar</span><kbd>Ctrl N</kbd><span>Añadir un juego</span><kbd>F5</kbd><span>Actualizar biblioteca</span><kbd>F11</kbd><span>Pantalla completa</span><kbd>Ctrl clic</kbd><span>Seleccionar varios juegos</span><kbd>View + Menú</kbd><span>Pantalla completa desde el mando</span></div></div>
-  <div class="panel"><h2>Acerca de Vitrina</h2><p>Versión ${esc(S.version)}. Copyright © 2026 pablolaya_.<br>Software libre con licencia GPL-3.0: puedes usarlo, estudiarlo, modificarlo y compartirlo, siempre con la misma licencia. Se ofrece sin ninguna garantía.</p><p>Es un proyecto independiente, sin relación con Valve ni con las demás tiendas. Las marcas y carátulas pertenecen a sus propietarios.</p><div class="chips">${Object.entries(LEGAL).map(([k, t]) => `<button class="btn" data-legal="${k}">${t}</button>`).join('')}</div></div></div>`;
+  <div class="panel"><h2>Acerca de Vitrina</h2><div class="about"><img src="logo.png" alt=""><div><b>Vitrina</b>Versión ${esc(S.version)}</div></div><p>Copyright © 2026 pablolaya_.<br>Software libre con licencia GPL-3.0: puedes usarlo, estudiarlo, modificarlo y compartirlo, siempre con la misma licencia. Se ofrece sin ninguna garantía.</p><p>Es un proyecto independiente, sin relación con Valve ni con las demás tiendas. Las marcas y carátulas pertenecen a sus propietarios.</p><div class="chips">${Object.entries(LEGAL).map(([k, t]) => `<button class="btn" data-legal="${k}">${t}</button>`).join('')}</div></div></div>`;
 }
 $('#view').addEventListener('sw', async e => {
   const { k, on } = e.detail;
@@ -215,7 +215,7 @@ document.addEventListener('click', e => { const n = e.target.closest('[data-lega
 function welcome() {
   dialog({
     title: 'Te damos la bienvenida a Vitrina', w: 580, okText: 'Empezar', cancel: 'Ahora no',
-    body: `<p>Vitrina reunirá los juegos de las tiendas instaladas en este equipo. Tu biblioteca y tu tiempo de juego se guardan solo aquí.</p>
+    body: `<div class="hello"><img src="logo.png" alt=""></div><p>Vitrina reunirá los juegos de las tiendas instaladas en este equipo. Tu biblioteca y tu tiempo de juego se guardan solo aquí.</p>
       <div style="margin:12px 0">${sw('online', S.settings.autoMetadata, 'Consultar datos de juegos en internet', 'Envía a Steam los nombres de tus juegos para traer descripciones e imágenes. De Epic e itch.io solo descarga carátulas.')}</div>
       <p>Puedes cambiarlo cuando quieras en Ajustes. Vitrina es software libre con licencia GPL-3.0 y se ofrece sin garantía.</p>
       <div class="chips" style="margin-top:14px"><button type="button" class="chip" data-legal="privacidad">Privacidad</button><button type="button" class="chip" data-legal="licencia">Licencia</button></div>`,

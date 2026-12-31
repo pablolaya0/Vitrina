@@ -35,6 +35,7 @@ MinVersion=10.0.17763
 OutputDir={#Salida}
 OutputBaseFilename={#StringChange(Nombre, " ", "-")}-Instalador-{#Version}
 SetupIconFile=..\assets\vitrina.ico
+WizardSmallImageFile=..\ui\logo.png
 UninstallDisplayIcon={app}\Vitrina.exe
 UninstallDisplayName={#Nombre}
 WizardStyle=modern dynamic

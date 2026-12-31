@@ -88,8 +88,17 @@ public class Emulator
 
 public class Settings
 {
-    public string Theme { get; set; } = "dark";
-    public string Accent { get; set; } = "#5ac8fa";
+    public string Theme { get; set; } = "light";
+    public string Accent { get; set; } = "#b8a9f6";
+    /// Estética con la que se guardaron los ajustes. Al estrenar una nueva se cambian una sola vez los valores que eran los de fábrica.
+    public int Look { get; set; }
+    public Settings Renew()
+    {
+        if (Look >= 1) return this;
+        if (Accent == "#5ac8fa") { Accent = "#b8a9f6"; if (Theme == "dark") Theme = "light"; }
+        Look = 1;
+        return this;
+    }
     public int Blur { get; set; } = 10;
     public int Refraction { get; set; } = 60;
     public int CardSize { get; set; } = 176;
@@ -154,7 +163,7 @@ public class Store
     public void Load()
     {
         Data = Read<LibraryData>(LibFile) ?? RecoverFromBackup() ?? new();
-        Settings = Read<Settings>(SetFile) ?? new();
+        Settings = (Read<Settings>(SetFile) ?? new()).Renew();
         DailyBackup();
     }
 
@@ -231,7 +240,7 @@ public class Store
         settings.SteamKeyProtected = Settings.SteamKeyProtected;
         settings.Window = Settings.Window;
         settings.WelcomeDone = Settings.WelcomeDone;
-        (Data, Settings) = (data, settings);
+        (Data, Settings) = (data, settings.Renew());
         Flush();
     }
 

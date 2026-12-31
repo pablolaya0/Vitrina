@@ -87,7 +87,7 @@ function applyLook() {
   const s = S.settings, r = document.documentElement;
   r.dataset.theme = s.theme; r.style.setProperty('--card', s.cardSize + 'px'); r.style.setProperty('--accent', s.accent);
   const [R, G, B] = [1, 3, 5].map(i => { const c = parseInt(s.accent.substr(i, 2), 16) / 255; return c <= .04 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; });
-  r.style.setProperty('--on-accent', .2126 * R + .7152 * G + .0722 * B > .2 ? '#06141d' : '#fff');
+  r.style.setProperty('--on-accent', .2126 * R + .7152 * G + .0722 * B > .2 ? '#15121f' : '#fff');
   Glass.set(s.blur, s.refraction);
 }
 function setting(patch) { Object.assign(S.settings, patch); call('saveSettings', patch).catch(e => toast(e.message)); applyLook(); }
@@ -233,7 +233,7 @@ function library() {
   const list = visible(), v = $('#view'), f = ui.f, s = S.settings, showF = plain() && featured();
   ambient(featured());
   if (!S.games.length) {
-    v.innerHTML = `<div class="empty"><h2>${ui.scanning ? 'Buscando tus juegos…' : 'Tu vitrina está vacía'}</h2><p>${ui.scanning ? 'Miro en Steam, Epic, GOG, Xbox y las demás tiendas de este equipo.' : 'Vitrina reúne los juegos de todas tus tiendas. También puedes arrastrar aquí un ejecutable o un acceso directo.'}</p>
+    v.innerHTML = `<div class="empty"><img src="logo.png" alt=""><h2>${ui.scanning ? 'Buscando tus juegos…' : 'Tu vitrina está vacía'}</h2><p>${ui.scanning ? 'Miro en Steam, Epic, GOG, Xbox y las demás tiendas de este equipo.' : 'Vitrina reúne los juegos de todas tus tiendas. También puedes arrastrar aquí un ejecutable o un acceso directo.'}</p>
       ${ui.scanning ? '' : `<div><button class="btn pri" data-do="scan">${ic('sync')}Buscar juegos</button><button class="btn" data-do="add">${ic('plus')}Añadir a mano</button></div>`}</div>`; return;
   }
   const title = ui.q ? 'Resultados' : f.hidden ? 'Ocultos' : f.fav ? 'Favoritos' : f.cat || (f.source ? srcName(f.source) : f.install === 'yes' ? 'Instalados' : 'Todos los juegos');

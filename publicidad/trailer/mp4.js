@@ -2,6 +2,7 @@
    SPDX-License-Identifier: GPL-3.0-only */
 'use strict';
 /* Codifica los fotogramas en H.264 y la música en AAC con WebCodecs, y los une en un MP4. */
+const IDIOMA = location.search === '?en' ? '-en' : ''; // sufijo de los vídeos
 const junta = l => { const r = new Uint8Array(l.reduce((a, x) => a + x.length, 0)); let p = 0; for (const x of l) { r.set(x, p); p += x.length; } return r; };
 const n8 = (...v) => new Uint8Array(v), n16 = (...v) => n8(...v.flatMap(x => [x >> 8 & 255, x & 255])), n32 = (...v) => { const r = new DataView(new ArrayBuffer(v.length * 4)); v.forEach((x, i) => r.setUint32(i * 4, x)); return new Uint8Array(r.buffer); };
 const tx = s => new TextEncoder().encode(s), caja = (t, ...d) => { const b = junta(d); return junta([n32(b.length + 8), tx(t), b]); }, llena = (t, f, ...d) => caja(t, n32(f), ...d);
@@ -48,7 +49,7 @@ async function codificar(total, fps) {
   await e.flush(); const d = cfg.description, avcC = new Uint8Array(d.buffer ?? d, d.byteOffset ?? 0, d.byteLength), cs = cfg.colorSpace ?? {};
   const P = { bt709: 1, smpte170m: 6 }[cs.primaries] ?? 1, M = { bt709: 1, smpte170m: 6 }[cs.matrix] ?? 1;
   V.entrada = caja('avc1', n32(0), n16(0, 1), n32(0, 0, 0, 0), n16(1080, 1920), n32(0x480000, 0x480000, 0), n16(1), new Uint8Array(32), n16(24, 0xffff), caja('avcC', avcC), caja('colr', tx('nclx'), n16(P, 1, M), n8(cs.fullRange ? 128 : 0)));
-  const b = mp4(V, A, total / fps); await fetch('/vitrina-trailer-bn.mp4', { method: 'POST', body: b }); await fetch('/vitrina-trailer-bn-sin-cancion.mp4', { method: 'POST', body: mp4(V, F, total / fps) });
+  const b = mp4(V, A, total / fps); await fetch('/vitrina-trailer-bn' + IDIOMA + '.mp4', { method: 'POST', body: b }); await fetch('/vitrina-trailer-bn-sin-cancion' + IDIOMA + '.mp4', { method: 'POST', body: mp4(V, F, total / fps) });
   return `${V.muestras.length} fotogramas, ${usa.codec} (${usa.hardwareAcceleration}), ${(b.size / 1e6).toFixed(1)} MB, color ${JSON.stringify(cs)}`;
 }
 async function escucha() { const b = await musica(), o = []; for (let s = 0; s < 30; s++) { let e = 0, p = 0; for (const x of b.getChannelData(0).subarray(s * 48000, (s + 1) * 48000)) { e += x * x; p = Math.max(p, Math.abs(x)); } o.push(`${s}: ${(10 * Math.log10(e / 48000 + 1e-9)).toFixed(0)}/${p.toFixed(2)}`); } return o.join('  '); }

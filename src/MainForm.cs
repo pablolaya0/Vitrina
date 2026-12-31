@@ -112,6 +112,12 @@ public class MainForm : Form
     // ---------- comandos externos y bandeja ----------
     public async void Command(string cmd)
     {
+        if (cmd.StartsWith("quit "))
+        {
+            // Otra Vitrina (por ejemplo, la portátil) no se cierra al instalar o desinstalar esta
+            if (cmd[5..].Equals(Environment.ProcessPath, StringComparison.OrdinalIgnoreCase)) { _quit = true; Close(); }
+            return;
+        }
         if (cmd.StartsWith("launch ") && _store.Find(cmd[7..].Trim()) is { } g)
             try { await _bridge.Launcher.Launch(g); }
             catch (Exception ex) { _tray.ShowBalloonTip(5000, g.Name, ex.Message, ToolTipIcon.Warning); }

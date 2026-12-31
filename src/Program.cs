@@ -11,6 +11,7 @@ static class Program
         // --data <carpeta>  usa otra carpeta de datos
         // --launch <id>     lanza un juego (lo usan los accesos directos)
         // --tray            arranca en la bandeja
+        // --quit            guarda y cierra la Vitrina abierta desde este mismo .exe (lo usa el instalador)
         string Arg(string name) { int i = Array.IndexOf(args, name); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; }
 
         var exeDir = Path.GetDirectoryName(Environment.ProcessPath);
@@ -21,6 +22,14 @@ static class Program
         var pipe = "Vitrina-" + MetadataService.Norm(Environment.UserName) + "-" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(dir.ToLowerInvariant())))[..12];
 
         using var mutex = new Mutex(true, pipe, out bool first);
+        bool quit = args.Contains("--quit");
+        if (quit)
+        {
+            if (first) return;
+            Send(pipe, "quit " + Environment.ProcessPath);
+            try { if (mutex.WaitOne(10_000)) mutex.ReleaseMutex(); } catch (AbandonedMutexException) { }
+            return;
+        }
         if (!first) { Send(pipe, Arg("--launch") is { } id ? "launch " + id : "show"); return; }
 
         Directory.CreateDirectory(dir);

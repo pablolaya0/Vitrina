@@ -7,7 +7,7 @@
     <Nullable>disable</Nullable>
     <RootNamespace>Vitrina</RootNamespace>
     <AssemblyName>Vitrina</AssemblyName>
-    <Version>1.0.0</Version>
+    <Version>0.9.0</Version>
     <Product>Vitrina</Product>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <ApplicationIcon>assets\vitrina.ico</ApplicationIcon>
@@ -17,7 +17,7 @@
     <WebView2EnableCsWinRTProjection>false</WebView2EnableCsWinRTProjection>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Remove="tests\**;dist\**" />
+    <Compile Remove="tests\**;dist\**;artifacts\**" />
     <InternalsVisibleTo Include="Vitrina.Tests" />
   </ItemGroup>
   <ItemGroup>

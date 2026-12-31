@@ -22,7 +22,7 @@ No cubren la interfaz ni las tiendas que se leen del registro de Windows: GOG, U
 
 | Archivo | Contenido |
 |---|---|
-| `src/Program.cs` | Arranque, instancia única, `--launch <id>`, `--tray`, `--data <carpeta>` |
+| `src/Program.cs` | Arranque, instancia única, `--launch <id>`, `--tray`, `--data <carpeta>`, `--quit` |
 | `src/MainForm.cs` | Ventana sin marco, bandeja, pantalla completa, WebView2 |
 | `src/Bridge.cs` | Métodos que llama la interfaz, fusión de la biblioteca, cola de metadatos |
 | `src/Importers.cs`, `src/SteamFiles.cs` | Steam, Epic, GOG, Xbox, Ubisoft, EA, Battle.net, Riot, itch.io, carpetas y ROMs |

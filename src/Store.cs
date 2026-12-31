@@ -105,6 +105,8 @@ public class Settings
     public string View { get; set; } = "grid";
     public string Sort { get; set; } = "lastPlayed";
     public string Group { get; set; } = "none";
+    /// Botones del mando que se muestran: auto, xbox, playstation o nintendo.
+    public string PadLayout { get; set; } = "auto";
     public bool AmbientArt { get; set; } = true;
     public bool CloseToTray { get; set; }
     public bool StartMinimized { get; set; }

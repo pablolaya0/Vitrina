@@ -132,6 +132,7 @@ public static partial class Backup
         if (s.Accent == null || !Color().IsMatch(s.Accent)) s.Accent = def.Accent;
         s.Theme = s.Theme == "light" ? "light" : "dark";
         s.View = s.View == "list" ? "list" : "grid";
+        if (s.PadLayout is not ("xbox" or "playstation" or "nintendo")) s.PadLayout = def.PadLayout;
         s.Sort ??= def.Sort; s.Group ??= def.Group;
         s.Blur = Math.Clamp(s.Blur, 0, 30); s.Refraction = Math.Clamp(s.Refraction, 0, 100); s.CardSize = Math.Clamp(s.CardSize, 120, 280);
         s.DisabledSources = [.. (s.DisabledSources ?? []).Where(x => x != null)];

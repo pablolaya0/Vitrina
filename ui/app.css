@@ -248,3 +248,9 @@ kbd{font:12px "Segoe UI";padding:2px 8px;border-radius:7px;background:var(--fiel
 [data-theme=light] #modal .back{background:rgba(96,86,128,.24)}
 /* La barra y los botones pasan por encima de arte oscuro: necesitan un cristal más lechoso para leerse */
 [data-theme=light] #side,[data-theme=light] #top{--tint:rgba(251,250,249,.78);--dim:rgba(38,36,46,.86);--faint:rgba(38,36,46,.78)}
+/* botones del mando */
+.k svg{fill:none;stroke:currentColor;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
+.padkeys{display:flex;flex-wrap:wrap;gap:10px 20px;margin-top:12px}.padkeys span{display:flex;align-items:center;gap:7px}
+.padkeys .k{display:grid;place-items:center;min-width:28px;height:28px;padding:0 8px;border-radius:14px;background:var(--ink);color:var(--base);font-size:13px;font-weight:600}
+.padkeys .k:has(svg),#big .hints .k:has(svg){padding:0}.padkeys svg{width:15px;height:15px}#big .hints svg{width:1.7vh;height:1.7vh}
+#big .tabs .lr{align-self:center;padding:.4vh 1.1vh;margin:0 .5vh;border-radius:1.4vh;background:rgba(255,255,255,.18);font-size:1.5vh;font-weight:600}

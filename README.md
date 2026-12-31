@@ -32,7 +32,8 @@ No cubren la interfaz ni las tiendas que se leen del registro de Windows: GOG, U
 | `src/Backup.cs` | Copias de seguridad y su validación |
 | `src/Store.cs` | Datos en JSON con escritura atómica y copia diaria |
 | `ui/glass.js` | Motor de cristal: mapas de desplazamiento SVG por superficie |
-| `ui/app.js`, `ui/pages.js`, `ui/big.js` | Biblioteca; ficha, ajustes y estadísticas; modo mando |
+| `ui/app.js`, `ui/pages.js`, `ui/big.js` | Biblioteca; ficha, ajustes y estadísticas; pantalla completa |
+| `ui/pad.js` | Mando: qué modelo es, qué botones se muestran y qué hace cada uno |
 
 Para añadir una tienda basta con una función que devuelva `List<Found>` y una línea en `Importers.All`.
 

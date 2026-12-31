@@ -34,10 +34,12 @@ En cada tienda que uses, comprueba que salen los juegos instalados, que se abren
 
 ## Mando y pantalla completa ★
 
-Entra con `F11` o con View + Menú en el mando.
+Entra con `F11` o, desde el mando, con los dos botones pequeños del centro a la vez: View + Menú en Xbox, Create + Options en PlayStation, − y + en Nintendo.
 
 - [ ] La cruceta y el joystick izquierdo cambian de juego.
-- [ ] A abre el juego, B vuelve atrás, X marca como favorito e Y elige uno al azar.
+- [ ] Los botones que aparecen en pantalla son los de tu mando y hacen lo que dicen.
+- [ ] Si cambias de mando o usas el teclado, los botones en pantalla cambian también.
+- [ ] En **Ajustes > Mando** aparece el nombre de tu mando y puedes elegir otros botones.
 - [ ] Todo se lee bien desde lejos, en un televisor.
 
 Anota la marca y el modelo del mando.

@@ -5,8 +5,9 @@
 const big = {
   on: false, tab: 0, i: 0, list: [], bg: 0, src: null,
   tabs() { return [['Recientes', g => g.lastPlayed], ['Favoritos', g => g.favorite], ['Instalados', g => g.installed], ['Todos', () => true]].map(([t, f]) => [t, S.games.filter(g => !g.hidden && f(g)).sort((a, b) => t === 'Todos' ? cmp(a.name, b.name) : b.lastPlayed - a.lastPlayed || cmp(a.name, b.name))]).filter(([t, l]) => l.length || t === 'Todos'); },
-  open() { if (this.on) return; this.on = true; this.src = null; this.tab = this.i = 0; closePop(); call('fullscreen', { on: true }); document.activeElement?.blur(); $('#big').hidden = false; $('#big').innerHTML = '<div class="bgs"><img alt=""><img alt=""></div><div class="sh"></div><div class="hd"><div class="pill glass tabs" data-glass="60"></div><span class="clock"></span></div><div class="info"></div><div class="rowb"><div class="track"></div></div><div class="pill glass hints" data-glass="60"></div>'; this.sig = null; this.render(); },
-  close() { this.on = false; $('#big').hidden = true; $('#big').innerHTML = ''; call('fullscreen', { on: false }); render(); },
+  open() { if (this.on) return; this.on = true; this.src = null; this.tab = this.i = 0; closePop(); call('fullscreen', { on: true }); document.activeElement?.blur(); $('#big').hidden = false; $('#big').innerHTML = '<div class="bgs"><img alt=""><img alt=""></div><div class="sh"></div><div class="hd"><div class="pill glass tabs" data-glass="60"></div><span class="clock"></span></div><div class="info"></div><div class="rowb"><div class="track"></div></div><div class="pill glass hints" data-glass="60"></div>'; this.sig = null; motion.busy(700); this.render();
+    motion.run($('#big'), [{ opacity: 0 }, { opacity: 1 }], 260); motion.rise($('#big .track'), 3, 60, 620); motion.rise($('#big .tabs'), 2, -30, 480); motion.rise($('#big .hints'), 6, 30, 480); },
+  close() { this.on = false; motion.busy(400); $('#big').hidden = true; $('#big').innerHTML = ''; call('fullscreen', { on: false }); render(); },
   render() {
     const T = this.tabs(); this.tab = Math.min(this.tab, T.length - 1);
     const el = $('#big'), cur = this.list[this.i]?.id; this.list = T[this.tab][1];
@@ -24,12 +25,14 @@ const big = {
     const c = tr.children[this.i]; c.classList.add('on');
     const pad = parseFloat(getComputedStyle(tr).paddingLeft); tr.style.transform = `translateX(${-Math.max(0, Math.min(c.offsetLeft - pad - c.offsetWidth * 1.2, tr.scrollWidth - innerWidth))}px)`;
     const r = running(g.id);
+    const other = this.shown !== g.id; this.shown = g.id;
     $('.info', el).innerHTML = `${g.logo ? `<img class="logo" src="${media(g.logo)}" alt="${esc(g.name)}">` : `<h1>${esc(g.name)}</h1>`}<p>${r ? (r.state === 'running' ? 'Jugando ahora' : 'Abriendo…') : g.lastPlayed ? `${ago(g.lastPlayed)}, ${dur(g.playtimeSec)} en total` : g.installed ? 'Sin estrenar' : 'Sin instalar'}</p>`;
+    if (other) motion.run($('.info', el), [{ opacity: 0, transform: 'translateX(26px)' }, { opacity: 1, transform: 'none' }], 380);
     const L = pads.layout, k = (i, t) => this.padOn ? pads.key(i) : `<b class="k">${t}</b>`;
     $$('.tabs .lr', el).forEach((n, j) => { n.hidden = !this.padOn; n.textContent = j ? L.r : L.l; });
     const h = [[k(L.ok, 'Intro'), r ? 'Cerrar juego' : g.installed ? 'Jugar' : 'Instalar'], [k(2, 'F'), g.favorite ? 'Quitar favorito' : 'Favorito'], [k(3, 'R'), 'Al azar'], [k(L.back, 'Esc'), 'Salir']];
     $('.hints', el).innerHTML = h.map(([k, t]) => `<span>${k}${t}</span>`).join('');
-    const src = g.hero || g.cover; if (src !== this.src) { this.src = src; const im = $$('.bgs img', el); im[this.bg].classList.remove('on'); this.bg ^= 1; if (src) { im[this.bg].src = media(src); im[this.bg].classList.add('on'); } }
+    const src = g.hero || g.cover; if (src !== this.src) { this.src = src; const im = $$('.bgs img', el); im[this.bg].classList.remove('on'); this.bg ^= 1; if (src) { im[this.bg].src = media(src); im[this.bg].classList.add('on'); motion.run(im[this.bg], [{ transform: 'scale(1.06)' }, { transform: 'none' }], 1100); } }
   },
   do(a) {
     if ($('#modal').lastChild) { if (a === 'back') $('#modal').lastChild._close(); if (a === 'ok') document.activeElement.closest('#modal') && document.activeElement.click(); if (a === 'left' || a === 'right') { const l = $$('#modal .back:last-child footer .btn'); l[a === 'left' ? 0 : l.length - 1]?.focus(); } return; }

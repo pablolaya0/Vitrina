@@ -43,6 +43,8 @@ const Glass = (() => {
     const w = node.offsetWidth, h = node.offsetHeight; if (!w || !h) return;
     const r = Math.min(+node.dataset.glass || 20, w / 2, h / 2), bezel = Math.max(6, Math.min(r, 26));
     const b = node.dataset.blur ? +node.dataset.blur * blur / 10 : blur * .55;
+    // Con mucho desenfoque la refracción no se distingue y cuesta fotogramas en las ventanas grandes
+    if (b >= 18) { st.filter?.remove(); st.filter = null; st.rev++; node.style.backdropFilter = `blur(${b}px) saturate(1.5)`; return; }
     if (power === 0) { st.filter?.remove(); st.filter = null; node.style.backdropFilter = `blur(${b + 8}px) saturate(1.6)`; return; }
     const f = el('filter', { id: 'lg' + st.id + '_' + (++st.rev), x: 0, y: 0, width: w, height: h, filterUnits: 'userSpaceOnUse', primitiveUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' });
     f.append(el('feImage', { href: map(w, h, Math.round(r), Math.round(bezel)), x: 0, y: 0, width: w, height: h, preserveAspectRatio: 'none', result: 'm' }));

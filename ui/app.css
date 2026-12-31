@@ -34,7 +34,7 @@ svg.i.fl{fill:currentColor;stroke:none}
 
 /* fondo */
 #ambient{position:fixed;inset:0;overflow:hidden}
-#ambient i{position:absolute;inset:-90px;background-size:cover;background-position:center;opacity:0;transition:opacity 1.1s;filter:blur(46px) saturate(1.5)}
+#ambient i{position:absolute;left:-90px;top:-90px;width:calc((100% + 180px)/8);height:calc((100% + 180px)/8);transform:scale(8);transform-origin:0 0;background-size:cover;background-position:center;opacity:0;transition:opacity .7s;filter:blur(5.75px) saturate(1.5)}
 #ambient i.on{opacity:.85}
 #ambient:before{content:"";position:absolute;inset:0;background:
   radial-gradient(48% 58% at 12% 10%,var(--glow1),transparent),
@@ -55,7 +55,7 @@ svg.i.fl{fill:currentColor;stroke:none}
 
 /* estructura */
 #topedge{position:fixed;top:0;left:0;right:0;height:4px;z-index:60;cursor:ns-resize}
-#view{position:fixed;inset:0;overflow:auto;padding:88px 26px 110px calc(var(--side) + 40px);scroll-padding:96px 0 110px}
+#view{position:fixed;inset:0;overflow:hidden auto;padding:88px 26px 110px calc(var(--side) + 40px);scroll-padding:96px 0 110px}
 #view.bleed{padding:0}
 #side{position:fixed;left:14px;top:14px;bottom:14px;width:var(--side);z-index:20;display:flex;flex-direction:column;padding:12px 10px;app-region:no-drag}
 #side .brand{display:flex;align-items:center;gap:10px;padding:4px 8px 14px;font:350 16px "Segoe UI Variable Display","Segoe UI Light","Segoe UI";letter-spacing:.3em;text-transform:uppercase;color:var(--dim);app-region:drag}
@@ -117,8 +117,10 @@ svg.i.fl{fill:currentColor;stroke:none}
 .card{position:relative;display:block;width:100%;content-visibility:auto;contain-intrinsic-size:auto 300px;padding:4px;margin:-4px;border-radius:24px}
 .cover{position:relative;aspect-ratio:2/3;border-radius:20px;overflow:hidden;background:linear-gradient(150deg,#f7f5f3,color-mix(in oklab,var(--accent) 34%,#efeaf0) 45%,#f6e9e0 72%,#e2efee);box-shadow:0 8px 22px var(--shade);transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s}
 .cover img.c{width:100%;height:100%;object-fit:cover;display:block}
+.cover:before{content:"";position:absolute;z-index:1;inset:-20% 0;pointer-events:none;opacity:0;transform:translateX(-130%) skewX(-18deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.34) 42%,rgba(222,208,255,.3) 58%,transparent)}
+.card:hover .cover:before{opacity:1;transform:translateX(130%) skewX(-18deg);transition:transform .85s cubic-bezier(.3,.6,.3,1)}
 .cover:after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),inset 0 1px 0 rgba(255,255,255,.4);pointer-events:none}
-.card:hover .cover,.card:focus-visible .cover{transform:translateY(-4px);box-shadow:0 18px 38px var(--shade)}
+.card:hover .cover,.card:focus-visible .cover{transform:perspective(800px) translateY(-5px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(1.015);box-shadow:0 18px 38px var(--shade)}
 .card.off .cover img.c{filter:grayscale(.75) brightness(.72)}
 .card.sel .cover{box-shadow:0 0 0 4px var(--focus)}
 .blank{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;text-align:center;font-weight:600;color:#26242e}
@@ -174,8 +176,9 @@ button.chip:hover{background:var(--hover)}.chip.on{background:var(--ink);color:v
 .pulse{width:9px;height:9px;border-radius:5px;background:var(--accent);animation:p 1.6s infinite}@keyframes p{50%{opacity:.3}}
 
 /* ventanas y menús */
-#modal .back{position:fixed;inset:0;background:rgba(4,7,13,.42);z-index:40;display:grid;place-items:center;padding:34px;animation:fade .18s}
-.dlg{--tint:var(--tint2);width:min(var(--w,680px),100%);max-height:100%;display:flex;flex-direction:column;border-radius:32px;animation:rise .28s cubic-bezier(.2,.9,.3,1.1)}
+.back{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:34px}
+.back:before{content:"";position:absolute;inset:0;background:rgba(4,7,13,.42);animation:fade .2s}
+.dlg{--tint:var(--tint2);position:relative;width:min(var(--w,680px),100%);max-height:100%;display:flex;flex-direction:column;border-radius:32px;animation:rise .28s cubic-bezier(.2,.9,.3,1.1)}
 .dlg>header{display:flex;align-items:center;padding:20px 18px 10px 26px}.dlg>header h2{flex:1;font-size:21px}
 .dlg .body{overflow:auto;padding:8px 26px 20px;flex:1}
 .dlg>footer{display:flex;gap:10px;justify-content:flex-end;padding:14px 22px 20px;border-top:1px solid var(--hair)}
@@ -234,7 +237,7 @@ kbd{font:12px "Segoe UI";padding:2px 8px;border-radius:7px;background:var(--fiel
 #big .info{position:absolute;left:4vw;bottom:46vh;max-width:56vw}#big .info h1{font-size:6.4vh;text-shadow:0 4px 26px rgba(0,0,0,.7)}#big .info img{max-width:36vw;max-height:19vh;object-fit:contain;object-position:left bottom;filter:drop-shadow(0 6px 22px rgba(0,0,0,.7))}
 #big .info p{margin-top:2vh;font-size:2.1vh;color:var(--dim)}
 #big .rowb{position:absolute;left:0;right:0;bottom:10vh;height:34vh;overflow:hidden}#big .track{display:flex;gap:1.8vh;padding:2vh 4vw;transition:transform .32s cubic-bezier(.2,.8,.2,1);will-change:transform}
-#big .bc{flex:none;width:18.6vh;height:28vh;border-radius:2.4vh;overflow:hidden;opacity:.72;transition:.25s;background:linear-gradient(150deg,#f7f5f3,#ddd3f3 45%,#f6e9e0 72%,#dceeed);cursor:pointer;position:relative}
+#big .bc{flex:none;width:18.6vh;height:28vh;border-radius:2.4vh;overflow:hidden;opacity:.72;transition:transform .34s cubic-bezier(.2,.8,.2,1),opacity .25s;background:linear-gradient(150deg,#f7f5f3,#ddd3f3 45%,#f6e9e0 72%,#dceeed);cursor:pointer;position:relative}
 #big .bc img.c{width:100%;height:100%;object-fit:cover}#big .bc.on{opacity:1;transform:scale(1.07);box-shadow:0 0 0 .45vh #fff, 0 0 0 .8vh rgba(184,169,246,.75),0 2vh 5vh rgba(0,0,0,.6)}#big .bc.off img.c{filter:grayscale(.8) brightness(.7)}
 #big .hints{position:absolute;right:4vw;bottom:2.6vh;height:auto;border-radius:3.4vh;padding:1.1vh 2.4vh;gap:2.6vh;font-size:1.8vh}#big .hints span{display:flex;gap:.9vh;align-items:center}#big .hints b{display:grid;place-items:center;min-width:2.9vh;height:2.9vh;border-radius:1.5vh;padding:0 .7vh;background:#fff;color:#0b0f18;font-size:1.5vh}
 #big .nores{position:absolute;inset:0;display:grid;place-items:center;font-size:2.6vh}
@@ -245,7 +248,7 @@ kbd{font:12px "Segoe UI";padding:2px 8px;border-radius:7px;background:var(--fiel
 .legal{user-select:text;color:var(--dim)}pre.legal{font:12.5px/1.55 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 .legal h3{font-size:15.5px;color:var(--ink);margin:20px 0 6px}.legal p{margin-bottom:9px}.legal .li{padding-left:18px;position:relative}.legal .li:before{content:"•";position:absolute;left:4px}
 :root{color-scheme:dark}[data-theme=light]{color-scheme:light}
-[data-theme=light] #modal .back{background:rgba(96,86,128,.24)}
+[data-theme=light] .back:before{background:rgba(96,86,128,.24)}
 /* La barra y los botones pasan por encima de arte oscuro: necesitan un cristal más lechoso para leerse */
 [data-theme=light] #side,[data-theme=light] #top{--tint:rgba(251,250,249,.78);--dim:rgba(38,36,46,.86);--faint:rgba(38,36,46,.78)}
 /* botones del mando */
@@ -254,3 +257,14 @@ kbd{font:12px "Segoe UI";padding:2px 8px;border-radius:7px;background:var(--fiel
 .padkeys .k{display:grid;place-items:center;min-width:28px;height:28px;padding:0 8px;border-radius:14px;background:var(--ink);color:var(--base);font-size:13px;font-weight:600}
 .padkeys .k:has(svg),#big .hints .k:has(svg){padding:0}.padkeys svg{width:15px;height:15px}#big .hints svg{width:1.7vh;height:1.7vh}
 #big .tabs .lr{align-self:center;padding:.4vh 1.1vh;margin:0 .5vh;border-radius:1.4vh;background:rgba(255,255,255,.18);font-size:1.5vh;font-weight:600}
+/* movimiento (ver motion.js) */
+#ghosts{position:relative;z-index:45;pointer-events:none}
+.leaving,.leaving *{animation:none!important}
+.leaving.back:before{opacity:0;transition:opacity .15s}
+.nav,.seg button{position:relative}.sliding{isolation:isolate;background:none!important;box-shadow:none!important}
+.mark{position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none}
+.ib svg,.btn svg{transition:transform .3s cubic-bezier(.3,1.6,.5,1)}.ib:hover svg{transform:scale(1.12)}.btn:hover svg.fl{transform:translateX(2px) scale(1.06)}
+.nav svg{transition:transform .3s cubic-bezier(.3,1.6,.5,1)}.nav:hover svg{transform:scale(1.14)}
+.shots button{transition:transform .3s cubic-bezier(.2,.8,.2,1)}.shots button:hover{transform:scale(1.025)}
+/* Con una ventana abierta o al cambiar de página, lo de detrás usa un cristal ligero: apenas se nota y deja la gráfica libre para la animación */
+body:is(.moving,:has(.back)) :is(#side,#top .glass,.feature .glass,.hero .glass){backdrop-filter:blur(6px) saturate(1.5)!important}

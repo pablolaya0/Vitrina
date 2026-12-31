@@ -69,8 +69,10 @@ const events = {
   game(g) {
     const i = S.games.findIndex(x => x.id === g.id);
     if (i < 0) { S.games.push(g); renderSoon(); return; }
+    const liked = g.favorite && !S.games[i].favorite;
     S.games[i] = g; side(); refreshCard(g.id);
     if (ui.route === 'game' && ui.gameId === g.id) keepScroll(render);
+    if (liked) $$(`[data-a=fav] svg, #view .card[data-id="${g.id}"] .badge i`).forEach(motion.pop);
     if (ui.route === 'library') { const f = featured(); if (f?.id === g.id) feature(); ambient(f); }
     big.on && big.render();
   },
@@ -123,7 +125,7 @@ function side() {
   const n = (id, icon, label, on, count) => `<button class="nav ${on ? 'on' : ''}" data-nav="${esc(id)}" ${on ? 'aria-current="page"' : ''}>${ic(icon)}<span>${esc(label)}</span>${count ? `<b>${count}</b>` : ''}</button>`;
   const cnt = k => { const m = new Map(); all.forEach(g => [].concat(k(g)).forEach(v => m.set(v, (m.get(v) || 0) + 1))); return [...m]; };
   const cats = cnt(g => g.categories).sort((a, b) => cmp(a[0], b[0])), hid = S.games.length - all.length;
-  const el = $('#side'), y = $('.scroll', el)?.scrollTop ?? 0;
+  const el = $('#side'), y = $('.scroll', el)?.scrollTop ?? 0, was = $('.nav.on', el), wasId = was?.dataset.nav, from = was?.getBoundingClientRect();
   el.innerHTML = `<div class="brand"><img src="icon.png" alt="">Vitrina</div><div class="scroll">
     ${n('all', 'grid', 'Todos los juegos', lib && !f.source && !f.cat && !f.fav && !f.hidden && f.install === 'all', all.length)}
     ${n('installed', 'disk', 'Instalados', lib && f.install === 'yes' && !f.source && !f.cat, all.filter(g => g.installed).length)}
@@ -135,6 +137,7 @@ function side() {
     <button class="nav" data-nav="scan" ${ui.scanning ? 'disabled' : ''}>${ic('sync')}<span>${ui.scanning ? 'Buscando juegos…' : 'Actualizar biblioteca'}</span></button>
     ${n('stats', 'chart', 'Estadísticas', ui.route === 'stats')}${n('settings', 'gear', 'Ajustes', ui.route === 'settings')}</div>`;
   $('.scroll', el).scrollTop = y; metaLine();
+  const cur = $('.nav.on', el); if (cur && cur.dataset.nav !== wasId) motion.slide(from, cur);
 }
 function metaLine() { const m = $('#metaline'); if (m) { m.hidden = !ui.meta; if (ui.meta) m.innerHTML = `<i class="pulse"></i><span>Completando fichas: ${ui.meta.left}</span>`; } }
 $('#side').addEventListener('click', e => {
@@ -203,10 +206,12 @@ async function go(route, back) {
   ui.route = route; closePop(); side(); top_(); render(); dock();
   $('#view').scrollTop = route === 'library' && back ? ui.scroll : 0;
 }
-function openGame(id) { ui.gameId = id; ui.sel.clear(); go('game'); }
+function openGame(id) { motion.pick(id); ui.gameId = id; ui.sel.clear(); go('game'); }
 function render() {
+  const was = motion.before();
   $('#view').classList.toggle('bleed', ui.route === 'game');
   ({ library, game: gamePage, stats: statsPage, settings: settingsPage })[ui.route]();
+  queueMicrotask(() => motion.after(was)); // cuando ya se ha repuesto el desplazamiento
 }
 
 /* ---------- biblioteca ---------- */
@@ -226,7 +231,7 @@ function refreshCard(id) { const g = game(id); if (g) $$(`#view [data-id="${id}"
 function feature() {
   const el = $('#feature'), g = featured(); if (!el || !g) return;
   const r = running(g.id);
-  el.innerHTML = `<div class="feature" data-id="${g.id}">${g.hero || g.cover ? `<img class="bg" src="${media(g.hero || g.cover)}" alt="">` : ''}${g.logo ? `<img class="logo" src="${media(g.logo)}" alt="${esc(g.name)}">` : `<h1>${esc(g.name)}</h1>`}
+  el.innerHTML = `<div class="feature" data-id="${g.id}">${g.hero || g.cover ? `<img class="bg" decoding="async" src="${media(g.hero || g.cover)}" alt="">` : ''}${g.logo ? `<img class="logo" src="${media(g.logo)}" alt="${esc(g.name)}">` : `<h1>${esc(g.name)}</h1>`}
     <div class="bar glass" data-glass="30" data-blur="5"><button class="btn pri" data-go>${r ? 'En marcha' : ic('play') + (g.lastPlayed ? 'Seguir jugando' : 'Jugar')}</button><small>${g.lastPlayed ? `${ago(g.lastPlayed)}, ${dur(g.playtimeSec)} en total` : 'Aún no lo has estrenado'}</small></div></div>`;
 }
 function library() {
@@ -326,7 +331,7 @@ $('#dock').addEventListener('click', async e => {
 });
 
 /* ---------- menús, diálogos, avisos ---------- */
-function closePop() { $('#pop').innerHTML = ''; }
+function closePop() { for (const p of [...$('#pop').children]) motion.leave(p, null, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.96)' }], 110); }
 function popover(at, html) {
   closePop();
   const p = document.createElement('div'); p.className = 'menu glass'; p.dataset.glass = 22; p.dataset.blur = 26; p.setAttribute('role', 'menu'); p.innerHTML = html;
@@ -351,7 +356,7 @@ function dialog({ title, body, ok, okText = 'Guardar', cancel = 'Cancelar', w = 
   b.className = 'back';
   b.innerHTML = `<form class="dlg glass" data-glass="32" data-blur="26" style="--w:${w}px" role="dialog" aria-modal="true" aria-label="${esc(title)}"><header><h2>${esc(title)}</h2><button type="button" class="ib" data-x aria-label="Cerrar">${ic('x')}</button></header><div class="body">${body}</div>${ok ? `<footer>${extra}<button type="button" class="btn" data-x>${cancel}</button><button class="btn ${danger ? 'danger' : 'pri'}">${okText}</button></footer>` : ''}</form>`;
   m.append(b);
-  const close = () => { b.remove(); last?.isConnected && last.focus(); };
+  const close = () => { if (b._gone) return; b._gone = 1; motion.leave(b, form, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(10px) scale(.97)' }], 150); last?.isConnected && last.focus(); };
   b.addEventListener('mousedown', e => { if (e.target === b) b._d = 1; }); b.addEventListener('mouseup', e => { if (e.target === b && b._d) close(); b._d = 0; });
   b.addEventListener('click', e => { if (e.target.closest('[data-x]')) close(); });
   const form = $('form', b);
@@ -361,7 +366,13 @@ function dialog({ title, body, ok, okText = 'Guardar', cancel = 'Cancelar', w = 
   return { el: form, close };
 }
 const confirmBox = (title, text, okText, ok) => dialog({ title, body: `<p>${esc(text)}</p>`, okText, ok, w: 440, danger: 1 });
-function toast(t) { const d = document.createElement('div'); d.className = 'toast glass'; d.dataset.glass = 22; d.textContent = t; const b = $('#toasts'); b.append(d); while (b.children.length > 4) b.firstChild.remove(); setTimeout(() => d.remove(), 3500 + t.length * 45); }
+function toast(t) { const d = document.createElement('div'); d.className = 'toast glass'; d.dataset.glass = 22; d.textContent = t; const b = $('#toasts'); b.append(d); while (b.children.length > 4) b.firstChild.remove(); setTimeout(() => dropToast(d), 3500 + t.length * 45); }
+function dropToast(d) {
+  if (!d.isConnected) return;
+  const rest = [...$('#toasts').children].filter(x => x !== d).map(x => [x, x.getBoundingClientRect().top]);
+  motion.leave(d, null, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(40px)' }], 200);
+  rest.forEach(([x, y]) => { const n = y - x.getBoundingClientRect().top; if (n) motion.run(x, [{ transform: `translateY(${n}px)` }, { transform: 'none' }], 380); });
+}
 
 let tipT;
 addEventListener('pointerover', e => { const t = e.target.closest?.('[data-tip]'), el = $('#tip'); clearTimeout(tipT); if (!t) return el.classList.remove('on'); tipT = setTimeout(() => { if (!t.isConnected) return; el.textContent = t.dataset.tip; const r = t.getBoundingClientRect(); el.style.left = Math.max(8, Math.min(innerWidth - el.offsetWidth - 8, r.left + r.width / 2 - el.offsetWidth / 2)) + 'px'; el.style.top = (r.bottom + el.offsetHeight + 14 > innerHeight || t.dataset.tipUp != null ? r.top - el.offsetHeight - 8 : r.bottom + 8) + 'px'; el.classList.add('on'); }, t.dataset.tipUp != null ? 0 : 450); });

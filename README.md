@@ -34,6 +34,7 @@ No cubren la interfaz ni las tiendas que se leen del registro de Windows: GOG, U
 | `ui/glass.js` | Motor de cristal: mapas de desplazamiento SVG por superficie |
 | `ui/app.js`, `ui/pages.js`, `ui/big.js` | Biblioteca; ficha, ajustes y estadísticas; pantalla completa |
 | `ui/pad.js` | Mando: qué modelo es, qué botones se muestran y qué hace cada uno |
+| `ui/motion.js` | Animaciones: solo `transform` y `opacity`, y ninguna si Windows las tiene desactivadas |
 
 Para añadir una tienda basta con una función que devuelva `List<Found>` y una línea en `Importers.All`.
 

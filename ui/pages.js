@@ -15,7 +15,7 @@ function gamePage() {
   const open = $('#desc') && !$('#desc').classList.contains('cut') && v.dataset.g === g.id; v.dataset.g = g.id;
   const row = (t, x) => x ? `<div><dt>${t}</dt><dd>${x}</dd></div>` : '', lst = a => esc(a.join(', '));
   const ses = S.sessions.filter(s => s.gameId === g.id).sort((a, b) => b.start - a.start);
-  v.innerHTML = `<div class="hero">${g.hero || g.cover ? `<img class="bg" src="${media(g.hero || g.cover)}" alt="">` : ''}<div class="in">${g.logo ? `<img class="logo" src="${media(g.logo)}" alt="${esc(g.name)}">` : `<h1>${esc(g.name)}</h1>`}<div class="bar acts glass" data-glass="34" data-blur="5">${actionsHtml(g)}</div></div></div>
+  v.innerHTML = `<div class="hero">${g.hero || g.cover ? `<img class="bg" decoding="async" src="${media(g.hero || g.cover)}" alt="">` : ''}<div class="in">${g.logo ? `<img class="logo" src="${media(g.logo)}" alt="${esc(g.name)}">` : `<h1>${esc(g.name)}</h1>`}<div class="bar acts glass" data-glass="34" data-blur="5">${actionsHtml(g)}</div></div></div>
   <div class="sheet"><div>
     ${g.screenshots.length ? `<section><h2>Capturas</h2><div class="shots">${g.screenshots.map((s, i) => `<button data-shot="${i}" aria-label="Ampliar captura ${i + 1}"><img loading="lazy" src="${esc(s)}" alt=""></button>`).join('')}</div></section>` : ''}
     <section><h2>Descripción</h2>${g.description ? `<div class="desc ${g.description.length > 650 && !open ? 'cut' : ''}" id="desc">${esc(g.description)}</div>${g.description.length > 650 && !open ? '<button class="btn sm" data-a="full" style="margin-top:12px">Leer todo</button>' : ''}` : `<p style="color:var(--dim);margin-bottom:12px">Este juego aún no tiene ficha.</p><button class="btn sm" data-a="meta">${ic('wand')}Buscar información</button>`}</section>

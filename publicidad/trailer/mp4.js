@@ -24,8 +24,8 @@ function mp4(V, A, segundos) {
   const moov = off => caja('moov', llena('mvhd', 0, n32(0, 0, 1000, dur, 0x10000), n16(256, 0), n32(0, 0), MAT, n32(0, 0, 0, 0, 0, 0, 3)), pista(V, 1, dur, off), pista(A, 2, dur, off));
   return new Blob([ftyp, moov(ftyp.length + moov(0).length + 8), n32(pos + 8), tx('mdat'), ...datos], { type: 'video/mp4' });
 }
-async function sonido() {
-  const b = await musica(), A = { tipo: 'soun', escala: 48000, muestras: [] }; let desc;
+async function sonido(conCancion) {
+  const b = await musica(conCancion), A = { tipo: 'soun', escala: 48000, muestras: [] }; let desc;
   const e = new AudioEncoder({ error: x => { throw x; }, output: (c, m) => { desc ??= m.decoderConfig?.description; const d = new Uint8Array(c.byteLength); c.copyTo(d); A.muestras.push({ d, n: 1024, k: 1 }); } });
   e.configure({ codec: 'mp4a.40.2', sampleRate: 48000, numberOfChannels: 2, bitrate: 192000 });
   for (let i = 0; i < b.length; i += 4800) { const n = Math.min(4800, b.length - i), d = new Float32Array(n * 2); d.set(b.getChannelData(0).subarray(i, i + n)); d.set(b.getChannelData(1).subarray(i, i + n), n); e.encode(new AudioData({ format: 'f32-planar', sampleRate: 48000, numberOfFrames: n, numberOfChannels: 2, timestamp: i / 48000 * 1e6, data: d })); }
@@ -35,7 +35,7 @@ async function sonido() {
   return A;
 }
 async function codificar(total, fps) {
-  const A = await sonido(), V = { tipo: 'vide', escala: fps * 256, muestras: [], w: 1080, h: 1920 }; let cfg, falla;
+  const A = await sonido(true), F = await sonido(false), V = { tipo: 'vide', escala: fps * 256, muestras: [], w: 1080, h: 1920 }; let cfg, falla;
   const e = new VideoEncoder({ error: x => { falla = x; }, output: (c, m) => { if (m?.decoderConfig) cfg ??= m.decoderConfig; const d = new Uint8Array(c.byteLength); c.copyTo(d); V.muestras.push({ d, n: 256, k: c.type === 'key' }); } });
   const base = { width: 1080, height: 1920, framerate: fps, bitrate: 18e6, bitrateMode: 'variable', latencyMode: 'quality', avc: { format: 'avc' } };
   let usa; for (const codec of ['avc1.64002a', 'avc1.4d002a', 'avc1.42002a']) for (const hardwareAcceleration of ['prefer-hardware', 'no-preference']) { const c = { ...base, codec, hardwareAcceleration }; if (!usa && (await VideoEncoder.isConfigSupported(c)).supported) usa = c; }
@@ -48,7 +48,7 @@ async function codificar(total, fps) {
   await e.flush(); const d = cfg.description, avcC = new Uint8Array(d.buffer ?? d, d.byteOffset ?? 0, d.byteLength), cs = cfg.colorSpace ?? {};
   const P = { bt709: 1, smpte170m: 6 }[cs.primaries] ?? 1, M = { bt709: 1, smpte170m: 6 }[cs.matrix] ?? 1;
   V.entrada = caja('avc1', n32(0), n16(0, 1), n32(0, 0, 0, 0), n16(1080, 1920), n32(0x480000, 0x480000, 0), n16(1), new Uint8Array(32), n16(24, 0xffff), caja('avcC', avcC), caja('colr', tx('nclx'), n16(P, 1, M), n8(cs.fullRange ? 128 : 0)));
-  const b = mp4(V, A, total / fps); await fetch('/vitrina-trailer-tiktok.mp4', { method: 'POST', body: b });
+  const b = mp4(V, A, total / fps); await fetch('/vitrina-trailer-bn.mp4', { method: 'POST', body: b }); await fetch('/vitrina-trailer-bn-sin-cancion.mp4', { method: 'POST', body: mp4(V, F, total / fps) });
   return `${V.muestras.length} fotogramas, ${usa.codec} (${usa.hardwareAcceleration}), ${(b.size / 1e6).toFixed(1)} MB, color ${JSON.stringify(cs)}`;
 }
 async function escucha() { const b = await musica(), o = []; for (let s = 0; s < 30; s++) { let e = 0, p = 0; for (const x of b.getChannelData(0).subarray(s * 48000, (s + 1) * 48000)) { e += x * x; p = Math.max(p, Math.abs(x)); } o.push(`${s}: ${(10 * Math.log10(e / 48000 + 1e-9)).toFixed(0)}/${p.toFixed(2)}`); } return o.join('  '); }

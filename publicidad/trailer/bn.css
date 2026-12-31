@@ -1,0 +1,9 @@
+/* Vitrina en blanco y negro para el tráiler: solo las carátulas llevan color */
+:root{--iri:linear-gradient(112deg,#fff,#c9c9ce 36%,#f6f6f8 66%,#aeaeb6);--glow1:rgba(255,255,255,.1);--glow2:rgba(255,255,255,.05);--glow3:rgba(255,255,255,.08);--base:#0b0b0c;--tint:rgba(48,48,52,.42);--tint2:rgba(24,24,27,.78);--ink:#f6f6f7;--dim:rgba(240,240,243,.74);--faint:rgba(240,240,243,.56);--shade:rgba(0,0,0,.5);--veil:rgba(10,10,11,.5)}
+[data-theme=light]{--iri:linear-gradient(112deg,#3a3a3f,#0c0c0d 40%,#2b2b2f 70%,#060607);--glow1:rgba(0,0,0,.07);--glow2:rgba(0,0,0,.03);--glow3:rgba(0,0,0,.06);--base:#f3f3f4;--tint:rgba(255,255,255,.55);--tint2:rgba(252,252,253,.85);--ink:#121213;--dim:rgba(18,18,19,.74);--faint:rgba(18,18,19,.62);--hair:rgba(0,0,0,.12);--field:rgba(0,0,0,.06);--hover:rgba(0,0,0,.08);--rim-b:rgba(130,130,138,.36);--shade:rgba(30,30,34,.2);--veil:rgba(243,243,244,.7)}
+#side .brand img{filter:grayscale(1) contrast(1.1)}
+.cover{background:#2a2a2e}#big .bc{background:#2a2a2e}
+#big .bc.on{box-shadow:0 0 0 .45vh #fff,0 0 0 .8vh rgba(255,255,255,.35),0 2vh 5vh rgba(0,0,0,.6)!important}
+.glass:before,.glass:after{filter:grayscale(1)}
+[data-theme=light] :is(.days,.rank) i{background:linear-gradient(#3a3a3f,#0e0e10)}
+[data-theme=light]{--focus:#141416}

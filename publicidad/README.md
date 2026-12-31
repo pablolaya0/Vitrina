@@ -1,23 +1,26 @@
 # Tráiler de Vitrina
 
-`trailer/` genera el vídeo vertical de 30 segundos (1080×1920, 60 fps) para TikTok, Reels y Shorts.
-
-La interfaz que aparece es la de `ui/`, con una biblioteca inventada: los juegos no existen y sus carátulas se dibujan en `juegos.js`. La música se sintetiza en `musica.js`. No se usa material de terceros, salvo los nombres de las tiendas y de los mandos, que solo indican compatibilidad.
+`trailer/` genera un vídeo vertical de 30 segundos (1080×1920, 60 fps) para TikTok, Reels y Shorts. La interfaz que aparece es la de `ui/`, en blanco y negro.
 
 | Archivo | Contenido |
 |---|---|
-| `trailer.js` | Guion, textos, cámara y tiempos |
-| `juegos.js`, `simulacro.js` | Biblioteca inventada |
+| `trailer.js` | Guion, textos, cámara y tiempos, contados en pulsos de la canción |
+| `liquido.js`, `bn.css` | Fondo líquido, lentes de cristal y colores |
+| `juegos.js`, `simulacro.js` | Biblioteca que se muestra. Horas, notas y tiendas son inventadas |
+| `logos/` | Logos de las tiendas, de Simple Icons (CC0). Las marcas son de sus dueños |
 | `reloj.js` | Tiempo simulado, para que cada fotograma sea exacto |
-| `musica.js` | Banda sonora |
+| `musica.js` | Efectos de sonido y mezcla |
+| `analiza.html` | Mide el pulso y la energía de una canción |
 | `mp4.js` | Codificación con WebCodecs y unión en MP4 |
 | `render/` | Programa que lo une todo. Necesita .NET 10 y Chrome o Edge |
 
-Para repetirlo, desde la carpeta del proyecto:
+Las carátulas y la canción pertenecen a sus autores: no se guardan en Git ni las cubre la licencia de Vitrina.
+
+Para repetirlo, desde la carpeta del proyecto y con la canción en `artifacts/trailer/cancion.mp3`:
 
 ```
-dotnet run --project publicidad/trailer/render -c Release -- artifacts/trailer preparar
+dotnet run --project publicidad/trailer/render -c Release -- artifacts/trailer preparar <carpeta de datos de Vitrina>
 dotnet run --project publicidad/trailer/render -c Release -- artifacts/trailer video
 ```
 
-`comprobar` reproduce el resultado y busca congelaciones. `fotos 0,6.5,24` en lugar de `video` guarda solo esos instantes. El vídeo no se incluye en Git.
+Salen dos vídeos: uno con la canción y otro solo con los efectos. `comprobar` los reproduce y mide; `fotos 0,6.5,24` guarda solo esos instantes. Los vídeos no se incluyen en Git.

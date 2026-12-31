@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<!-- Vitrina - Copyright (C) 2026 pablolaya_. SPDX-License-Identifier: GPL-3.0-only -->
+<meta charset="utf-8"><title>Análisis de la canción</title><script>
+async function banda(b, tipo, f) { const c = new OfflineAudioContext(1, b.length, b.sampleRate), s = c.createBufferSource(), l = c.createBiquadFilter(); s.buffer = b; l.type = tipo; l.frequency.value = f; s.connect(l).connect(c.destination); s.start(); return (await c.startRendering()).getChannelData(0); }
+async function analizar() {
+  const b = await new OfflineAudioContext(2, 48000, 48000).decodeAudioData(await (await fetch('/salida/cancion.mp3')).arrayBuffer());
+  const H = 480, bajo = await banda(b, 'lowpass', 150), todo = await banda(b, 'highpass', 20), alto = await banda(b, 'highpass', 5000), n = Math.floor(b.length / H);
+  const env = d => Array.from({ length: n }, (_, i) => { let e = 0; for (let k = i * H; k < (i + 1) * H; k++) e += d[k] * d[k]; return Math.sqrt(e / H); });
+  const E = env(todo), B = env(bajo), A = env(alto), sube = X => X.map((x, i) => Math.max(0, Math.log(x + 1e-3) - Math.log((X[i - 1] ?? x) + 1e-3))), on = sube(B).map((x, i) => x + .6 * sube(E)[i]);
+  let mejor = [];
+  const S = sube(B), S2 = sube(E), O = S.map((x, i) => x + .6 * S2[i] + .4 * (sube.a ??= sube(A))[i]);
+  for (let bpm = 70; bpm <= 180; bpm += .1) { const p = 6000 / bpm; let m = 0, f = 0; for (let o = 0; o < p; o += 1) { let s = 0, k = 0; for (let t = o; t < n; t += p) { s += O[Math.round(t)] || 0; k++; } s /= k; if (s > m) { m = s; f = o; } } mejor.push([m, +bpm.toFixed(1), f / 100]); }
+  mejor.sort((a, b) => b[0] - a[0]);
+  // Afina el pulso cerca de 83 y da la energía de cada pulso
+  let fino = [0]; for (let bpm = 82.5; bpm <= 83.5; bpm += .01) { const p = 6000 / bpm; for (let o = 0; o < p; o += .5) { let s = 0, k = 0; for (let t = o; t < n - 1; t += p) { const i = Math.floor(t), q = t - i; s += O[i] * (1 - q) + O[i + 1] * q; k++; } if (s / k > fino[0]) fino = [s / k, +bpm.toFixed(2), o / 100]; } }
+  const P = 60 / fino[1], pulso = X => Array.from({ length: Math.floor((b.duration - fino[2]) / P) }, (_, j) => { let e = 0, k = 0; for (let i = Math.round((fino[2] + j * P) * 100); i < (fino[2] + (j + 1) * P) * 100 && i < n; i++) { e += X[i] ** 2; k++; } return Math.round(20 * Math.log10(Math.sqrt(e / k) + 1e-4)); });
+  const golpe = j => { const i = Math.round((fino[2] + j * P) * 100); return Math.round(100 * Math.max(...S.slice(Math.max(0, i - 3), i + 5))); };
+  const seg = X => Array.from({ length: Math.floor(n / 100) }, (_, s) => { let e = 0; for (let i = 0; i < 100; i++) e += X[s * 100 + i] ** 2; return Math.round(20 * Math.log10(Math.sqrt(e / 100) + 1e-4)); });
+  return JSON.stringify({ dura: b.duration, fino, pAgudos: pulso(A).map((x, j) => (j % 4 ? '' : '[' + (fino[2] + j * P).toFixed(1) + '] ') + x).join(' '), pGraves: pulso(B).map((x, j) => (j % 4 ? '' : '| ') + x).join(' '), ataques: pulso(B).map((_, j) => (j % 4 ? '' : '| ') + golpe(j)).join(' '), bpm: mejor.slice(0, 12).map(x => x.map(y => +y.toFixed(3))), nivel: seg(E).join(' '), graves: seg(B).join(' '), agudos: seg(A).join(' ') });
+}
+</script>

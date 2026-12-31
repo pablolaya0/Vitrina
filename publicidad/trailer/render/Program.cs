@@ -1,7 +1,7 @@
 // Vitrina - Copyright (C) 2026 pablolaya_
 // SPDX-License-Identifier: GPL-3.0-only
 // Genera el tráiler: sirve la página en 127.0.0.1, abre Chrome o Edge sin ventana, recoge cada fotograma y lo codifica con WebCodecs.
-//   render <carpeta de salida> preparar | fotos 0.5,3,7.2 | video | comprobar
+//   render <carpeta de salida> preparar <carpeta de datos de Vitrina> | fotos 0.5,3,7.2 | video | comprobar
 using System.Net; using System.Net.WebSockets; using System.Text; using System.Text.Json; using System.Text.Json.Nodes; using System.Diagnostics;
 
 const int Puerto = 9471, Cdp = 9472, Fps = 60;
@@ -11,6 +11,14 @@ var ui = Path.Combine(trailer, "ui"); trailer = Path.Combine(trailer, "publicida
 var medios = Path.Combine(salida, "media"); Directory.CreateDirectory(medios);
 var cuadros = new System.Collections.Concurrent.ConcurrentDictionary<int, byte[]>();
 
+if (modo == "preparar") { // copia carátula, fondo y logotipo de cada juego del tráiler
+  var usados = System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(Path.Combine(trailer, "juegos.js")), "name: '([^']+)'").Select(m => Clave(m.Groups[1].Value)).ToHashSet(); int n = 0;
+  static string Clave(string s) => new(s.ToLowerInvariant().Where(c => c is >= 'a' and <= 'z' or >= '0' and <= '9').ToArray());
+  var raizJson = JsonNode.Parse(File.ReadAllText(Path.Combine(args[2], "library.json")))!; var lista = (raizJson as JsonArray) ?? (raizJson["games"] as JsonArray)!;
+  foreach (var g in lista) { var id = Clave((string)g!["name"]!); if (!usados.Contains(id)) continue;
+    foreach (var (k, s) in new[] { ("cover", "-c.jpg"), ("hero", "-h.jpg"), ("logo", "-l.png") }) File.Copy(Path.Combine(args[2], "media", (string)g[k]!), Path.Combine(medios, id + s), true); n++; }
+  Console.WriteLine($"{n} de {usados.Count} juegos"); return;
+}
 var web = new HttpListener(); web.Prefixes.Add($"http://127.0.0.1:{Puerto}/"); web.Start();
 _ = Task.Run(async () => { while (true) { var c = await web.GetContextAsync(); _ = Task.Run(() => Atiende(c)); } });
 
@@ -23,18 +31,18 @@ async Task Atiende(HttpListenerContext c) {
     }
     else if (p.StartsWith("/cuadro/")) { var i = int.Parse(p[8..]); for (int k = 0; k < 3000 && !cuadros.ContainsKey(i); k++) await Task.Delay(10); cuadros.TryRemove(i, out b); }
     else {
-      var f = p.StartsWith("/salida/") ? Path.Combine(salida, Path.GetFileName(p)) : p.StartsWith("/media/") ? Path.Combine(medios, Path.GetFileName(p)) : p.StartsWith("/ui/") ? Path.Combine(ui, Path.GetFileName(p)) : Path.Combine(trailer, Path.GetFileName(p));
+      var f = p.StartsWith("/salida/") ? Path.Combine(salida, Path.GetFileName(p)) : p.StartsWith("/media/") ? Path.Combine(medios, Path.GetFileName(p)) : p.StartsWith("/logos/") ? Path.Combine(trailer, "logos", Path.GetFileName(p)) : p.StartsWith("/ui/") ? Path.Combine(ui, Path.GetFileName(p)) : Path.Combine(trailer, Path.GetFileName(p));
       if (File.Exists(f)) {
         b = File.ReadAllBytes(f);
         if (p == "/ui/index.html") {
           var t = Encoding.UTF8.GetString(b); t = System.Text.RegularExpressions.Regex.Replace(t, "<meta http-equiv=\"Content-Security-Policy\"[^>]*>", "");
-          b = Encoding.UTF8.GetBytes(t.Replace("<script src=\"glass.js\">", "<script src=\"/reloj.js\"></script><script src=\"/juegos.js\"></script><script src=\"/simulacro.js\"></script><script src=\"glass.js\">"));
+          b = Encoding.UTF8.GetBytes(t.Replace("</head>", "<link rel=\"stylesheet\" href=\"/bn.css\"></head>").Replace("<script src=\"glass.js\">", "<script src=\"/reloj.js\"></script><script src=\"/juegos.js\"></script><script src=\"/simulacro.js\"></script><script src=\"glass.js\">"));
         }
         if (p is "/ui/app.js" or "/ui/pages.js") b = Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(b).Replace("https://media.vitrina.example/", "/media/").Replace("loading=\"lazy\"", "").Replace("decoding=\"async\"", "decoding=\"sync\""));
       }
     }
     if (b == null) c.Response.StatusCode = 404;
-    else { c.Response.ContentType = Path.GetExtension(p) switch { ".html" => "text/html; charset=utf-8", ".js" => "text/javascript; charset=utf-8", ".css" => "text/css; charset=utf-8", ".png" => "image/png", ".jpg" => "image/jpeg", _ => "application/octet-stream" }; await c.Response.OutputStream.WriteAsync(b); }
+    else { c.Response.ContentType = Path.GetExtension(p) switch { ".html" => "text/html; charset=utf-8", ".js" => "text/javascript; charset=utf-8", ".css" => "text/css; charset=utf-8", ".png" => "image/png", ".svg" => "image/svg+xml", ".jpg" => "image/jpeg", _ => "application/octet-stream" }; await c.Response.OutputStream.WriteAsync(b); }
     c.Response.Close();
   } catch (Exception e) { Console.Error.WriteLine("servidor: " + e.Message); try { c.Response.Abort(); } catch { } }
 }
@@ -52,25 +60,24 @@ try {
     } catch when (i < 60) { await Task.Delay(200); }
   }
   var raiz = $"http://127.0.0.1:{Puerto}/";
-  if (modo == "preparar") { var p = await Abre(raiz + "preparar.html"); await Task.Delay(800); Console.WriteLine(await p.Js("preparar()")); return; }
 
+  if (modo == "analizar") { var p = await Abre(raiz + "analiza.html"); await Task.Delay(500); Console.WriteLine(await p.Js("analizar()")); return; }
   if (modo == "comprobar") { var p = await Abre(raiz + "comprobar.html"); await Task.Delay(800); Console.WriteLine(await p.Js("comprobar()")); return; }
   var esc = await Abre(raiz + "trailer.html");
   await esc.Cdp("Emulation.setDeviceMetricsOverride", new() { ["width"] = 1080, ["height"] = 1920, ["deviceScaleFactor"] = 1, ["mobile"] = false });
   for (int i = 0; i < 100 && (await esc.Js("typeof listo"))?.ToString() != "function"; i++) await Task.Delay(100);
   Console.WriteLine("listo: " + await esc.Js("listo()"));
-  async Task<byte[]> Foto(string fmt, int q) { var a = new JsonObject { ["format"] = fmt, ["optimizeForSpeed"] = true }; if (fmt == "jpeg") a["quality"] = q; return Convert.FromBase64String((await esc.Cdp("Page.captureScreenshot", a))["data"]!.ToString()); }
 
   await esc.Cdp("Page.bringToFront");
-  await esc.Cdp("Page.enable"); await esc.Cdp("Page.startScreencast", new() { ["format"] = "jpeg", ["quality"] = 97, ["maxWidth"] = 1080, ["maxHeight"] = 1920, ["everyNthFrame"] = 1 });
+  await esc.Cdp("Page.enable"); await esc.Emite();
   if (modo == "fotos") {
     int n = 0; foreach (var s in args[2].Split(',').Select(x => double.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).Order()) {
       for (var fin = (int)Math.Round(s * Fps); n <= fin; n++) await esc.Js($"cuadro({n})");
-      File.WriteAllBytes(Path.Combine(salida, $"foto-{s.ToString("00.00", System.Globalization.CultureInfo.InvariantCulture)}.jpg"), await Foto("jpeg", 85));
+      File.WriteAllBytes(Path.Combine(salida, $"foto-{s.ToString("00.00", System.Globalization.CultureInfo.InvariantCulture)}.jpg"), await esc.Cuadro(n - 1));
     }
     Console.WriteLine("errores: " + await esc.Js("errores.join(' | ')")); return;
   }
-  File.Delete(Path.Combine(salida, "vitrina-trailer-tiktok.mp4")); // que un fallo no deje pasar el anterior
+  foreach (var v in new[] { "vitrina-trailer-bn.mp4", "vitrina-trailer-bn-sin-cancion.mp4" }) File.Delete(Path.Combine(salida, v)); // que un fallo no deje pasar el anterior
   int total = args.Length > 2 ? int.Parse(args[2]) : int.Parse((await esc.Js("TOTAL"))!.ToString()); var cod = await Abre(raiz + "codificar.html"); await Task.Delay(800);
   await esc.Cdp("Page.bringToFront"); // una pestaña tapada no se dibuja
   var fin2 = cod.Js($"codificar({total},{Fps})"); var sw = Stopwatch.StartNew();
@@ -80,7 +87,7 @@ try {
     if (fin2.IsCompleted) break;
     if (n == 0 || n == 59 || n % 300 == 299) Console.WriteLine($"{n + 1}/{total} en {sw.Elapsed.TotalSeconds:0} s");
   }
-  Console.WriteLine(await fin2); Console.WriteLine("errores: " + await esc.Js("errores.join(' | ')"));
+  Console.WriteLine(await fin2 + $", emisión reiniciada {esc.Reinicios} veces"); Console.WriteLine("errores: " + await esc.Js("errores.join(' | ')"));
 } finally { edge.Kill(true); }
 
 class Pagina {
@@ -105,9 +112,11 @@ class Pagina {
     await ws.SendAsync(Encoding.UTF8.GetBytes(new JsonObject { ["id"] = ++id, ["method"] = "Page.screencastFrameAck", ["params"] = new JsonObject { ["sessionId"] = (int)p["sessionId"]! } }.ToJsonString()), WebSocketMessageType.Text, true, default);
     return true;
   }
+  public int Reinicios;
+  public Task Emite() => Cdp("Page.startScreencast", new() { ["format"] = "jpeg", ["quality"] = 97, ["maxWidth"] = 1080, ["maxHeight"] = 1920, ["everyNthFrame"] = 1 });
   public async Task<byte[]> Cuadro(int n) {
-    int vueltas = 0; await Js($"scrollTo(0,{n + 1})"); var sw = Stopwatch.StartNew();
-    while (visto != n + 1) { if (sw.ElapsedMilliseconds > 8000) throw new($"No llega el fotograma {n} (último {visto - 1})"); await Js("new Promise(r=>requestAnimationFrame(()=>r(1)))"); if (++vueltas % 12 == 0) await Js("repite()"); }
+    int vueltas = 0, reinicios = 0; await Js($"scrollTo(0,{n + 1})"); var sw = Stopwatch.StartNew();
+    while (visto != n + 1) { if (sw.ElapsedMilliseconds > 25000) throw new($"No llega el fotograma {n} (último {visto - 1})"); await Js("new Promise(r=>requestAnimationFrame(()=>r(1)))"); if (++vueltas % 12 == 0) await Js("repite()"); if (sw.ElapsedMilliseconds > 1200 * (reinicios + 1)) { reinicios++; Reinicios++; await Cdp("Page.stopScreencast"); await Emite(); } }
     return Convert.FromBase64String(datos);
   }
   public async Task<JsonNode?> Js(string e) {

@@ -1,0 +1,279 @@
+using System.IO.Compression;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Vitrina;
+
+public class Game
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string Source { get; set; } = "manual";
+    public string SourceId { get; set; }
+    public string Name { get; set; } = "";
+    public string InstallDir { get; set; }
+    public bool Installed { get; set; } = true;
+    public long SizeBytes { get; set; }
+
+    // Lanzamiento
+    public string Exe { get; set; }
+    public string Args { get; set; }
+    public string WorkDir { get; set; }
+    public string LaunchUri { get; set; }
+    public bool RunAsAdmin { get; set; }
+    public string PreCommand { get; set; }
+    public string PostCommand { get; set; }
+    public string EmulatorId { get; set; }
+    public string RomPath { get; set; }
+
+    // Metadatos (las imágenes son rutas relativas a la carpeta media)
+    public string Cover { get; set; }
+    public string Hero { get; set; }
+    public string Logo { get; set; }
+    public string Icon { get; set; }
+    public string Description { get; set; }
+    public List<string> Developers { get; set; } = [];
+    public List<string> Publishers { get; set; } = [];
+    public List<string> Genres { get; set; } = [];
+    public List<string> Features { get; set; } = [];
+    public List<string> Screenshots { get; set; } = [];
+    public string ReleaseDate { get; set; }
+    public int CriticScore { get; set; }
+    public string Platform { get; set; }
+    public string Website { get; set; }
+    public string SteamAppId { get; set; }
+    public bool MetaFetched { get; set; }
+    /// El usuario cambió cómo se lanza: la importación no lo sobrescribe.
+    public bool CustomLaunch { get; set; }
+
+    // Organización
+    public List<string> Categories { get; set; } = [];
+    public string Status { get; set; } = "none";
+    public int UserScore { get; set; }
+    public bool Favorite { get; set; }
+    public bool Hidden { get; set; }
+    public string Notes { get; set; }
+
+    // Actividad
+    public long PlaytimeSec { get; set; }
+    public int LaunchCount { get; set; }
+    public long LastPlayed { get; set; }
+    public long Added { get; set; } = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+}
+
+public class Session
+{
+    public string GameId { get; set; }
+    public long Start { get; set; }
+    public long Seconds { get; set; }
+}
+
+public class Emulator
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string Name { get; set; } = "";
+    public string Platform { get; set; } = "";
+    public string Exe { get; set; } = "";
+    public string Args { get; set; } = "\"{rom}\"";
+    public string RomDir { get; set; } = "";
+    public string Extensions { get; set; } = "";
+}
+
+public class Settings
+{
+    public string Theme { get; set; } = "dark";
+    public string Accent { get; set; } = "#5ac8fa";
+    public int Blur { get; set; } = 10;
+    public int Refraction { get; set; } = 60;
+    public int CardSize { get; set; } = 176;
+    public string View { get; set; } = "grid";
+    public string Sort { get; set; } = "lastPlayed";
+    public string Group { get; set; } = "none";
+    public bool AmbientArt { get; set; } = true;
+    public bool CloseToTray { get; set; }
+    public bool StartMinimized { get; set; }
+    public bool StartFullscreen { get; set; }
+    public bool MinimizeOnLaunch { get; set; } = true;
+    public bool ScanOnStart { get; set; } = true;
+    public bool AutoMetadata { get; set; } = true;
+    public bool ImportUninstalled { get; set; } = true;
+    public List<string> DisabledSources { get; set; } = [];
+    public string SteamKeyProtected { get; set; }
+    public int[] Window { get; set; }
+    public bool Maximized { get; set; }
+}
+
+public class LibraryData
+{
+    public int Version { get; set; } = 1;
+    public List<Game> Games { get; set; } = [];
+    public List<Session> Sessions { get; set; } = [];
+    public List<Emulator> Emulators { get; set; } = [];
+    /// Juegos de tienda que el usuario quitó: "origen:id". No se vuelven a importar.
+    public List<string> Ignored { get; set; } = [];
+}
+
+/// Estado persistente. Solo se modifica desde el hilo de la interfaz.
+public class Store
+{
+    public static readonly JsonSerializerOptions Json = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        PropertyNameCaseInsensitive = true,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        NumberHandling = JsonNumberHandling.AllowReadingFromString,
+    };
+
+    public readonly string Dir;
+    public string MediaDir => Path.Combine(Dir, "media");
+    string LibFile => Path.Combine(Dir, "library.json");
+    string SetFile => Path.Combine(Dir, "settings.json");
+
+    public LibraryData Data = new();
+    public Settings Settings = new();
+    readonly System.Windows.Forms.Timer _timer = new() { Interval = 800 };
+
+    public Store(string dir)
+    {
+        Dir = dir;
+        Directory.CreateDirectory(MediaDir);
+        _timer.Tick += (_, _) => Flush();
+        Load();
+    }
+
+    public void Load()
+    {
+        Data = Read<LibraryData>(LibFile) ?? RecoverFromBackup() ?? new();
+        Settings = Read<Settings>(SetFile) ?? new();
+        DailyBackup();
+    }
+
+    static T Read<T>(string file) where T : class
+    {
+        try { return File.Exists(file) ? JsonSerializer.Deserialize<T>(File.ReadAllText(file), Json) : null; }
+        catch (Exception ex)
+        {
+            Log.Write($"No se pudo leer {file}: {ex.Message}");
+            // Se conserva el fichero dañado en vez de sobrescribirlo.
+            try { File.Copy(file, file + ".corrupto", true); } catch { }
+            return null;
+        }
+    }
+
+    LibraryData RecoverFromBackup()
+    {
+        if (!File.Exists(LibFile)) return null;
+        foreach (var f in Backups().OrderByDescending(f => f))
+            if (Read<LibraryData>(f) is { } d) { Log.Write("Biblioteca recuperada de " + f); return d; }
+        return null;
+    }
+
+    IEnumerable<string> Backups()
+    {
+        var d = Path.Combine(Dir, "backups");
+        return Directory.Exists(d) ? Directory.GetFiles(d, "library-*.json") : [];
+    }
+
+    void DailyBackup()
+    {
+        try
+        {
+            if (!File.Exists(LibFile) || Data.Games.Count == 0) return;
+            var d = Directory.CreateDirectory(Path.Combine(Dir, "backups")).FullName;
+            File.Copy(LibFile, Path.Combine(d, $"library-{DateTime.Now:yyyyMMdd}.json"), true);
+            foreach (var old in Backups().OrderByDescending(f => f).Skip(7)) File.Delete(old);
+        }
+        catch (Exception ex) { Log.Write("Copia diaria: " + ex.Message); }
+    }
+
+    public void Save() { _timer.Stop(); _timer.Start(); }
+
+    public void Flush()
+    {
+        _timer.Stop();
+        try
+        {
+            WriteAtomic(LibFile, JsonSerializer.Serialize(Data, Json));
+            WriteAtomic(SetFile, JsonSerializer.Serialize(Settings, Json));
+        }
+        catch (Exception ex) { Log.Write("Guardar: " + ex.Message); }
+    }
+
+    static void WriteAtomic(string file, string text)
+    {
+        var tmp = file + ".tmp";
+        File.WriteAllText(tmp, text);
+        File.Move(tmp, file, true);
+    }
+
+    public Game Find(string id) => Data.Games.FirstOrDefault(g => g.Id == id);
+
+    public void Export(string zipPath)
+    {
+        Flush();
+        if (File.Exists(zipPath)) File.Delete(zipPath);
+        using var zip = ZipFile.Open(zipPath, ZipArchiveMode.Create);
+        zip.CreateEntryFromFile(LibFile, "library.json");
+        zip.CreateEntryFromFile(SetFile, "settings.json");
+        foreach (var f in Directory.EnumerateFiles(MediaDir, "*", SearchOption.AllDirectories))
+            zip.CreateEntryFromFile(f, "media/" + Path.GetRelativePath(MediaDir, f).Replace('\\', '/'), CompressionLevel.NoCompression);
+    }
+
+    public void Import(string zipPath)
+    {
+        using var zip = ZipFile.OpenRead(zipPath);
+        var lib = zip.GetEntry("library.json") ?? throw new UserError("Ese archivo no es una copia de Vitrina.");
+        using (var s = lib.Open())
+            if (JsonSerializer.Deserialize<LibraryData>(s, Json)?.Games == null)
+                throw new UserError("La copia está dañada.");
+        Flush();
+        File.Copy(LibFile, LibFile + ".antes-de-restaurar", true);
+        var root = Path.GetFullPath(Dir) + Path.DirectorySeparatorChar;
+        foreach (var e in zip.Entries.Where(e => e.Name != ""))
+        {
+            if (e.FullName is not ("library.json" or "settings.json") && !e.FullName.StartsWith("media/")) continue;
+            var target = Path.GetFullPath(Path.Combine(Dir, e.FullName));
+            if (!target.StartsWith(root, StringComparison.OrdinalIgnoreCase)) continue;
+            Directory.CreateDirectory(Path.GetDirectoryName(target));
+            e.ExtractToFile(target, true);
+        }
+        Load();
+    }
+
+    public string SteamKey
+    {
+        get
+        {
+            if (string.IsNullOrEmpty(Settings.SteamKeyProtected)) return null;
+            try { return Encoding.UTF8.GetString(ProtectedData.Unprotect(Convert.FromBase64String(Settings.SteamKeyProtected), null, DataProtectionScope.CurrentUser)); }
+            catch { return null; }
+        }
+        set => Settings.SteamKeyProtected = string.IsNullOrWhiteSpace(value) ? null
+            : Convert.ToBase64String(ProtectedData.Protect(Encoding.UTF8.GetBytes(value.Trim()), null, DataProtectionScope.CurrentUser));
+    }
+}
+
+/// Error con un mensaje pensado para mostrarse tal cual al usuario.
+public class UserError(string message) : Exception(message);
+
+public static class Log
+{
+    public static string File;
+    static readonly Lock Gate = new();
+    public static void Write(string msg)
+    {
+        if (File == null) return;
+        lock (Gate)
+        {
+            try
+            {
+                if (System.IO.File.Exists(File) && new FileInfo(File).Length > 1_000_000) System.IO.File.Delete(File);
+                System.IO.File.AppendAllText(File, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {msg}{Environment.NewLine}");
+            }
+            catch { }
+        }
+    }
+}

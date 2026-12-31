@@ -1,0 +1,32 @@
+# Vitrina
+
+Launcher de juegos para Windows 10 y 11 que reúne todas tus tiendas, con interfaz Liquid Glass.
+C# (.NET 10, WinForms) para la parte nativa y WebView2 para la interfaz, sin frameworks de JavaScript.
+
+## Compilar
+
+```powershell
+& "$env:USERPROFILE\.dotnet\dotnet.exe" publish Vitrina.csproj -c Release --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o dist
+```
+
+## Estructura
+
+| Archivo | Contenido |
+|---|---|
+| `src/Program.cs` | Arranque, instancia única, `--launch <id>`, `--tray`, `--data <carpeta>` |
+| `src/MainForm.cs` | Ventana sin marco, bandeja, pantalla completa, WebView2 |
+| `src/Bridge.cs` | Métodos que llama la interfaz, fusión de la biblioteca, cola de metadatos |
+| `src/Importers.cs`, `src/SteamFiles.cs` | Steam, Epic, GOG, Xbox, Ubisoft, EA, Battle.net, Riot, itch.io, carpetas y ROMs |
+| `src/Launcher.cs` | Lanzamiento y tiempo jugado, observando los procesos de la carpeta del juego |
+| `src/Metadata.cs` | Fichas e imágenes desde la tienda pública de Steam |
+| `src/Store.cs` | Datos en JSON con escritura atómica, copia diaria y exportación |
+| `ui/glass.js` | Motor de cristal: mapas de desplazamiento SVG por superficie |
+| `ui/app.js`, `ui/pages.js`, `ui/big.js` | Biblioteca; ficha, ajustes y estadísticas; modo mando |
+
+Para añadir una tienda basta con una función que devuelva `List<Found>` y una línea en `Importers.All`.
+
+## Datos y privacidad
+
+Todo se guarda en `%APPDATA%\Vitrina`. Con un archivo vacío `portable.txt` junto al `.exe`, se guarda en `Datos`, a su lado.
+La app solo se conecta a Steam (nombres, fichas e imágenes) y a Epic (carátulas de sus juegos), además de los enlaces de imagen que pegues tú.
+La clave opcional de la API de Steam se cifra con tu cuenta de Windows.

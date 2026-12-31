@@ -1,0 +1,490 @@
+using System.IO.Compression;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.Xml.Linq;
+using Microsoft.Win32;
+
+namespace Vitrina;
+
+/// Juego encontrado en una tienda. ImageUrls/ImageFiles son pistas para la carátula.
+public class Found
+{
+    public string Source, Id, Name, Dir, Exe, Args, WorkDir, Uri, Description, Cover, Hero, Logo, Released;
+    public bool Installed = true;
+    public long Size, PlaySec, LastPlayed;
+    public List<string> Developers = [], Publishers = [], Categories = [];
+    public int Metacritic;
+}
+
+public record ScanOptions(HashSet<string> Disabled, bool Uninstalled, string SteamKey);
+public record ScanOutcome(string Source, List<Found> Games, string Error);
+
+public static partial class Importers
+{
+    public static readonly (string id, string name, Func<ScanOptions, Task<List<Found>>> run)[] All =
+    [
+        ("steam", "Steam", Steam),
+        ("epic", "Epic Games", o => Task.FromResult(Epic(o))),
+        ("gog", "GOG", _ => Task.FromResult(Gog())),
+        ("xbox", "Xbox", _ => Task.FromResult(Xbox())),
+        ("ubisoft", "Ubisoft Connect", _ => Task.FromResult(Ubisoft())),
+        ("ea", "EA app", _ => Task.FromResult(Ea())),
+        ("battlenet", "Battle.net", _ => Task.FromResult(BattleNet())),
+        ("riot", "Riot Games", _ => Task.FromResult(Riot())),
+        ("itch", "itch.io", _ => Task.FromResult(Itch())),
+    ];
+
+    public static async Task<List<ScanOutcome>> Scan(ScanOptions o)
+    {
+        var tasks = All.Where(s => !o.Disabled.Contains(s.id)).Select(s => Task.Run(async () =>
+        {
+            try { return new ScanOutcome(s.id, await s.run(o), null); }
+            catch (Exception ex) { Log.Write($"Importar {s.id}: {ex}"); return new ScanOutcome(s.id, null, ex.Message); }
+        }));
+        return [.. await Task.WhenAll(tasks)];
+    }
+
+    // ---------- utilidades ----------
+    static IEnumerable<(string name, RegistryKey key)> SubKeys(RegistryHive hive, string path)
+    {
+        foreach (var view in new[] { RegistryView.Registry32, RegistryView.Registry64 })
+        {
+            using var b = RegistryKey.OpenBaseKey(hive, view);
+            using var k = b.OpenSubKey(path);
+            if (k == null) continue;
+            foreach (var n in k.GetSubKeyNames())
+            {
+                RegistryKey s = null;
+                try { s = k.OpenSubKey(n); } catch { }
+                if (s == null) continue;
+                using (s) yield return (n, s);
+            }
+        }
+    }
+
+    static IEnumerable<(string name, RegistryKey key)> Uninstall() =>
+        SubKeys(RegistryHive.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall");
+
+    static string S(this RegistryKey k, string name) => k.GetValue(name)?.ToString();
+
+    static string S(this JsonElement e, string name) =>
+        e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+
+    static List<Found> Unique(this IEnumerable<Found> list) => [.. list.GroupBy(f => f.Id).Select(g => g.First())];
+
+    [GeneratedRegex(@"unins|setup|install|crash|report|redist|vcred|vc_|dxsetup|dotnet|helper|cefprocess|webview|update|touchup|cleanup|anticheat|easyanti|battleye|beservice|benchmark|config|server|editor|unitycrash|ffmpeg|7z|python|subprocess", RegexOptions.IgnoreCase)]
+    private static partial Regex NotAGame();
+
+    /// Elige el ejecutable más probable: se parece al nombre de la carpeta o, si no, el más grande.
+    public static string GuessExe(string dir, string name = null)
+    {
+        if (!Directory.Exists(dir)) return null;
+        var opt = new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 4, IgnoreInaccessible = true };
+        var hint = MetadataService.Norm(name ?? Path.GetFileName(dir.TrimEnd('\\')));
+        return Directory.EnumerateFiles(dir, "*.exe", opt).Take(400)
+            .Where(f => !NotAGame().IsMatch(Path.GetFileName(f)))
+            .Select(f =>
+            {
+                var n = MetadataService.Norm(Path.GetFileNameWithoutExtension(f));
+                bool like = n.Length > 2 && hint.Length > 2 && (hint.Contains(n) || n.Contains(hint));
+                return (f, like, size: new FileInfo(f).Length);
+            })
+            .OrderByDescending(x => x.like).ThenByDescending(x => x.size).Select(x => x.f).FirstOrDefault();
+    }
+
+    /// Busca juegos en una carpeta cualquiera: cada subcarpeta con un ejecutable es un candidato.
+    public static List<Found> ScanFolder(string root)
+    {
+        var list = new List<Found>();
+        foreach (var d in Directory.EnumerateDirectories(root, "*", new EnumerationOptions { IgnoreInaccessible = true }).Take(500))
+            if (GuessExe(d) is { } exe)
+                list.Add(new Found { Source = "manual", Id = exe, Name = Path.GetFileName(d), Dir = d, Exe = exe });
+        if (list.Count == 0 && GuessExe(root) is { } e)
+            list.Add(new Found { Source = "manual", Id = e, Name = Path.GetFileName(root.TrimEnd('\\')), Dir = root, Exe = e });
+        return list;
+    }
+
+    // ---------- Steam ----------
+    public static string SteamPath()
+    {
+        using var cu = Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam");
+        if (cu?.S("SteamPath") is { } p && Directory.Exists(p)) return Path.GetFullPath(p);
+        using var lm = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry32).OpenSubKey(@"SOFTWARE\Valve\Steam");
+        return lm?.S("InstallPath") is { } q && Directory.Exists(q) ? q : null;
+    }
+
+    const long SteamIdBase = 76561197960265728;
+
+    static async Task<List<Found>> Steam(ScanOptions o)
+    {
+        var root = SteamPath();
+        if (root == null) return [];
+        var games = new Dictionary<uint, Found>();
+
+        // 1. Instalados, en todas las bibliotecas
+        var libs = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { root };
+        foreach (var l in Vdf.Load(Path.Combine(root, @"steamapps\libraryfolders.vdf"))?["libraryfolders"]?.Kids.Values ?? Enumerable.Empty<Vdf>())
+            if (l.Str("path") is { } p) libs.Add(Path.GetFullPath(p));
+        foreach (var lib in libs)
+        {
+            var apps = Path.Combine(lib, "steamapps");
+            if (!Directory.Exists(apps)) continue;
+            foreach (var acf in Directory.EnumerateFiles(apps, "appmanifest_*.acf"))
+            {
+                var s = Vdf.Load(acf)?["AppState"];
+                if (s == null || !uint.TryParse(s.Str("appid"), out var id) || id is 228980 or 250820) continue; // componentes de Steam y SteamVR
+                games[id] = new Found
+                {
+                    Name = s.Str("name"), Dir = Path.Combine(apps, "common", s.Str("installdir") ?? ""),
+                    Installed = (s.Num("StateFlags") & 4) != 0, Size = s.Num("SizeOnDisk"), LastPlayed = s.Num("LastPlayed"),
+                };
+            }
+        }
+
+        // 2. Tiempo de juego del usuario actual (y juegos que ha jugado aunque no estén instalados)
+        long steamId = 0;
+        var users = Vdf.Load(Path.Combine(root, @"config\loginusers.vdf"))?["users"]?.Kids;
+        if (users?.Count > 0)
+            long.TryParse(users.OrderByDescending(u => u.Value.Num("MostRecent")).ThenByDescending(u => u.Value.Num("Timestamp")).First().Key, out steamId);
+        var cfg = Path.Combine(root, "userdata", (steamId - SteamIdBase).ToString(), @"config\localconfig.vdf");
+        var played = steamId > 0 && File.Exists(cfg) ? Vdf.Load(cfg)?.At("UserLocalConfigStore", "Software", "Valve", "Steam", "apps") : null;
+        foreach (var (key, a) in played?.Kids ?? [])
+        {
+            if (!uint.TryParse(key, out var id)) continue;
+            if (!games.TryGetValue(id, out var g))
+            {
+                if (!o.Uninstalled || (a.Num("Playtime") == 0 && a.Num("LastPlayed") == 0)) continue;
+                games[id] = g = new Found { Installed = false };
+            }
+            g.PlaySec = a.Num("Playtime") * 60;
+            g.LastPlayed = Math.Max(g.LastPlayed, a.Num("LastPlayed"));
+        }
+
+        // 3. Biblioteca completa, solo si el usuario ha puesto su clave de la API de Steam
+        if (o.SteamKey != null && steamId > 0 && o.Uninstalled)
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(await Net.Http.GetStringAsync(
+                    $"https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?key={Uri.EscapeDataString(o.SteamKey)}&steamid={steamId}&include_appinfo=1&include_played_free_games=1"));
+                if (doc.RootElement.GetProperty("response").TryGetProperty("games", out var arr))
+                    foreach (var e in arr.EnumerateArray())
+                    {
+                        var id = e.GetProperty("appid").GetUInt32();
+                        if (!games.TryGetValue(id, out var g)) games[id] = g = new Found { Installed = false, Name = e.S("name") };
+                        g.PlaySec = Math.Max(g.PlaySec, e.GetProperty("playtime_forever").GetInt64() * 60);
+                        if (e.TryGetProperty("rtime_last_played", out var t)) g.LastPlayed = Math.Max(g.LastPlayed, t.GetInt64());
+                    }
+            }
+            // El mensaje de HttpClient no incluye la URL, así que la clave no llega al registro.
+            catch (Exception ex) { Log.Write("API de Steam: " + ex.Message); }
+        }
+
+        // 4. Nombres y tipos desde la caché local de Steam
+        var info = SteamAppInfo.Load(Path.Combine(root, @"appcache\appinfo.vdf"), [.. games.Keys]);
+        // Las versiones recientes de Steam ya no guardan ese archivo: se pregunta a la tienda pública
+        await AddStoreInfo(info, [.. games.Keys.Where(k => !info.ContainsKey(k))]);
+        var result = new List<Found>();
+        foreach (var (id, g) in games)
+        {
+            info.TryGetValue(id, out var i);
+            g.Name ??= i?.Name;
+            if (string.IsNullOrWhiteSpace(g.Name)) continue;
+            if (i != null)
+            {
+                if (i.Type is "tool" or "config" or "dlc" or "music" or "video" or "hardware" or "other" || (i.Type == "demo" && !g.Installed)) continue;
+                if (i.Type is "application")
+                {
+                    if (!g.Installed) continue;
+                    g.Categories.Add("Aplicaciones");
+                }
+                g.Developers = i.Developers; g.Publishers = i.Publishers; g.Metacritic = i.Metacritic;
+                if (i.Release > 0) g.Released = DateTimeOffset.FromUnixTimeSeconds(i.Release).ToString("yyyy-MM-dd");
+            }
+            if (g.LastPlayed < 100000) g.LastPlayed = 0; // Steam usa 86400 como «nunca»
+            g.Source = "steam"; g.Id = id.ToString(); g.Uri = "steam://rungameid/" + id;
+            var art = Path.Combine(root, @"appcache\librarycache", g.Id);
+            if (Directory.Exists(art))
+            {
+                var files = Directory.GetFiles(art, "*", SearchOption.AllDirectories);
+                string Pick(params string[] names) => names.SelectMany(n => files.Where(f => Path.GetFileName(f).Equals(n, StringComparison.OrdinalIgnoreCase))).FirstOrDefault();
+                g.Cover = Pick("library_600x900.jpg", "library_capsule.jpg");
+                g.Hero = Pick("library_hero.jpg");
+                g.Logo = Pick("logo.png");
+            }
+            result.Add(g);
+        }
+        return result;
+    }
+
+    static async Task AddStoreInfo(Dictionary<uint, SteamApp> info, uint[] ids)
+    {
+        foreach (var part in ids.Chunk(50))
+            try
+            {
+                var q = "{\"ids\":[" + string.Join(",", part.Select(i => $"{{\"appid\":{i}}}")) + "],\"context\":{\"language\":\"spanish\",\"country_code\":\"ES\"},\"data_request\":{\"include_basic_info\":true}}";
+                using var doc = JsonDocument.Parse(await Net.Http.GetStringAsync("https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=" + Uri.EscapeDataString(q)));
+                foreach (var e in doc.RootElement.GetProperty("response").GetProperty("store_items").EnumerateArray())
+                    if (e.S("name") is { } name && e.TryGetProperty("appid", out var id))
+                        info[id.GetUInt32()] = new(name, (e.TryGetProperty("type", out var t) ? t.GetInt32() : 0) switch { 0 => "game", 1 or 12 => "demo", 4 => "dlc", 6 => "application", 11 => "music", _ => "other" }, [], [], 0, 0);
+            }
+            catch (Exception ex) { Log.Write("Nombres de Steam: " + ex.Message); return; }
+    }
+
+    // ---------- Epic ----------
+    static List<Found> Epic(ScanOptions o)
+    {
+        var data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), @"Epic\EpicGamesLauncher\Data");
+        var list = new Dictionary<string, Found>();
+        static string Uri(string ns, string item, string app, string action) =>
+            $"com.epicgames.launcher://apps/{ns}%3A{item}%3A{app}?action={action}&silent=true";
+
+        var manifests = Path.Combine(data, "Manifests");
+        if (Directory.Exists(manifests))
+            foreach (var f in Directory.EnumerateFiles(manifests, "*.item"))
+            {
+                using var doc = JsonDocument.Parse(File.ReadAllText(f));
+                var e = doc.RootElement;
+                var app = e.S("AppName");
+                if (app == null || e.S("MainGameAppName") is { Length: > 0 } main && main != app) continue;
+                if (e.TryGetProperty("AppCategories", out var cats) && !cats.EnumerateArray().Any(c => c.GetString() == "games")) continue;
+                var dir = e.S("InstallLocation");
+                list[app] = new Found
+                {
+                    Name = e.S("DisplayName") ?? app, Dir = dir,
+                    Exe = dir != null && e.S("LaunchExecutable") is { Length: > 0 } x ? Path.Combine(dir, x) : null,
+                    Size = e.TryGetProperty("InstallSize", out var sz) && sz.TryGetInt64(out var n) ? n : 0,
+                    Uri = Uri(e.S("CatalogNamespace"), e.S("CatalogItemId"), app, "launch"),
+                    Installed = !(e.TryGetProperty("bIsIncompleteInstall", out var inc) && inc.ValueKind == JsonValueKind.True),
+                };
+            }
+
+        // Catálogo de la cuenta que guarda el propio lanzador de Epic
+        var cache = Path.Combine(data, @"Catalog\catcache.bin");
+        if (File.Exists(cache))
+            try
+            {
+                using var doc = JsonDocument.Parse(Convert.FromBase64String(File.ReadAllText(cache)));
+                foreach (var e in doc.RootElement.EnumerateArray())
+                {
+                    if (!e.TryGetProperty("releaseInfo", out var rel) || rel.GetArrayLength() == 0) continue;
+                    var app = rel[0].S("appId");
+                    if (app == null) continue;
+                    var paths = e.TryGetProperty("categories", out var c) ? c.EnumerateArray().Select(x => x.S("path")).ToList() : [];
+                    if (!list.TryGetValue(app, out var g))
+                    {
+                        if (!o.Uninstalled || !paths.Contains("games") || paths.Any(p => p is "addons" or "digitalextras") || e.TryGetProperty("mainGameItem", out _)) continue;
+                        list[app] = g = new Found { Installed = false, Name = e.S("title") ?? app, Uri = Uri(e.S("namespace"), e.S("id"), app, "launch") };
+                    }
+                    g.Description = e.S("description");
+                    if (e.S("developer") is { Length: > 0 } dev) g.Developers = [dev];
+                    if (e.TryGetProperty("keyImages", out var imgs))
+                        foreach (var im in imgs.EnumerateArray())
+                            switch (im.S("type"))
+                            {
+                                case "DieselGameBoxTall": g.Cover = im.S("url"); break;
+                                case "DieselGameBox": g.Hero = im.S("url"); break;
+                                case "DieselGameBoxLogo": g.Logo = im.S("url"); break;
+                            }
+                }
+            }
+            catch (Exception ex) { Log.Write("Catálogo de Epic: " + ex.Message); }
+        foreach (var (k, g) in list) { g.Source = "epic"; g.Id = k; }
+        return [.. list.Values];
+    }
+
+    // ---------- GOG ----------
+    static List<Found> Gog() => SubKeys(RegistryHive.LocalMachine, @"SOFTWARE\GOG.com\Games")
+        .Where(k => string.IsNullOrEmpty(k.key.S("dependsOn")))
+        .Select(k => new Found
+        {
+            Source = "gog", Id = k.key.S("gameID") ?? k.name, Name = k.key.S("gameName") ?? k.name,
+            Dir = k.key.S("path"), Exe = k.key.S("exe"), Args = k.key.S("launchParam"), WorkDir = k.key.S("workingDir"),
+        }).Where(f => Directory.Exists(f.Dir)).Unique();
+
+    // ---------- Ubisoft ----------
+    static List<Found> Ubisoft()
+    {
+        var names = Uninstall().Where(u => u.name.StartsWith("Uplay Install ")).Select(u => (id: u.name[14..], n: u.key.S("DisplayName")))
+            .GroupBy(x => x.id).ToDictionary(g => g.Key, g => g.First().n);
+        return SubKeys(RegistryHive.LocalMachine, @"SOFTWARE\Ubisoft\Launcher\Installs").Select(k =>
+        {
+            var dir = k.key.S("InstallDir")?.Replace('/', '\\').TrimEnd('\\');
+            return new Found
+            {
+                Source = "ubisoft", Id = k.name, Dir = dir, Name = names.GetValueOrDefault(k.name) ?? Path.GetFileName(dir),
+                Uri = $"uplay://launch/{k.name}/0",
+            };
+        }).Where(f => f.Dir != null && Directory.Exists(f.Dir)).Unique();
+    }
+
+    // ---------- EA ----------
+    static List<Found> Ea()
+    {
+        var list = new List<Found>();
+        foreach (var path in new[] { @"SOFTWARE\EA Games", @"SOFTWARE\Electronic Arts" })
+            foreach (var (name, key) in SubKeys(RegistryHive.LocalMachine, path))
+            {
+                var dir = key.S("Install Dir")?.TrimEnd('\\');
+                if (dir == null || !Directory.Exists(dir)) continue;
+                var f = new Found { Source = "ea", Id = name, Name = key.S("DisplayName") ?? name, Dir = dir };
+                var xml = Path.Combine(dir, @"__Installer\installerdata.xml");
+                try
+                {
+                    if (File.Exists(xml) && XDocument.Load(xml).Descendants("contentID").FirstOrDefault()?.Value is { Length: > 0 } cid)
+                        f.Uri = "origin2://game/launch?offerIds=" + Uri.EscapeDataString(cid);
+                }
+                catch (Exception ex) { Log.Write("EA: " + ex.Message); }
+                f.Exe = GuessExe(dir, f.Name);
+                if (f.Uri != null || f.Exe != null) list.Add(f);
+            }
+        return list.Unique();
+    }
+
+    // ---------- Battle.net ----------
+    static readonly Dictionary<string, string> Blizz = new()
+    {
+        ["wow"] = "WoW", ["wow_classic"] = "WoWC", ["prometheus"] = "Pro", ["fenris"] = "Fen", ["osi"] = "OSI", ["diablo3"] = "D3",
+        ["hs_beta"] = "WTCG", ["heroes"] = "Hero", ["s1"] = "S1", ["s2"] = "S2", ["w3"] = "W3", ["anbs"] = "ANBS", ["odin"] = "ODIN",
+        ["auks"] = "AUKS", ["zeus"] = "ZEUS", ["viper"] = "VIPR", ["lazr"] = "LAZR", ["fore"] = "FORE", ["rtro"] = "RTRO", ["w1r"] = "W1R", ["w2r"] = "W2R",
+    };
+
+    static List<Found> BattleNet()
+    {
+        string client = null;
+        var list = new List<Found>();
+        foreach (var (name, key) in Uninstall())
+        {
+            var dir = key.S("InstallLocation");
+            if (string.IsNullOrEmpty(dir)) continue;
+            if (name == "Battle.net") { client = Path.Combine(dir, "Battle.net.exe"); continue; }
+            var m = Regex.Match(key.S("UninstallString") ?? "", @"--uid=""?([a-z0-9_]+)", RegexOptions.IgnoreCase);
+            if (!m.Success || m.Groups[1].Value == "battle.net") continue;
+            list.Add(new Found { Source = "battlenet", Id = m.Groups[1].Value, Name = key.S("DisplayName") ?? name, Dir = dir });
+        }
+        foreach (var f in list)
+        {
+            if (client != null && File.Exists(client) && Blizz.TryGetValue(f.Id, out var code)) { f.Exe = client; f.Args = $"--exec=\"launch {code}\""; }
+            else f.Exe = GuessExe(f.Dir, f.Name);
+        }
+        return list.Where(f => f.Exe != null).Unique();
+    }
+
+    // ---------- Riot ----------
+    static List<Found> Riot()
+    {
+        var pd = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Riot Games");
+        var installs = Path.Combine(pd, "RiotClientInstalls.json");
+        var meta = Path.Combine(pd, "Metadata");
+        if (!File.Exists(installs) || !Directory.Exists(meta)) return [];
+        using var doc = JsonDocument.Parse(File.ReadAllText(installs));
+        var client = doc.RootElement.S("rc_default") ?? doc.RootElement.S("rc_live");
+        if (client == null) return [];
+        var names = new Dictionary<string, string> { ["valorant"] = "VALORANT", ["league_of_legends"] = "League of Legends", ["bacon"] = "Legends of Runeterra", ["lion"] = "2XKO" };
+        var list = new List<Found>();
+        foreach (var d in Directory.EnumerateDirectories(meta))
+        {
+            var parts = Path.GetFileName(d).Split('.', 2);
+            if (parts.Length != 2 || parts[0].StartsWith("Riot Client")) continue;
+            var yaml = Directory.EnumerateFiles(d, "*.product_settings.yaml").FirstOrDefault();
+            if (yaml == null) continue;
+            var m = Regex.Match(File.ReadAllText(yaml), @"product_install_full_path:\s*""?([^""\r\n]+)");
+            if (!m.Success || !Directory.Exists(m.Groups[1].Value.Trim())) continue;
+            list.Add(new Found
+            {
+                Source = "riot", Id = Path.GetFileName(d), Name = names.GetValueOrDefault(parts[0], parts[0]) + (parts[1] == "live" ? "" : $" ({parts[1]})"),
+                Dir = Path.GetFullPath(m.Groups[1].Value.Trim()), Exe = client, Args = $"--launch-product={parts[0]} --launch-patchline={parts[1]}",
+            });
+        }
+        return list;
+    }
+
+    // ---------- Xbox / Game Pass ----------
+    static List<Found> Xbox()
+    {
+        var list = new List<Found>();
+        foreach (var drive in DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Fixed && d.IsReady))
+        {
+            var roots = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { Path.Combine(drive.Name, "XboxGames") };
+            // .GamingRoot: «RGBX», número de carpetas y rutas UTF-16 terminadas en cero
+            var gr = Path.Combine(drive.Name, ".GamingRoot");
+            try
+            {
+                if (File.Exists(gr) && File.ReadAllBytes(gr) is { Length: > 8 } b)
+                    foreach (var p in Encoding.Unicode.GetString(b, 8, b.Length - 8).Split('\0', StringSplitOptions.RemoveEmptyEntries))
+                        roots.Add(Path.Combine(drive.Name, p));
+            }
+            catch (Exception ex) { Log.Write("Xbox: " + ex.Message); }
+            foreach (var root in roots.Where(Directory.Exists))
+                foreach (var d in Directory.EnumerateDirectories(root))
+                {
+                    var content = Path.Combine(d, "Content");
+                    var cfg = Path.Combine(content, "MicrosoftGame.config");
+                    if (!File.Exists(cfg)) continue;
+                    try
+                    {
+                        var x = XDocument.Load(cfg);
+                        var id = x.Descendants("Identity").First();
+                        var exe = x.Descendants("Executable").FirstOrDefault();
+                        var vis = x.Descendants("ShellVisuals").FirstOrDefault();
+                        var title = vis?.Attribute("DefaultDisplayName")?.Value;
+                        if (title == null || title.StartsWith("ms-resource")) title = Path.GetFileName(d);
+                        var pfn = id.Attribute("Name").Value + "_" + PublisherHash(id.Attribute("Publisher").Value);
+                        list.Add(new Found
+                        {
+                            Source = "xbox", Id = pfn, Name = title, Dir = content,
+                            Uri = $@"shell:AppsFolder\{pfn}!{exe?.Attribute("Id")?.Value ?? "Game"}",
+                            Publishers = vis?.Attribute("PublisherDisplayName")?.Value is { } p && !p.StartsWith("ms-resource") ? [p] : [],
+                        });
+                    }
+                    catch (Exception ex) { Log.Write($"Xbox {d}: {ex.Message}"); }
+                }
+        }
+        return list.Unique();
+    }
+
+    /// Identificador de editor de los paquetes MSIX: primeros 64 bits de SHA-256 en base32 de Crockford.
+    public static string PublisherHash(string publisher)
+    {
+        var h = SHA256.HashData(Encoding.Unicode.GetBytes(publisher));
+        var bits = string.Concat(h.Take(8).Select(b => Convert.ToString(b, 2).PadLeft(8, '0'))) + "0";
+        return string.Concat(Enumerable.Range(0, 13).Select(i => "0123456789abcdefghjkmnpqrstvwxyz"[Convert.ToInt32(bits.Substring(i * 5, 5), 2)]));
+    }
+
+    // ---------- itch.io ----------
+    static List<Found> Itch()
+    {
+        var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), @"itch\apps");
+        if (!Directory.Exists(root)) return [];
+        var list = new List<Found>();
+        foreach (var d in Directory.EnumerateDirectories(root))
+        {
+            var receipt = Path.Combine(d, @".itch\receipt.json.gz");
+            if (!File.Exists(receipt)) continue;
+            using var gz = new GZipStream(File.OpenRead(receipt), CompressionMode.Decompress);
+            using var doc = JsonDocument.Parse(gz);
+            if (!doc.RootElement.TryGetProperty("game", out var g)) continue;
+            var name = g.S("title") ?? Path.GetFileName(d);
+            if (GuessExe(d, name) is not { } exe) continue;
+            list.Add(new Found { Source = "itch", Id = g.GetProperty("id").ToString(), Name = name, Description = g.S("shortText"), Cover = g.S("coverUrl"), Dir = d, Exe = exe });
+        }
+        return list;
+    }
+
+    // ---------- ROMs ----------
+    public static List<Found> Roms(Emulator emu)
+    {
+        if (!Directory.Exists(emu.RomDir)) throw new UserError($"No existe la carpeta de juegos de {emu.Name}.");
+        var ext = emu.Extensions.Split([',', ';', ' '], StringSplitOptions.RemoveEmptyEntries).Select(e => "." + e.Trim('.', '*').ToLowerInvariant()).ToHashSet();
+        if (ext.Count == 0) throw new UserError($"Indica las extensiones de {emu.Name}, por ejemplo: iso, chd.");
+        return [.. Directory.EnumerateFiles(emu.RomDir, "*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true })
+            .Where(f => ext.Contains(Path.GetExtension(f).ToLowerInvariant())).Take(5000)
+            .Select(f => new Found
+            {
+                Source = "emulator", Id = f, Size = new FileInfo(f).Length,
+                Name = Regex.Replace(Path.GetFileNameWithoutExtension(f), @"\s*[\(\[][^\)\]]*[\)\]]", "").Replace('_', ' ').Trim() is { Length: > 0 } n ? n : Path.GetFileNameWithoutExtension(f),
+            })];
+    }
+}

@@ -1,0 +1,157 @@
+using System.Globalization;
+using System.Net;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+
+namespace Vitrina;
+
+public static class Net
+{
+    public static readonly HttpClient Http = Create();
+    static HttpClient Create()
+    {
+        var c = new HttpClient(new SocketsHttpHandler { AutomaticDecompression = DecompressionMethods.All, PooledConnectionLifetime = TimeSpan.FromMinutes(10) })
+        { Timeout = TimeSpan.FromSeconds(25), MaxResponseContentBufferSize = 25_000_000 };
+        c.DefaultRequestHeaders.UserAgent.ParseAdd("GameLauncher/1.0");
+        return c;
+    }
+}
+
+public record Candidate(string AppId, string Name, string Image);
+
+public class Meta
+{
+    public string AppId, Description, Released, Website, Cover, Hero, Logo, Header;
+    public List<string> Developers = [], Publishers = [], Genres = [], Features = [], Screenshots = [];
+    public int Critic;
+}
+
+/// Metadatos e imágenes desde la tienda pública de Steam (no requiere cuenta ni clave).
+public static class MetadataService
+{
+    public static string Norm(string s)
+    {
+        if (s == null) return "";
+        var sb = new StringBuilder();
+        foreach (var ch in s.Normalize(NormalizationForm.FormD))
+            if (char.IsLetterOrDigit(ch)) sb.Append(char.ToLowerInvariant(ch));
+        return sb.ToString();
+    }
+
+    public static async Task<List<Candidate>> Search(string name)
+    {
+        var url = $"https://store.steampowered.com/api/storesearch/?term={Uri.EscapeDataString(name)}&l=spanish&cc=ES";
+        using var doc = JsonDocument.Parse(await Net.Http.GetStringAsync(url));
+        if (!doc.RootElement.TryGetProperty("items", out var items)) return [];
+        return [.. items.EnumerateArray().Select(i => new Candidate(i.GetProperty("id").ToString(), i.GetProperty("name").GetString(),
+            i.TryGetProperty("tiny_image", out var t) ? t.GetString() : null))];
+    }
+
+    /// Solo acepta coincidencias exactas (sin acentos, símbolos ni sufijos de edición) para no inventar datos.
+    public static async Task<string> Match(string name)
+    {
+        static string Key(string n) => Norm(Regex.Replace(n, @"[™®©]|\b(goty|game of the year|definitive|deluxe|complete|standard|gold|ultimate|enhanced)\b|\bedition\b", "", RegexOptions.IgnoreCase));
+        var key = Key(name);
+        if (key.Length < 2) return null;
+        var list = await Search(Regex.Replace(name, "[™®©]", ""));
+        return (list.FirstOrDefault(c => Norm(c.Name) == Norm(name)) ?? list.FirstOrDefault(c => Key(c.Name) == key))?.AppId;
+    }
+
+    public static async Task<Meta> Fetch(string appId)
+    {
+        if (!uint.TryParse(appId, out var id)) throw new UserError("Identificador de Steam no válido.");
+        var m = new Meta { AppId = appId };
+        using (var doc = JsonDocument.Parse(await Net.Http.GetStringAsync($"https://store.steampowered.com/api/appdetails?appids={id}&l=spanish&cc=ES")))
+        {
+            if (doc.RootElement.ValueKind == JsonValueKind.Object && doc.RootElement.TryGetProperty(appId, out var r)
+                && r.GetProperty("success").GetBoolean() && r.TryGetProperty("data", out var d))
+            {
+                List<string> Arr(string prop, string inner = null, int max = 20) => d.TryGetProperty(prop, out var a) && a.ValueKind == JsonValueKind.Array
+                    ? [.. a.EnumerateArray().Take(max).Select(x => inner == null ? x.GetString() : x.GetProperty(inner).GetString()).Where(x => !string.IsNullOrWhiteSpace(x))] : [];
+                string Str(string p) => d.TryGetProperty(p, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+                m.Description = PlainText(Str("about_the_game") is { Length: > 0 } about ? about : Str("short_description"));
+                m.Developers = Arr("developers"); m.Publishers = Arr("publishers");
+                m.Genres = Arr("genres", "description"); m.Features = Arr("categories", "description");
+                m.Screenshots = Arr("screenshots", "path_full", 10);
+                m.Website = Str("website"); m.Header = Str("header_image");
+                if (d.TryGetProperty("metacritic", out var mc) && mc.TryGetProperty("score", out var sc)) m.Critic = sc.GetInt32();
+                if (d.TryGetProperty("release_date", out var rd) && rd.TryGetProperty("date", out var dt)) m.Released = ParseDate(dt.GetString());
+            }
+        }
+        try
+        {
+            var q = $$$"""{"ids":[{"appid":{{{id}}}}],"context":{"language":"spanish","country_code":"ES"},"data_request":{"include_assets":true}}""";
+            using var doc = JsonDocument.Parse(await Net.Http.GetStringAsync("https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=" + Uri.EscapeDataString(q)));
+            var item = doc.RootElement.GetProperty("response").GetProperty("store_items")[0];
+            if (item.TryGetProperty("assets", out var a) && a.TryGetProperty("asset_url_format", out var fmt))
+            {
+                string Asset(params string[] keys)
+                {
+                    foreach (var k in keys)
+                        if (a.TryGetProperty(k, out var v) && v.GetString() is { Length: > 0 } f)
+                            return "https://shared.steamstatic.com/store_item_assets/" + fmt.GetString().Replace("${FILENAME}", f);
+                    return null;
+                }
+                m.Cover = Asset("library_capsule_2x", "library_capsule");
+                m.Hero = Asset("library_hero_2x", "library_hero");
+            }
+        }
+        catch (Exception ex) { Log.Write($"Imágenes de {appId}: {ex.Message}"); }
+        m.Logo = $"https://shared.steamstatic.com/store_item_assets/steam/apps/{id}/logo.png";
+        return m;
+    }
+
+    static string ParseDate(string s)
+    {
+        if (string.IsNullOrWhiteSpace(s)) return null;
+        foreach (var c in new[] { "es-ES", "en-US", "en-GB" })
+            if (DateTime.TryParse(s, CultureInfo.GetCultureInfo(c), DateTimeStyles.None, out var d)) return d.ToString("yyyy-MM-dd");
+        return Regex.Match(s, @"\b(19|20)\d\d\b") is { Success: true } y ? y.Value : null;
+    }
+
+    static string PlainText(string html)
+    {
+        if (html == null) return null;
+        html = Regex.Replace(html, @"<(br|/p|/h\d|/li|/ul|/div)[^>]*>", "\n", RegexOptions.IgnoreCase);
+        html = Regex.Replace(html, @"<li[^>]*>", "• ", RegexOptions.IgnoreCase);
+        html = WebUtility.HtmlDecode(Regex.Replace(html, "<[^>]+>", ""));
+        return Regex.Replace(Regex.Replace(html, @"[ \t\r]+", " "), @"\s*\n\s*(\n\s*)*", "\n\n").Trim();
+    }
+
+    // ---------- imágenes ----------
+    static string Ext(byte[] b) =>
+        b.Length < 16 ? null
+        : b[0] == 0xFF && b[1] == 0xD8 ? ".jpg"
+        : b[0] == 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G' ? ".png"
+        : b[0] == 'G' && b[1] == 'I' && b[2] == 'F' ? ".gif"
+        : b[0] == 'R' && b[1] == 'I' && b[8] == 'W' && b[9] == 'E' ? ".webp"
+        : b[4] == 'f' && b[5] == 't' && b[6] == 'y' && b[7] == 'p' && b[8] == 'a' && b[9] == 'v' ? ".avif"
+        : null;
+
+    /// Guarda una imagen (URL https o archivo local) en media/<juego>/ y devuelve su ruta relativa.
+    public static async Task<string> SaveImage(string mediaDir, string gameId, string kind, string src)
+    {
+        if (string.IsNullOrEmpty(src)) return null;
+        try
+        {
+            byte[] data;
+            if (Uri.TryCreate(src, UriKind.Absolute, out var u) && u.Scheme is ("https" or "http")) data = await Net.Http.GetByteArrayAsync(u);
+            else data = await File.ReadAllBytesAsync(src);
+            return SaveBytes(mediaDir, gameId, kind, data);
+        }
+        catch (Exception ex) { Log.Write($"Imagen {kind}: {ex.Message}"); return null; }
+    }
+
+    public static string SaveBytes(string mediaDir, string gameId, string kind, byte[] data)
+    {
+        var ext = Ext(data);
+        if (ext == null) return null;
+        var dir = Directory.CreateDirectory(Path.Combine(mediaDir, gameId)).FullName;
+        foreach (var old in Directory.GetFiles(dir, kind + "-*")) try { File.Delete(old); } catch { }
+        // El nombre cambia con cada versión para que la vista web no use la imagen anterior de la caché.
+        var name = $"{kind}-{DateTime.UtcNow.Ticks:x}{ext}";
+        File.WriteAllBytes(Path.Combine(dir, name), data);
+        return gameId + "/" + name;
+    }
+}

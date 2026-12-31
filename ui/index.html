@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Vitrina</title>
+<meta name="viewport" content="width=device-width">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://media.vitrina.example https://*.steamstatic.com https://*.akamaihd.net; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<svg id="defs" width="0" height="0" aria-hidden="true"></svg>
+<div id="ambient" aria-hidden="true"><i></i><i></i></div>
+<div id="topedge"></div>
+<main id="view" tabindex="-1"></main>
+<nav id="side" class="glass" data-glass="28" aria-label="Biblioteca"></nav>
+<header id="top"></header>
+<div id="dock"></div>
+<div id="big" hidden></div>
+<div id="modal"></div>
+<div id="pop"></div>
+<div id="toasts" role="status" aria-live="polite"></div>
+<div id="tip" role="tooltip"></div>
+<script src="glass.js"></script>
+<script src="app.js"></script>
+<script src="pages.js"></script>
+<script src="big.js"></script>
+</body>
+</html>

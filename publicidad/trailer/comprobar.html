@@ -1,20 +1,19 @@
 <!DOCTYPE html>
 <!-- Vitrina - Copyright (C) 2026 pablolaya_. SPDX-License-Identifier: GPL-3.0-only -->
-<meta charset="utf-8"><title>Comprobación</title><body style="margin:0"><script>
-const IDIOMA = location.search === '?en' ? '-en' : '';
+<meta charset="utf-8"><title>Comprobación</title><body style="margin:0"><script src="formato.js"></script><script>
 // Abre el MP4 terminado como lo haría un reproductor y mira que esté entero
 async function niveles(f) { const a = (await new OfflineAudioContext(2, 48000, 48000).decodeAudioData(await (await fetch('/salida/' + f)).arrayBuffer())).getChannelData(0), n = 60 / 83.01 * 48000, o = []; for (let k = 0; k < 41; k++) { let e = 0; for (let i = 0; i < n; i++) e += a[Math.round(.04 * 48000 + k * n + i)] ** 2 || 0; o.push((k % 4 ? '' : '| ') + Math.round(10 * Math.log10(e / n + 1e-7))); } let m = 0, en = 0; for (let t = 5 * 48000; t < 7 * 48000; t += 240) { let x = 0, y = 0; for (let i = 0; i < 960; i++) { x += a[t + i] ** 2; y += a[t - 960 + i] ** 2; } const r = (x + 1e-4) / (y + 1e-4); if (r > m) { m = r; en = t / 48000; } } return f + ' por pulso: ' + o.join(' ') + ' ; golpe en ' + en.toFixed(3) + ' s'; }
 async function comprobar() {
-  const b = await (await fetch('/salida/vitrina-trailer-bn' + IDIOMA + '.mp4')).blob(), v = document.createElement('video'); v.muted = true; v.src = URL.createObjectURL(b); document.body.append(v);
+  const b = await (await fetch('/salida/vitrina-trailer-bn' + SUFIJO + '.mp4')).blob(), v = document.createElement('video'); v.muted = true; v.src = URL.createObjectURL(b); document.body.append(v);
   await new Promise((r, n) => { v.onloadeddata = r; v.onerror = () => n(new Error('No se puede reproducir: ' + v.error.message)); });
-  const k = document.createElement('canvas'); k.width = 2160; k.height = 1280; const x = k.getContext('2d'); let i = 0;
-  for (const t of [.02, 3, 5.8, 6.4, 8.1, 10, 13.7, 16.2, 18.9, 21, 24.8, 29.9]) { { const llega = new Promise(r => v.requestVideoFrameCallback(r)); v.currentTime = t; await llega; } x.drawImage(v, i % 6 * 360, Math.floor(i / 6) * 640, 360, 640); i++; }
+  const k = document.createElement('canvas'); const cw = hv(360, 640), ch = hv(640, 360), col = hv(6, 3); k.width = cw * col; k.height = ch * 12 / col; const x = k.getContext('2d'); let i = 0;
+  for (const t of [.02, 3, 5.8, 6.4, 8.1, 10, 13.7, 16.2, 18.9, 21, 24.8, 29.9]) { { const llega = new Promise(r => v.requestVideoFrameCallback(r)); v.currentTime = t; await llega; } x.drawImage(v, i % col * cw, Math.floor(i / col) * ch, cw, ch); i++; }
   await fetch('/hoja-final.jpg', { method: 'POST', body: await new Promise(r => k.toBlob(r, 'image/jpeg', .88)) });
   const a = await new OfflineAudioContext(2, 48000, 48000).decodeAudioData(await b.arrayBuffer()); let p = 0; for (const s of a.getChannelData(0)) p = Math.max(p, Math.abs(s));
   // Reproducción completa: cada fotograma mostrado se compara con el anterior
-  const m = document.createElement('canvas').getContext('2d', { willReadFrequently: true }); m.canvas.width = 108; m.canvas.height = 192; let ant, vistos = 0, quietos = [];
-  const mira = (_, d) => { m.drawImage(v, 0, 0, 108, 192); const z = m.getImageData(0, 0, 108, 192).data; if (ant) { let s = 0; for (let i = 0; i < z.length; i++) s += Math.abs(z[i] - ant[i]); if (s === 0) quietos.push(d.mediaTime.toFixed(2)); } ant = z; vistos++; v.requestVideoFrameCallback(mira); };
+  const m = document.createElement('canvas').getContext('2d', { willReadFrequently: true }); const mw = AN / 10, mh = AL / 10; m.canvas.width = mw; m.canvas.height = mh; let ant, vistos = 0, quietos = [];
+  const mira = (_, d) => { m.drawImage(v, 0, 0, mw, mh); const z = m.getImageData(0, 0, mw, mh).data; if (ant) { let s = 0; for (let i = 0; i < z.length; i++) s += Math.abs(z[i] - ant[i]); if (s === 0) quietos.push(d.mediaTime.toFixed(2)); } ant = z; vistos++; v.requestVideoFrameCallback(mira); };
   v.currentTime = 0; await new Promise(r => v.onseeked = r); v.requestVideoFrameCallback(mira); v.play(); await new Promise(r => v.onended = r); const q = { totalVideoFrames: vistos + ', idénticos al anterior ' + quietos.length + ' (' + quietos.slice(0, 40).join(' ') + ')', droppedVideoFrames: v.getVideoPlaybackQuality().droppedVideoFrames };
-  return await niveles('vitrina-trailer-bn' + IDIOMA + '.mp4') + '\n' + await niveles('vitrina-trailer-bn-sin-cancion' + IDIOMA + '.mp4') + '\n' + `${v.videoWidth}x${v.videoHeight}, ${v.duration.toFixed(2)} s de vídeo, ${a.duration.toFixed(2)} s de audio, pico ${p.toFixed(2)}, reproducidos ${q.totalVideoFrames}, perdidos ${q.droppedVideoFrames}`;
+  return await niveles('vitrina-trailer-bn' + SUFIJO + '.mp4') + '\n' + await niveles('vitrina-trailer-bn-sin-cancion' + SUFIJO + '.mp4') + '\n' + `${v.videoWidth}x${v.videoHeight}, ${v.duration.toFixed(2)} s de vídeo, ${a.duration.toFixed(2)} s de audio, pico ${p.toFixed(2)}, reproducidos ${q.totalVideoFrames}, perdidos ${q.droppedVideoFrames}`;
 }
 </script>

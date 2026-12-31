@@ -2,7 +2,6 @@
    SPDX-License-Identifier: GPL-3.0-only */
 'use strict';
 /* Codifica los fotogramas en H.264 y la música en AAC con WebCodecs, y los une en un MP4. */
-const IDIOMA = location.search === '?en' ? '-en' : ''; // sufijo de los vídeos
 const junta = l => { const r = new Uint8Array(l.reduce((a, x) => a + x.length, 0)); let p = 0; for (const x of l) { r.set(x, p); p += x.length; } return r; };
 const n8 = (...v) => new Uint8Array(v), n16 = (...v) => n8(...v.flatMap(x => [x >> 8 & 255, x & 255])), n32 = (...v) => { const r = new DataView(new ArrayBuffer(v.length * 4)); v.forEach((x, i) => r.setUint32(i * 4, x)); return new Uint8Array(r.buffer); };
 const tx = s => new TextEncoder().encode(s), caja = (t, ...d) => { const b = junta(d); return junta([n32(b.length + 8), tx(t), b]); }, llena = (t, f, ...d) => caja(t, n32(f), ...d);
@@ -36,27 +35,27 @@ async function sonido(conCancion) {
   return A;
 }
 async function codificar(total, fps) {
-  const A = await sonido(true), F = await sonido(false), V = { tipo: 'vide', escala: fps * 256, muestras: [], w: 1080, h: 1920 }; let cfg, falla;
+  const A = await sonido(true), F = await sonido(false), V = { tipo: 'vide', escala: fps * 256, muestras: [], w: AN, h: AL }; let cfg, falla;
   const e = new VideoEncoder({ error: x => { falla = x; }, output: (c, m) => { if (m?.decoderConfig) cfg ??= m.decoderConfig; const d = new Uint8Array(c.byteLength); c.copyTo(d); V.muestras.push({ d, n: 256, k: c.type === 'key' }); } });
-  const base = { width: 1080, height: 1920, framerate: fps, bitrate: 18e6, bitrateMode: 'variable', latencyMode: 'quality', avc: { format: 'avc' } };
+  const base = { width: AN, height: AL, framerate: fps, bitrate: 18e6, bitrateMode: 'variable', latencyMode: 'quality', avc: { format: 'avc' } };
   let usa; for (const codec of ['avc1.64002a', 'avc1.4d002a', 'avc1.42002a']) for (const hardwareAcceleration of ['prefer-hardware', 'no-preference']) { const c = { ...base, codec, hardwareAcceleration }; if (!usa && (await VideoEncoder.isConfigSupported(c)).supported) usa = c; }
   if (!usa) throw new Error('Este navegador no codifica H.264'); e.configure(usa);
   for (let n = 0; n < total; n++) {
     const r = await fetch('/cuadro/' + n); if (!r.ok) throw new Error('Falta el fotograma ' + n);
-    const im = await createImageBitmap(await r.blob()), f = new VideoFrame(yuv(im), { format: 'I420', codedWidth: 1080, codedHeight: 1920, colorSpace: { primaries: 'bt709', transfer: 'bt709', matrix: 'bt709', fullRange: false }, timestamp: Math.round(n * 1e6 / fps), duration: Math.round(1e6 / fps) }); im.close();
+    const im = await createImageBitmap(await r.blob()), f = new VideoFrame(yuv(im), { format: 'I420', codedWidth: AN, codedHeight: AL, colorSpace: { primaries: 'bt709', transfer: 'bt709', matrix: 'bt709', fullRange: false }, timestamp: Math.round(n * 1e6 / fps), duration: Math.round(1e6 / fps) }); im.close();
     e.encode(f, { keyFrame: n % fps === 0 }); f.close(); while (e.encodeQueueSize > 6) await new Promise(r => e.addEventListener('dequeue', r, { once: true })); if (falla) throw falla;
   }
   await e.flush(); const d = cfg.description, avcC = new Uint8Array(d.buffer ?? d, d.byteOffset ?? 0, d.byteLength), cs = cfg.colorSpace ?? {};
   const P = { bt709: 1, smpte170m: 6 }[cs.primaries] ?? 1, M = { bt709: 1, smpte170m: 6 }[cs.matrix] ?? 1;
-  V.entrada = caja('avc1', n32(0), n16(0, 1), n32(0, 0, 0, 0), n16(1080, 1920), n32(0x480000, 0x480000, 0), n16(1), new Uint8Array(32), n16(24, 0xffff), caja('avcC', avcC), caja('colr', tx('nclx'), n16(P, 1, M), n8(cs.fullRange ? 128 : 0)));
-  const b = mp4(V, A, total / fps); await fetch('/vitrina-trailer-bn' + IDIOMA + '.mp4', { method: 'POST', body: b }); await fetch('/vitrina-trailer-bn-sin-cancion' + IDIOMA + '.mp4', { method: 'POST', body: mp4(V, F, total / fps) });
+  V.entrada = caja('avc1', n32(0), n16(0, 1), n32(0, 0, 0, 0), n16(AN, AL), n32(0x480000, 0x480000, 0), n16(1), new Uint8Array(32), n16(24, 0xffff), caja('avcC', avcC), caja('colr', tx('nclx'), n16(P, 1, M), n8(cs.fullRange ? 128 : 0)));
+  const b = mp4(V, A, total / fps); await fetch('/vitrina-trailer-bn' + SUFIJO + '.mp4', { method: 'POST', body: b }); await fetch('/vitrina-trailer-bn-sin-cancion' + SUFIJO + '.mp4', { method: 'POST', body: mp4(V, F, total / fps) });
   return `${V.muestras.length} fotogramas, ${usa.codec} (${usa.hardwareAcceleration}), ${(b.size / 1e6).toFixed(1)} MB, color ${JSON.stringify(cs)}`;
 }
 async function escucha() { const b = await musica(), o = []; for (let s = 0; s < 30; s++) { let e = 0, p = 0; for (const x of b.getChannelData(0).subarray(s * 48000, (s + 1) * 48000)) { e += x * x; p = Math.max(p, Math.abs(x)); } o.push(`${s}: ${(10 * Math.log10(e / 48000 + 1e-9)).toFixed(0)}/${p.toFixed(2)}`); } return o.join('  '); }
 /* RGB a YUV 4:2:0 en BT.709 con rango de vídeo, que es lo que esperan los móviles y TikTok */
 const Lz = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
 function yuv(im) {
-  const w = 1080, h = 1920; if (Lz.canvas.width !== w || Lz.canvas.height !== h) { Lz.canvas.width = w; Lz.canvas.height = h; }
+  const w = AN, h = AL; if (Lz.canvas.width !== w || Lz.canvas.height !== h) { Lz.canvas.width = w; Lz.canvas.height = h; }
   Lz.drawImage(im, 0, 0); const p = Lz.getImageData(0, 0, w, h).data, o = new Uint8Array(w * h * 1.5); let y = 0, u = w * h, v = u + u / 4;
   for (let i = 0; i < p.length; i += 4) o[y++] = 16.5 + .18259 * p[i] + .61423 * p[i + 1] + .06201 * p[i + 2];
   for (let j = 0; j < h; j += 2) for (let i = 0; i < w; i += 2) {

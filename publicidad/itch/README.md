@@ -17,7 +17,7 @@ Qué poner en **Dashboard > Create new project**. Los nombres de los campos pued
 | AI generation disclosure | Yes: gráficos (logo), código y textos |
 | Cover image | `portada-630x500.png` |
 | Screenshots | `capturas/en-1` a `en-6`, en ese orden. Las `es-` son las mismas en español |
-| Gameplay video | Enlace de YouTube al tráiler, si lo subes |
+| Gameplay video | Enlace de YouTube a `vitrina-trailer-bn-sin-cancion-en-16x9.mp4`, si lo subes |
 | Community | Comments |
 | Visibility | **Draft** hasta haber revisado la página |
 

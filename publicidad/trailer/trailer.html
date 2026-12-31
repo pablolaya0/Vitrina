@@ -31,10 +31,18 @@ body{position:fixed;inset:0;width:1080px;height:1920px;overflow:hidden;font-fami
 #pie span{position:relative;padding:28px 62px 34px;border-radius:70px;font-weight:700;font-size:58px;letter-spacing:-.02em;color:#fff}
 .golpe{left:90px;width:900px;height:216px;border-radius:108px;display:grid;place-items:center;font-weight:750;font-size:118px;letter-spacing:-.045em;color:var(--t);padding-bottom:14px}
 .gota{position:absolute;left:0;top:0;border-radius:50%;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35),inset 14px 20px 44px rgba(255,255,255,.4),inset -20px -26px 60px rgba(0,0,0,.28),0 40px 90px rgba(0,0,0,.35)}
+/* Horizontal: el texto va a la izquierda y la ventana a la derecha */
+.h body{width:1920px;height:1080px}.h #fondo{width:1920px;height:1080px}
+.h .txt.lado{left:100px;right:auto;width:720px;text-align:left;font-size:84px}
+.h #ventana{width:1228px;height:788px;border-radius:40px}
+.h .fila{left:100px;right:auto;width:660px;justify-content:flex-start;flex-wrap:wrap}.h .fila.tiendas{width:530px}
+.h .pad{font-size:33px;padding:13px 27px 17px}
+.h .golpe{width:840px}
+.h .dos #marca{left:300px;right:auto;width:430px}.h .dos #nombre,.h .dos #lema,.h .dos #pie{left:850px;right:0;text-align:left;justify-content:flex-start}
 #destello{position:absolute;inset:0;background:#fff}
 </style></head><body>
 <svg id="defs" width="0" height="0" style="position:absolute"></svg>
-<canvas id="fondo" width="1080" height="1920"></canvas>
+<canvas id="fondo"></canvas>
 <div id="caos" class="capa"></div>
 <div id="ventana"><iframe src="/ui/index.html"></iframe><div id="brillo"><i></i></div></div>
 <div id="chips" class="capa"></div>
@@ -42,4 +50,4 @@ body{position:fixed;inset:0;width:1080px;height:1920px;overflow:hidden;font-fami
 <div id="textos" class="capa"></div>
 <div id="gotas" class="capa"></div>
 <div id="destello"></div>
-<script src="liquido.js"></script><script src="trailer.js"></script></body></html>
+<script src="formato.js"></script><script src="liquido.js"></script><script src="trailer.js"></script></body></html>

@@ -1,10 +1,11 @@
 # Tráiler de Vitrina
 
-`trailer/` genera un vídeo vertical de 30 segundos (1080×1920, 60 fps) para TikTok, Reels y Shorts. La interfaz que aparece es la de `ui/`, en blanco y negro.
+`trailer/` genera un vídeo vertical de 30 segundos (1080×1920, 60 fps) para TikTok, Reels y Shorts, y otro horizontal (1920×1080) para YouTube e itch.io. La interfaz que aparece es la de `ui/`, en blanco y negro.
 
 | Archivo | Contenido |
 |---|---|
 | `trailer.js` | Guion, textos, cámara y tiempos, contados en pulsos de la canción |
+| `formato.js` | Vertical u horizontal: tamaños y nombre de los archivos |
 | `liquido.js`, `bn.css` | Fondo líquido, lentes de cristal y colores |
 | `juegos.js`, `simulacro.js` | Biblioteca que se muestra. Horas, notas y tiendas son inventadas |
 | `logos/` | Logos de las tiendas, de Simple Icons (CC0). Las marcas son de sus dueños |
@@ -24,4 +25,4 @@ dotnet run --project publicidad/trailer/render -c Release -- artifacts/trailer p
 dotnet run --project publicidad/trailer/render -c Release -- artifacts/trailer video
 ```
 
-Salen dos vídeos: uno con la canción y otro solo con los efectos. Con `en` al final de la orden salen en inglés, acabados en `-en`. `comprobar` los reproduce y mide; `fotos 0,6.5,24` guarda solo esos instantes. Los vídeos no se incluyen en Git.
+Salen dos vídeos: uno con la canción y otro solo con los efectos. Con `en` al final de la orden salen en inglés, acabados en `-en`. Con `horizontal` (y después `en`, si se quiere) salen en 16:9, acabados en `-16x9`. `comprobar` los reproduce y mide; `fotos 0,6.5,24` guarda solo esos instantes. Los vídeos no se incluyen en Git.

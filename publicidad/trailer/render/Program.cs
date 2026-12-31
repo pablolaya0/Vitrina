@@ -7,6 +7,8 @@ using System.Net; using System.Net.WebSockets; using System.Text; using System.T
 const int Puerto = 9471, Cdp = 9472, Fps = 60;
 // «en» al final de la orden saca la versión en inglés, con las equivalencias de ingles.json
 var ingles = args[^1] == "en"; if (ingles) args = args[..^1];
+var horizontal = args[^1] == "horizontal"; if (horizontal) args = args[..^1]; // antes de «en»: 1920×1080 en vez de 1080×1920
+int ancho = horizontal ? 1920 : 1080, alto = horizontal ? 1080 : 1920;
 var salida = Path.GetFullPath(args[0]); var modo = args[1];
 var trailer = Directory.GetCurrentDirectory(); while (!File.Exists(Path.Combine(trailer, "Vitrina.csproj"))) trailer = Path.GetDirectoryName(trailer) ?? throw new("Ejecútalo dentro del proyecto");
 var ui = Path.Combine(trailer, "ui"); trailer = Path.Combine(trailer, "publicidad", "trailer");
@@ -21,7 +23,7 @@ if (modo == "preparar") { // copia carátula, fondo y logotipo de cada juego del
     foreach (var (k, s) in new[] { ("cover", "-c.jpg"), ("hero", "-h.jpg"), ("logo", "-l.png") }) File.Copy(Path.Combine(args[2], "media", (string)g[k]!), Path.Combine(medios, id + s), true); n++; }
   Console.WriteLine($"{n} de {usados.Count} juegos"); return;
 }
-var pares = JsonSerializer.Deserialize<List<string[]>>(File.ReadAllText(Path.Combine(trailer, "ingles.json")))!; var usadas = new bool[pares.Count]; string cola = ingles ? "?en" : "", sufijo = ingles ? "-en" : "";
+var pares = JsonSerializer.Deserialize<List<string[]>>(File.ReadAllText(Path.Combine(trailer, "ingles.json")))!; var usadas = new bool[pares.Count]; string cola = "?" + (ingles ? "en&" : "") + (horizontal ? "h" : ""), sufijo = (ingles ? "-en" : "") + (horizontal ? "-16x9" : "");
 var web = new HttpListener(); web.Prefixes.Add($"http://127.0.0.1:{Puerto}/"); web.Start();
 _ = Task.Run(async () => { while (true) { var c = await web.GetContextAsync(); _ = Task.Run(() => Atiende(c)); } });
 
@@ -61,7 +63,7 @@ try {
   async Task<Pagina> Abre(string url) {
     for (int i = 0; ; i++) try {
       var r = await http.PutAsync($"http://127.0.0.1:{Cdp}/json/new?{Uri.EscapeDataString(url)}", null); r.EnsureSuccessStatusCode();
-      var p = new Pagina(); await p.Conecta(JsonNode.Parse(await r.Content.ReadAsStringAsync())!["webSocketDebuggerUrl"]!.ToString()); return p;
+      var p = new Pagina { Ancho = ancho, Alto = alto }; await p.Conecta(JsonNode.Parse(await r.Content.ReadAsStringAsync())!["webSocketDebuggerUrl"]!.ToString()); return p;
     } catch when (i < 60) { await Task.Delay(200); }
   }
   var raiz = $"http://127.0.0.1:{Puerto}/";
@@ -69,7 +71,7 @@ try {
   if (modo == "analizar") { var p = await Abre(raiz + "analiza.html"); await Task.Delay(500); Console.WriteLine(await p.Js("analizar()")); return; }
   if (modo == "comprobar") { var p = await Abre(raiz + "comprobar.html" + cola); await Task.Delay(800); Console.WriteLine(await p.Js("comprobar()")); return; }
   var esc = await Abre(raiz + "trailer.html" + cola);
-  await esc.Cdp("Emulation.setDeviceMetricsOverride", new() { ["width"] = 1080, ["height"] = 1920, ["deviceScaleFactor"] = 1, ["mobile"] = false });
+  await esc.Cdp("Emulation.setDeviceMetricsOverride", new() { ["width"] = ancho, ["height"] = alto, ["deviceScaleFactor"] = 1, ["mobile"] = false });
   for (int i = 0; i < 100 && (await esc.Js("typeof listo"))?.ToString() != "function"; i++) await Task.Delay(100);
   Console.WriteLine("listo: " + await esc.Js("listo()"));
   if (ingles) foreach (var (x, i) in pares.Select((x, i) => (x[0], i)).Where(x => !usadas[x.i])) Console.WriteLine("sin usar: " + x);
@@ -118,8 +120,8 @@ class Pagina {
     await ws.SendAsync(Encoding.UTF8.GetBytes(new JsonObject { ["id"] = ++id, ["method"] = "Page.screencastFrameAck", ["params"] = new JsonObject { ["sessionId"] = (int)p["sessionId"]! } }.ToJsonString()), WebSocketMessageType.Text, true, default);
     return true;
   }
-  public int Reinicios;
-  public Task Emite() => Cdp("Page.startScreencast", new() { ["format"] = "jpeg", ["quality"] = 97, ["maxWidth"] = 1080, ["maxHeight"] = 1920, ["everyNthFrame"] = 1 });
+  public int Reinicios, Ancho, Alto;
+  public Task Emite() => Cdp("Page.startScreencast", new() { ["format"] = "jpeg", ["quality"] = 97, ["maxWidth"] = Ancho, ["maxHeight"] = Alto, ["everyNthFrame"] = 1 });
   public async Task<byte[]> Cuadro(int n) {
     int vueltas = 0, reinicios = 0; await Js($"scrollTo(0,{n + 1})"); var sw = Stopwatch.StartNew();
     while (visto != n + 1) { if (sw.ElapsedMilliseconds > 25000) throw new($"No llega el fotograma {n} (último {visto - 1})"); await Js("new Promise(r=>requestAnimationFrame(()=>r(1)))"); if (++vueltas % 12 == 0) await Js("repite()"); if (sw.ElapsedMilliseconds > 1200 * (reinicios + 1)) { reinicios++; Reinicios++; await Cdp("Page.stopScreencast"); await Emite(); } }

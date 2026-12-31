@@ -48,9 +48,12 @@ public static class MetadataService
         return sb.ToString();
     }
 
+    // Las fichas se piden en el idioma de Vitrina
+    static string Region => Lang.Current == "es" ? "l=spanish&cc=ES" : "l=english&cc=US";
+
     public static async Task<List<Candidate>> Search(string name)
     {
-        var url = $"https://store.steampowered.com/api/storesearch/?term={Uri.EscapeDataString(name)}&l=spanish&cc=ES";
+        var url = $"https://store.steampowered.com/api/storesearch/?term={Uri.EscapeDataString(name)}&{Region}";
         using var doc = JsonDocument.Parse(await Net.Http.GetStringAsync(url));
         if (!doc.RootElement.TryGetProperty("items", out var items)) return [];
         return [.. items.EnumerateArray().Select(i => new Candidate(i.GetProperty("id").ToString(), i.GetProperty("name").GetString(),
@@ -69,9 +72,9 @@ public static class MetadataService
 
     public static async Task<Meta> Fetch(string appId)
     {
-        if (!uint.TryParse(appId, out var id)) throw new UserError("Identificador de Steam no válido.");
+        if (!uint.TryParse(appId, out var id)) throw new UserError(Lang.T("Invalid Steam ID."));
         var m = new Meta { AppId = appId };
-        using (var doc = JsonDocument.Parse(await Net.Http.GetStringAsync($"https://store.steampowered.com/api/appdetails?appids={id}&l=spanish&cc=ES")))
+        using (var doc = JsonDocument.Parse(await Net.Http.GetStringAsync($"https://store.steampowered.com/api/appdetails?appids={id}&{Region}")))
         {
             if (doc.RootElement.ValueKind == JsonValueKind.Object && doc.RootElement.TryGetProperty(appId, out var r)
                 && r.GetProperty("success").GetBoolean() && r.TryGetProperty("data", out var d))
@@ -90,7 +93,7 @@ public static class MetadataService
         }
         try
         {
-            var q = $$$"""{"ids":[{"appid":{{{id}}}}],"context":{"language":"spanish","country_code":"ES"},"data_request":{"include_assets":true}}""";
+            var q = $$$"""{"ids":[{"appid":{{{id}}}}],"context":{"language":"{{{(Lang.Current == "es" ? "spanish" : "english")}}}","country_code":"{{{(Lang.Current == "es" ? "ES" : "US")}}}"},"data_request":{"include_assets":true}}""";
             using var doc = JsonDocument.Parse(await Net.Http.GetStringAsync("https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=" + Uri.EscapeDataString(q)));
             var item = doc.RootElement.GetProperty("response").GetProperty("store_items")[0];
             if (item.TryGetProperty("assets", out var a) && a.TryGetProperty("asset_url_format", out var fmt))
@@ -114,7 +117,7 @@ public static class MetadataService
     static string ParseDate(string s)
     {
         if (string.IsNullOrWhiteSpace(s)) return null;
-        foreach (var c in new[] { "es-ES", "en-US", "en-GB" })
+        foreach (var c in Lang.Current == "es" ? new[] { "es-ES", "en-US", "en-GB" } : ["en-US", "en-GB", "es-ES"])
             if (DateTime.TryParse(s, CultureInfo.GetCultureInfo(c), DateTimeStyles.None, out var d)) return d.ToString("yyyy-MM-dd");
         return Regex.Match(s, @"\b(19|20)\d\d\b") is { Success: true } y ? y.Value : null;
     }

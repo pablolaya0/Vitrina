@@ -12,7 +12,7 @@
 | `musica.js` | Efectos de sonido y mezcla |
 | `analiza.html` | Mide el pulso y la energía de una canción |
 | `mp4.js` | Codificación con WebCodecs y unión en MP4 |
-| `ingles.json` | Equivalencias para la versión en inglés, también de la interfaz |
+| `ingles.json` | Equivalencias para la versión en inglés del vídeo; la interfaz usa los idiomas de la app |
 | `render/` | Programa que lo une todo. Necesita .NET 10 y Chrome o Edge |
 
 Las carátulas y la canción pertenecen a sus autores: no se guardan en Git ni las cubre la licencia de Vitrina.
@@ -24,4 +24,4 @@ dotnet run --project publicidad/trailer/render -c Release -- artifacts/trailer p
 dotnet run --project publicidad/trailer/render -c Release -- artifacts/trailer video
 ```
 
-Salen dos vídeos: uno con la canción y otro solo con los efectos. Con `en` al final de la orden salen en inglés, acabados en `-en`. La aplicación solo está en español: la interfaz en inglés existe únicamente en el vídeo. `comprobar` los reproduce y mide; `fotos 0,6.5,24` guarda solo esos instantes. Los vídeos no se incluyen en Git.
+Salen dos vídeos: uno con la canción y otro solo con los efectos. Con `en` al final de la orden salen en inglés, acabados en `-en`. `comprobar` los reproduce y mide; `fotos 0,6.5,24` guarda solo esos instantes. Los vídeos no se incluyen en Git.

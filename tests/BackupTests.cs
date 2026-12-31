@@ -156,7 +156,7 @@ static class BackupTests
             ("settings.json", Encoding.UTF8.GetBytes("""{"accent":"red;}","blur":9999,"theme":"x","padLayout":"<b>","disabledSources":null}""")));
         var s = new Store(t.Path("d\\x")[..^2]); s.Import(zip);
         var g = s.Data.Games.Single();
-        Check.Equal("Sin nombre", g.Name); Check.Equal(0, g.Genres.Count); Check.Equal("A", g.Categories.Single()); Check.Equal(0L, g.PlaytimeSec);
+        Check.Equal("Untitled", g.Name); Check.Equal(0, g.Genres.Count); Check.Equal("A", g.Categories.Single()); Check.Equal(0L, g.PlaytimeSec);
         Check.Equal(1, s.Data.Sessions.Count); Check.Equal("#b8a9f6", s.Settings.Accent); Check.Equal(30, s.Settings.Blur); Check.Equal("dark", s.Settings.Theme); Check.Equal("auto", s.Settings.PadLayout);
     }
 }

@@ -1,0 +1,42 @@
+# Vitrina privacy
+
+Last updated: December 31, 2026
+
+Vitrina runs on your computer. It has no accounts, advertising or usage statistics, and pablolaya_, who is responsible for the project, receives no data about you.
+
+## What it stores on your PC
+
+Your library, notes, categories, play time, images, settings, daily backups and an error log, which may contain game names and paths from your PC, are stored in %APPDATA%\Vitrina (or in the Datos folder if you use the portable version). That log isn't sent to anyone.
+
+If you add your Steam API key, it is encrypted with your Windows account and isn't included in backups.
+
+## What it reads
+
+To find your games, Vitrina reads the files and Windows registry entries left by the stores you have installed. From Steam it also reads which account was used last and its play time. To measure your sessions, it looks at which programs are running from the game's folder.
+
+## Who it connects to
+
+Vitrina doesn't connect to the internet on its own until you select "Get started" on the welcome screen. After that, if "Look up game info online" is on:
+
+- Steam (Valve): it sends your games' names or their Steam number, and receives names, details and images. Requests are made in Vitrina's language: for the United States region in English and for the Spain region in Spanish.
+- Epic Games and itch.io: it downloads the covers of the games you have from those stores, from the address the store itself provides.
+
+With that option off, or if you choose "Not now", connections only happen when you cause them:
+
+- You look up a game's details or open a game that already has screenshots (Steam).
+- You use your Steam API key: the key and your account number are sent to Steam to request your list of games.
+- You paste an image link, open a web link or launch a game from its store.
+
+As with any connection, those services can see your IP address. What they do with that data depends on their own privacy policies.
+
+## Microsoft Edge WebView2
+
+Vitrina shows its interface with WebView2, a Windows component that may send diagnostic and security data to Microsoft depending on your PC's settings. If you don't have it, Vitrina's installer runs Microsoft's own, which downloads it from its servers. More information: https://privacy.microsoft.com
+
+## Backups
+
+Backups contain your library, your notes and the paths of your games. Keep that in mind before sharing them.
+
+## How to delete your data
+
+When you uninstall, choose to delete the library too, or delete the %APPDATA%\Vitrina folder.

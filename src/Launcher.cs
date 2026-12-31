@@ -32,10 +32,10 @@ public class Launcher(Store store)
 
     public async Task Launch(Game g)
     {
-        if (Active.Any(r => r.GameId == g.Id)) throw new UserError("Ese juego ya está en marcha.");
+        if (Active.Any(r => r.GameId == g.Id)) throw new UserError(Lang.T("That game is already running."));
         Library.RequireReviewed(store.Data, g);
         var emu = g.EmulatorId != null ? store.Data.Emulators.FirstOrDefault(e => e.Id == g.EmulatorId) : null;
-        if (g.Source == "emulator" && emu == null) throw new UserError("El emulador de este juego ya no está configurado.");
+        if (g.Source == "emulator" && emu == null) throw new UserError(Lang.T("This game’s emulator is no longer set up."));
 
         var run = new Running { GameId = g.Id };
         run.Dir = TrackDir(emu != null ? Path.GetDirectoryName(emu.Exe) : g.InstallDir, emu?.Exe ?? g.Exe);
@@ -61,8 +61,8 @@ public class Launcher(Store store)
         var psi = new ProcessStartInfo { UseShellExecute = true };
         if (emu != null)
         {
-            if (!File.Exists(emu.Exe)) throw new UserError($"No se encuentra el emulador: {emu.Exe}");
-            if (!File.Exists(g.RomPath)) throw new UserError($"No se encuentra el archivo del juego: {g.RomPath}");
+            if (!File.Exists(emu.Exe)) throw new UserError(Lang.T("Emulator not found: {0}", emu.Exe));
+            if (!File.Exists(g.RomPath)) throw new UserError(Lang.T("Game file not found: {0}", g.RomPath));
             psi.FileName = emu.Exe;
             psi.Arguments = emu.Args.Replace("{rom}", g.RomPath);
             psi.WorkingDirectory = Path.GetDirectoryName(emu.Exe);
@@ -71,20 +71,20 @@ public class Launcher(Store store)
         {
             if (g.LaunchUri.StartsWith("shell:", StringComparison.OrdinalIgnoreCase)) { psi.FileName = "explorer.exe"; psi.Arguments = $"\"{g.LaunchUri}\""; }
             else if (Uri.TryCreate(g.LaunchUri, UriKind.Absolute, out var u) && !u.IsFile) psi.FileName = g.LaunchUri;
-            else throw new UserError("El enlace de lanzamiento no es válido.");
+            else throw new UserError(Lang.T("The launch link isn’t valid."));
         }
         else
         {
-            if (string.IsNullOrWhiteSpace(g.Exe)) throw new UserError("Este juego no tiene ejecutable. Edítalo para elegir uno.");
-            if (!File.Exists(g.Exe)) throw new UserError($"No se encuentra el ejecutable: {g.Exe}");
+            if (string.IsNullOrWhiteSpace(g.Exe)) throw new UserError(Lang.T("This game has no executable. Edit it to choose one."));
+            if (!File.Exists(g.Exe)) throw new UserError(Lang.T("Executable not found: {0}", g.Exe));
             psi.FileName = g.Exe;
             psi.Arguments = g.Args ?? "";
             psi.WorkingDirectory = Directory.Exists(g.WorkDir) ? g.WorkDir : Path.GetDirectoryName(g.Exe);
             if (g.RunAsAdmin) psi.Verb = "runas";
         }
         try { return Process.Start(psi); }
-        catch (Win32Exception ex) when (ex.NativeErrorCode == 1223) { throw new UserError("Has cancelado el permiso de administrador."); }
-        catch (Win32Exception ex) { throw new UserError("Windows no pudo abrirlo: " + ex.Message); }
+        catch (Win32Exception ex) when (ex.NativeErrorCode == 1223) { throw new UserError(Lang.T("You declined the administrator permission.")); }
+        catch (Win32Exception ex) { throw new UserError(Lang.T("Windows couldn’t open it: {0}", ex.Message)); }
     }
 
     async Task Track(Game g, Running run, Process direct, HashSet<int> before)
@@ -163,7 +163,7 @@ public class Launcher(Store store)
         bool denied = false;
         foreach (var p in procs)
             try { if (!p.HasExited) p.Kill(); } catch { denied = true; }
-        if (denied) throw new UserError("Windows no permite cerrar ese juego desde aquí. Ciérralo desde el propio juego.");
+        if (denied) throw new UserError(Lang.T("Windows won’t let Vitrina close that game. Close it from the game itself."));
     }
 
     /// Guarda las partidas en curso al salir de Vitrina.

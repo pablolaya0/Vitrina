@@ -201,7 +201,7 @@ public static partial class Importers
                 if (i.Type is "application")
                 {
                     if (!g.Installed) continue;
-                    g.Categories.Add("Aplicaciones");
+                    g.Categories.Add(Lang.T("Apps"));
                 }
                 g.Developers = i.Developers; g.Publishers = i.Publishers; g.Metacritic = i.Metacritic;
                 if (i.Release > 0) g.Released = DateTimeOffset.FromUnixTimeSeconds(i.Release).ToString("yyyy-MM-dd");
@@ -488,9 +488,9 @@ public static partial class Importers
     // ---------- ROMs ----------
     public static List<Found> Roms(Emulator emu)
     {
-        if (!Directory.Exists(emu.RomDir)) throw new UserError($"No existe la carpeta de juegos de {emu.Name}.");
+        if (!Directory.Exists(emu.RomDir)) throw new UserError(Lang.T("The games folder for {0} doesn’t exist.", emu.Name));
         var ext = emu.Extensions.Split([',', ';', ' '], StringSplitOptions.RemoveEmptyEntries).Select(e => "." + e.Trim('.', '*').ToLowerInvariant()).ToHashSet();
-        if (ext.Count == 0) throw new UserError($"Indica las extensiones de {emu.Name}, por ejemplo: iso, chd.");
+        if (ext.Count == 0) throw new UserError(Lang.T("Enter the extensions for {0}, for example: iso, chd.", emu.Name));
         return [.. Directory.EnumerateFiles(emu.RomDir, "*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true })
             .Where(f => ext.Contains(Path.GetExtension(f).ToLowerInvariant())).Take(5000)
             .Select(f => new Found

@@ -5,23 +5,23 @@
    Los números son posiciones del mando estándar: 0 abajo, 1 derecha, 2 izquierda, 3 arriba. */
 const shape = d => `<svg viewBox="0 0 24 24">${d}</svg>`;
 const PADS = {
-  xbox: { name: 'Xbox', ok: 0, back: 1, keys: ['A', 'B', 'X', 'Y'], l: 'LB', r: 'RB', combo: 'View + Menú' },
+  xbox: { name: 'Xbox', ok: 0, back: 1, keys: ['A', 'B', 'X', 'Y'], l: 'LB', r: 'RB', combo: tx('View + Menu') },
   playstation: {
-    name: 'PlayStation', ok: 0, back: 1, keys: ['Cruz', 'Círculo', 'Cuadrado', 'Triángulo'], l: 'L1', r: 'R1', combo: 'Create + Options',
+    name: 'PlayStation', ok: 0, back: 1, keys: [tx('Cross'), tx('Circle'), tx('Square'), tx('Triangle')], l: 'L1', r: 'R1', combo: 'Create + Options',
     art: [shape('<path d="M5 5l14 14M19 5L5 19"/>'), shape('<circle cx="12" cy="12" r="8"/>'), shape('<path d="M5 5h14v14H5z"/>'), shape('<path d="M12 4l9 15.5H3z"/>')],
   },
   // En Nintendo se confirma con el botón derecho (A) y se vuelve con el de abajo (B)
-  nintendo: { name: 'Nintendo', ok: 1, back: 0, keys: ['B', 'A', 'Y', 'X'], l: 'L', r: 'R', combo: '− y +' },
+  nintendo: { name: 'Nintendo', ok: 1, back: 0, keys: ['B', 'A', 'Y', 'X'], l: 'L', r: 'R', combo: tx('− and +') },
 };
 const MODELS = {
   '054c:0ce6': 'DualSense', '054c:0df2': 'DualSense Edge', '054c:05c4': 'DualShock 4', '054c:09cc': 'DualShock 4', '054c:0268': 'DualShock 3',
-  '057e:2009': 'Nintendo Switch Pro', '057e:2069': 'Nintendo Switch 2 Pro', '057e:2006': 'Joy-Con izquierdo', '057e:2007': 'Joy-Con derecho', '057e:200e': 'Joy-Con',
+  '057e:2009': 'Nintendo Switch Pro', '057e:2069': 'Nintendo Switch 2 Pro', '057e:2006': tx('Left Joy-Con'), '057e:2007': tx('Right Joy-Con'), '057e:200e': 'Joy-Con',
 };
 function padInfo(id = '') {
   const v = /vendor:\s*([0-9a-f]{4})/i.exec(id)?.[1].toLowerCase(), p = /product:\s*([0-9a-f]{4})/i.exec(id)?.[1].toLowerCase();
   const kind = v === '054c' || /dualsense|dualshock|playstation|\bps[345]\b/i.test(id) ? 'playstation'
     : v === '057e' || /nintendo|joy-?con|switch/i.test(id) ? 'nintendo' : 'xbox';
-  const model = MODELS[v + ':' + p] ?? (/xinput/i.test(id) ? 'compatible con Xbox' : id.replace(/\s*\(.*$/, '').trim() || 'sin nombre');
+  const model = MODELS[v + ':' + p] ?? (/xinput/i.test(id) ? tx('Xbox-compatible') : id.replace(/\s*\(.*$/, '').trim() || tx('unnamed'));
   // El DualShock 4 llama Share al botón que en el DualSense es Create
   return { kind, model, combo: model === 'DualShock 4' ? 'Share + Options' : null };
 }
@@ -45,8 +45,8 @@ const pads = {
   },
   panel() {
     const l = this.layout, both = `<b class="k">${l.l}</b><b class="k">${l.r}</b>`;
-    const rows = [[this.key(l.ok), 'Jugar'], [this.key(l.back), 'Volver'], [this.key(2), 'Favorito'], [this.key(3), 'Al azar'], [both, 'Cambiar de pestaña']];
-    return `<p>${this.now ? `Mando en uso: ${esc(padInfo(this.now.id).model)}` : 'Pulsa cualquier botón del mando para que Vitrina lo reconozca.'}</p>
+    const rows = [[this.key(l.ok), tx('Play')], [this.key(l.back), tx('Back')], [this.key(2), tx('Favorite')], [this.key(3), tx('Random')], [both, tx('Switch tabs')]];
+    return `<p>${this.now ? tx('Controller in use: {0}', esc(padInfo(this.now.id).model)) : tx('Press any button on the controller so Vitrina can recognize it.')}</p>
       <div class="padkeys">${rows.map(([k, t]) => `<span>${k}${t}</span>`).join('')}</div>`;
   },
 };

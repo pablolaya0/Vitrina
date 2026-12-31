@@ -47,8 +47,8 @@ public static partial class Backup
         try
         {
             using var zip = ZipFile.OpenRead(zipPath);
-            if (zip.Entries.Count > MaxEntries) throw new UserError("La copia tiene demasiados archivos.");
-            var data = Json<LibraryData>(zip, "library.json") ?? throw new UserError("Ese archivo no es una copia de Vitrina.");
+            if (zip.Entries.Count > MaxEntries) throw new UserError(Lang.T("The backup has too many files."));
+            var data = Json<LibraryData>(zip, "library.json") ?? throw new UserError(Lang.T("That file isn’t a Vitrina backup."));
             var settings = Json<Settings>(zip, "settings.json") ?? new Settings();
             Clean(data, current);
             Clean(settings);
@@ -61,14 +61,14 @@ public static partial class Backup
                 if (!m.Success || !wanted.Contains(m.Groups[1].Value)) continue;
                 var bytes = Bytes(e, MaxImage);
                 if (MetadataService.ImageExt(bytes) == null) continue;
-                if ((total += bytes.Length) > MaxTotal) throw new UserError("La copia ocupa demasiado.");
+                if ((total += bytes.Length) > MaxTotal) throw new UserError(Lang.T("The backup is too large."));
                 var target = Path.Combine(mediaDir, m.Groups[1].Value.Replace('/', '\\'));
                 Directory.CreateDirectory(Path.GetDirectoryName(target));
                 File.WriteAllBytes(target, bytes);
             }
             return (data, settings);
         }
-        catch (Exception ex) when (ex is InvalidDataException or JsonException) { throw new UserError("La copia está dañada o no es de Vitrina."); }
+        catch (Exception ex) when (ex is InvalidDataException or JsonException) { throw new UserError(Lang.T("The backup is damaged or isn’t from Vitrina.")); }
     }
 
     static T Json<T>(ZipArchive zip, string name) where T : class =>
@@ -82,7 +82,7 @@ public static partial class Backup
         var buf = new byte[81920];
         for (int n; (n = s.Read(buf)) > 0;)
         {
-            if (ms.Length + n > max) throw new UserError("La copia contiene un archivo demasiado grande.");
+            if (ms.Length + n > max) throw new UserError(Lang.T("The backup contains a file that is too large."));
             ms.Write(buf, 0, n);
         }
         return ms.ToArray();
@@ -91,7 +91,7 @@ public static partial class Backup
     // ---------- validación ----------
     public static void Clean(LibraryData d, LibraryData current)
     {
-        d.Games = [.. (d.Games ?? throw new UserError("La copia está dañada o no es de Vitrina.")).Where(g => g != null)];
+        d.Games = [.. (d.Games ?? throw new UserError(Lang.T("The backup is damaged or isn’t from Vitrina."))).Where(g => g != null)];
         d.Emulators = [.. (d.Emulators ?? []).Where(e => e != null)];
         d.Ignored = [.. (d.Ignored ?? []).Where(i => i != null)];
 
@@ -113,7 +113,7 @@ public static partial class Backup
         foreach (var g in d.Games)
         {
             if (!ValidId(g.Id) || !seen.Add(g.Id)) g.Id = NewId(seen);
-            g.Name = string.IsNullOrWhiteSpace(g.Name) ? "Sin nombre" : g.Name;
+            g.Name = string.IsNullOrWhiteSpace(g.Name) ? Lang.T("Untitled") : g.Name;
             g.Source ??= "manual"; g.Status ??= "none";
             foreach (var p in typeof(Game).GetProperties().Where(p => p.PropertyType == typeof(List<string>)))
                 p.SetValue(g, ((List<string>)p.GetValue(g) ?? []).Where(x => x != null).ToList());

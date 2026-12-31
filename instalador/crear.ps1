@@ -28,4 +28,4 @@ $destino = if ($Prueba) { "$raiz\artifacts\prueba" } else { "$raiz\dist" }
 $extra = @(); if ($Prueba) { $extra = @('/DPrueba') }
 & $iscc /Qp "/DExe=$sal\Vitrina.exe" "/DSalida=$destino" @extra "$PSScriptRoot\vitrina.iss"
 if ($LASTEXITCODE) { throw 'Inno Setup ha fallado.' }
-Get-ChildItem $destino -Filter *Instalador*.exe | ForEach-Object { '{0} ({1:N1} MB)' -f $_.FullName, ($_.Length / 1MB) }
+Get-ChildItem $destino -Filter *Setup*.exe | ForEach-Object { '{0} ({1:N1} MB)' -f $_.FullName, ($_.Length / 1MB) }

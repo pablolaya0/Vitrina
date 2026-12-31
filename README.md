@@ -31,6 +31,7 @@ No cubren la interfaz ni las tiendas que se leen del registro de Windows: GOG, U
 | `src/Library.cs` | Reglas de la biblioteca: fusión con las tiendas y elementos pendientes de revisión |
 | `src/Backup.cs` | Copias de seguridad y su validación |
 | `src/Store.cs` | Datos en JSON con escritura atómica y copia diaria |
+| `src/Lang.cs`, `ui/es.json` | Idiomas: los textos se escriben en inglés (`Lang.T`, `tx`) y `es.json` los traduce. Una prueba avisa si falta o sobra alguno |
 | `ui/glass.js` | Motor de cristal: mapas de desplazamiento SVG por superficie |
 | `ui/app.js`, `ui/pages.js`, `ui/big.js` | Biblioteca; ficha, ajustes y estadísticas; pantalla completa |
 | `ui/pad.js` | Mando: qué modelo es, qué botones se muestran y qué hace cada uno |
@@ -61,7 +62,7 @@ Copyright (C) 2026 pablolaya_.
 
 Vitrina es software libre: puedes redistribuirla y modificarla según los términos de la [GNU General Public License, versión 3](LICENSE) (`GPL-3.0-only`). Se ofrece **sin ninguna garantía**. Quien reparta el programa, modificado o no, tiene que ofrecer también el código fuente correspondiente con esta misma licencia.
 
-- [Privacidad](legal/PRIVACIDAD.md): qué se guarda y con quién se conecta.
+- Privacidad, en [inglés](legal/PRIVACY.md) y en [español](legal/PRIVACIDAD.md): qué se guarda y con quién se conecta.
 - [Avisos de terceros](legal/AVISOS-DE-TERCEROS.txt): componentes incluidos y sus licencias. Hay que revisarlo al actualizar .NET o WebView2.
 
 Vitrina es un proyecto independiente, sin relación con Valve ni con las demás tiendas.

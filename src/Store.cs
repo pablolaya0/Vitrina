@@ -88,6 +88,8 @@ public class Emulator
 
 public class Settings
 {
+    /// auto (el de Windows), en o es. Vacío mientras el usuario no haya elegido.
+    public string Language { get; set; }
     public string Theme { get; set; } = "light";
     public string Accent { get; set; } = "#b8a9f6";
     /// Estética con la que se guardaron los ajustes. Al estrenar una nueva se cambian una sola vez los valores que eran los de fábrica.
@@ -242,6 +244,7 @@ public class Store
         settings.SteamKeyProtected = Settings.SteamKeyProtected;
         settings.Window = Settings.Window;
         settings.WelcomeDone = Settings.WelcomeDone;
+        settings.Language = Settings.Language;
         (Data, Settings) = (data, settings.Renew());
         Flush();
     }

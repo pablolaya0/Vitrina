@@ -15,7 +15,7 @@
     version: '0.9.0', dataDir: 'C:\\Vitrina', games, running: [], emulators: [], ignored: 0, autostart: false, steamKeySet: false,
     sessions: Array.from({ length: 26 }, (_, i) => ({ gameId: JUEGOS[i % 6].id, start: now - 86400 * (i + .3), seconds: 1500 + ((i * 2731) % 9000) })),
     sources: [['steam', 'Steam'], ['epic', 'Epic Games'], ['gog', 'GOG'], ['xbox', 'Xbox'], ['ubisoft', 'Ubisoft Connect'], ['ea', 'EA app'], ['battlenet', 'Battle.net'], ['riot', 'Riot Games'], ['itch', 'itch.io']].map(([id, name]) => ({ id, name })),
-    settings: { theme: 'dark', accent: '#e4e4e8', blur: 10, refraction: 60, cardSize: 190, view: 'grid', sort: 'lastPlayed', group: 'none', padLayout: 'auto', ambientArt: false, scanOnStart: false, welcomeDone: true, startFullscreen: false, disabledSources: [], autoMetadata: false },
+    settings: { language: LANG, theme: 'dark', accent: '#e4e4e8', blur: 10, refraction: 60, cardSize: 190, view: 'grid', sort: 'lastPlayed', group: 'none', padLayout: 'auto', ambientArt: false, scanOnStart: false, welcomeDone: true, startFullscreen: false, disabledSources: [], autoMetadata: false },
   };
   const envia = d => setTimeout(() => oyentes.forEach(f => f({ data: d })), 0);
   const webview = {

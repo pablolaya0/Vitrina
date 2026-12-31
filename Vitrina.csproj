@@ -31,6 +31,7 @@
     <EmbeddedResource Include="ui\**\*" LogicalName="ui/%(RecursiveDir)%(Filename)%(Extension)" />
     <EmbeddedResource Include="LICENSE" LogicalName="legal/licencia" />
     <EmbeddedResource Include="legal\PRIVACIDAD.md" LogicalName="legal/privacidad" />
+    <EmbeddedResource Include="legal\PRIVACY.md" LogicalName="legal/privacy" />
     <EmbeddedResource Include="legal\AVISOS-DE-TERCEROS.txt" LogicalName="legal/avisos" />
     <EmbeddedResource Include="assets\vitrina.ico" LogicalName="vitrina.ico" />
   </ItemGroup>

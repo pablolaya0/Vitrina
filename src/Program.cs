@@ -41,7 +41,9 @@ static class Program
         Application.ThreadException += (_, e) => Log.Write("Error: " + e.Exception);
         ApplicationConfiguration.Initialize();
 
-        var form = new MainForm(new Store(dir), args.Contains("--tray"), Arg("--launch"));
+        var store = new Store(dir);
+        Lang.Set(store.Settings.Language);
+        var form = new MainForm(store, args.Contains("--tray"), Arg("--launch"));
         _ = Listen(pipe, cmd => form.BeginInvoke(() => form.Command(cmd)));
         Application.Run(form);
     }

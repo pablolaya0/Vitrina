@@ -54,7 +54,7 @@ public static class Library
     /// Impide usar algo que llegó en una copia y el usuario aún no ha aprobado.
     public static void RequireReviewed(LibraryData d, Game g)
     {
-        if (Pending(d, g)) throw new UserError($"{g.Name} viene de una copia restaurada. Ábrelo desde Vitrina para revisar qué va a ejecutar.");
+        if (Pending(d, g)) throw new UserError(Lang.T("{0} comes from a restored backup. Open it from Vitrina to review what it will run.", g.Name));
     }
 
     public static void Approve(LibraryData d, Game g)

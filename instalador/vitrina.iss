@@ -33,11 +33,12 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
 OutputDir={#Salida}
-OutputBaseFilename={#StringChange(Nombre, " ", "-")}-Instalador-{#Version}
+OutputBaseFilename={#StringChange(Nombre, " ", "-")}-Setup-{#Version}
 SetupIconFile=..\assets\vitrina.ico
 WizardSmallImageFile=..\ui\logo.png
 UninstallDisplayIcon={app}\Vitrina.exe
 UninstallDisplayName={#Nombre}
+ShowLanguageDialog=auto
 WizardStyle=modern dynamic
 ; Vitrina.exe ya va comprimido
 Compression=lzma2/fast
@@ -45,16 +46,29 @@ CloseApplications=yes
 RestartApplications=no
 
 [Languages]
+; El primero es el que se usa si Windows está en otro idioma
+Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
+
+[CustomMessages]
+en.InstalandoWebView=Installing Microsoft Edge WebView2...
+es.InstalandoWebView=Instalando Microsoft Edge WebView2...
+en.ParaQueWebView=Vitrina needs it to show its interface. It may take a few minutes.
+es.ParaQueWebView=Vitrina lo necesita para mostrar su interfaz. Puede tardar unos minutos.
+en.FalloWebView=Microsoft Edge WebView2 could not be installed, and Vitrina will not open without it.%n%nCheck your internet connection and run this installer again.
+es.FalloWebView=No se pudo instalar Microsoft Edge WebView2, y Vitrina no se abrirá sin él.%n%nComprueba tu conexión a internet y vuelve a ejecutar este instalador.
+en.BorrarDatos=Do you also want to delete your library, your notes and your play time?%n%nIf you choose No, they will still be there when you install Vitrina again. Your games are not touched in any case.
+es.BorrarDatos=¿Quieres borrar también tu biblioteca, tus notas y el tiempo jugado?%n%nSi eliges No, los encontrarás igual cuando vuelvas a instalar Vitrina. Tus juegos no se tocan en ningún caso.
 
 [Tasks]
 Name: "escritorio"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
 
 [Files]
 Source: "{#Exe}"; DestDir: "{app}"; DestName: "Vitrina.exe"; Flags: ignoreversion
-Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENCIA.txt"; Flags: ignoreversion
+Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
+Source: "..\legal\PRIVACY.md"; DestDir: "{app}"; DestName: "PRIVACY.txt"; Flags: ignoreversion
 Source: "..\legal\PRIVACIDAD.md"; DestDir: "{app}"; DestName: "PRIVACIDAD.txt"; Flags: ignoreversion
-Source: "..\legal\AVISOS-DE-TERCEROS.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\legal\AVISOS-DE-TERCEROS.txt"; DestDir: "{app}"; DestName: "THIRD-PARTY-NOTICES.txt"; Flags: ignoreversion
 Source: "descargas\webview2\MicrosoftEdgeWebview2Setup.exe"; Flags: dontcopy
 
 [Icons]
@@ -107,14 +121,13 @@ procedure InstalarWebView2;
 var
   Codigo: Integer;
 begin
-  WizardForm.StatusLabel.Caption := 'Instalando Microsoft Edge WebView2...';
-  WizardForm.FilenameLabel.Caption := 'Vitrina lo necesita para mostrar su interfaz. Puede tardar unos minutos.';
+  WizardForm.StatusLabel.Caption := CustomMessage('InstalandoWebView');
+  WizardForm.FilenameLabel.Caption := CustomMessage('ParaQueWebView');
   ExtractTemporaryFile('MicrosoftEdgeWebview2Setup.exe');
   Exec(ExpandConstant('{tmp}\MicrosoftEdgeWebview2Setup.exe'), '/silent /install', '', SW_HIDE, ewWaitUntilTerminated, Codigo);
   Log('WebView2: código ' + IntToStr(Codigo));
   if not HayWebView2 then
-    SuppressibleMsgBox('No se pudo instalar Microsoft Edge WebView2, y Vitrina no se abrirá sin él.' + #13#10#13#10 +
-      'Comprueba tu conexión a internet y vuelve a ejecutar este instalador.', mbError, MB_OK, IDOK);
+    SuppressibleMsgBox(CustomMessage('FalloWebView'), mbError, MB_OK, IDOK);
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
@@ -151,8 +164,7 @@ begin
     if UninstallSilent then
       Borrar := ExpandConstant('{param:BORRARDATOS|0}') = '1'
     else
-      Borrar := MsgBox('¿Quieres borrar también tu biblioteca, tus notas y el tiempo jugado?' + #13#10#13#10 +
-        'Si eliges No, los encontrarás igual cuando vuelvas a instalar Vitrina. Tus juegos no se tocan en ningún caso.',
+      Borrar := MsgBox(CustomMessage('BorrarDatos'),
         mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES;
     if Borrar then DelTree(Datos, True, True, True);
   end;

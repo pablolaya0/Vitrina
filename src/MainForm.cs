@@ -73,7 +73,7 @@ public class MainForm : Form
         catch (Exception ex)
         {
             Log.Write("WebView2: " + ex);
-            MessageBox.Show("No se pudo iniciar Microsoft Edge WebView2, que Vitrina necesita para mostrar la interfaz.\n\n" + ex.Message, "Vitrina", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(Lang.T("Couldn’t start Microsoft Edge WebView2, which Vitrina needs to show its interface.") + "\n\n" + ex.Message, "Vitrina", MessageBoxButtons.OK, MessageBoxIcon.Error);
             _quit = true; Close(); return;
         }
         var s = Web.Settings;
@@ -104,7 +104,7 @@ public class MainForm : Form
     void Serve(object sender, CoreWebView2WebResourceRequestedEventArgs e)
     {
         var path = new Uri(e.Request.Uri).AbsolutePath.TrimStart('/');
-        var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("ui/" + path);
+        var stream = path == "lang.js" ? new MemoryStream(System.Text.Encoding.UTF8.GetBytes(Lang.Script())) : Assembly.GetExecutingAssembly().GetManifestResourceStream("ui/" + path);
         var mime = Path.GetExtension(path) switch
         { ".html" => "text/html", ".css" => "text/css", ".js" => "text/javascript", ".svg" => "image/svg+xml", ".png" => "image/png", _ => "application/octet-stream" };
         e.Response = stream == null
@@ -141,12 +141,12 @@ public class MainForm : Form
     {
         var m = _tray.ContextMenuStrip.Items;
         m.Clear();
-        m.Add("Abrir Vitrina", null, (_, _) => ShowUp());
+        m.Add(Lang.T("Open Vitrina"), null, (_, _) => ShowUp());
         m.Add(new ToolStripSeparator());
         foreach (var g in _store.Data.Games.Where(g => g.Installed && !g.Hidden && g.LastPlayed > 0).OrderByDescending(g => g.LastPlayed).Take(6))
             m.Add(g.Name.Replace("&", "&&"), null, (_, _) => Command("launch " + g.Id));
         if (m.Count > 2) m.Add(new ToolStripSeparator());
-        m.Add("Salir", null, (_, _) => { _quit = true; Close(); });
+        m.Add(Lang.T("Exit"), null, (_, _) => { _quit = true; Close(); });
     }
 
     public void Notify(string title, string text) => _tray.ShowBalloonTip(4000, title, text, ToolTipIcon.None);

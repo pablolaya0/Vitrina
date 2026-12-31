@@ -19,6 +19,11 @@ wv.addEventListener('message', ({ data }) => {
 // Llama y muestra el error si lo hay
 const act = async (m, a, files) => { try { return await call(m, a, files) ?? true; } catch (e) { toast(e.message); return null; } };
 
+/* ---------- idioma ---------- */
+// lang.js lo genera la app: LANG, LOC (formato de fechas y números) y TEXTS. Los textos se escriben en inglés y es.json los traduce.
+const tx = (s, ...a) => (TEXTS[s] ?? s.split('~')[0]).replace(/\{(\d)\}/g, (m, i) => a[i] ?? m);
+document.documentElement.lang = LANG;
+
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -35,25 +40,25 @@ const P = {
 const ic = n => n === 'play' ? '<svg class="i fl" viewBox="0 0 24 24"><path d="M8 5.200v13.600a1 1 0 0 0 1.500.800l10.600-6.800a1 1 0 0 0 0-1.600L9.500 4.400A1 1 0 0 0 8 5.200z"/></svg>'
   : n === 'heartf' || n === 'starf' ? `<svg class="i fl" viewBox="0 0 24 24"><path d="${P[n.slice(0, -1)]}"/></svg>` : `<svg class="i" viewBox="0 0 24 24"><path d="${P[n]}"/></svg>`;
 
-const nf = new Intl.NumberFormat('es', { maximumFractionDigits: 1 });
+const nf = new Intl.NumberFormat(LOC, { maximumFractionDigits: 1 });
 const dur = s => !s ? '0 min' : s < 60 ? '< 1 min' : s < 3600 ? Math.round(s / 60) + ' min' : nf.format(s / 3600) + ' h';
 const size = b => !b ? '' : b > 1e9 ? nf.format(b / 2 ** 30) + ' GB' : nf.format(b / 2 ** 20) + ' MB';
-const rtf = new Intl.RelativeTimeFormat('es', { numeric: 'auto' });
+const rtf = new Intl.RelativeTimeFormat(LOC, { numeric: 'auto' });
 function ago(t) {
-  if (!t) return 'Nunca';
+  if (!t) return tx('Never');
   const day = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
   const n = Math.round((day(new Date(t * 1000)) - day(new Date())) / 864e5);
   const s = n > -7 ? rtf.format(n, 'day') : n > -31 ? rtf.format(Math.round(n / 7), 'week') : n > -365 ? rtf.format(Math.round(n / 30.4), 'month') : rtf.format(Math.round(n / 365), 'year');
   return s[0].toUpperCase() + s.slice(1);
 }
-const dateES = s => /^\d{4}-\d\d-\d\d$/.test(s) ? new Date(s + 'T12:00').toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' }) : s;
+const dateES = s => /^\d{4}-\d\d-\d\d$/.test(s) ? new Date(s + 'T12:00').toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' }) : s;
 const fold = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const cmp = new Intl.Collator('es', { numeric: true, sensitivity: 'base' }).compare;
+const cmp = new Intl.Collator(LOC, { numeric: true, sensitivity: 'base' }).compare;
 const debounce = (f, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; };
 
-const STATUS = { none: 'Sin estado', backlog: 'Pendiente', playing: 'Jugando', beaten: 'Terminado', completed: 'Completado al 100 %', paused: 'En pausa', dropped: 'Abandonado' };
-const SORTS = { lastPlayed: 'Jugados hace poco', name: 'Nombre', playtimeSec: 'Tiempo de juego', added: 'Añadidos hace poco', releaseDate: 'Fecha de salida', criticScore: 'Nota de la crítica', userScore: 'Tu nota', sizeBytes: 'Tamaño' };
-const GROUPS = { none: 'Sin agrupar', source: 'Tienda', status: 'Estado', category: 'Categoría', genre: 'Género', platform: 'Plataforma', year: 'Año de salida', letter: 'Letra inicial' };
+const STATUS = { none: tx('No status'), backlog: tx('Backlog'), playing: tx('Playing'), beaten: tx('Finished'), completed: tx('100% completed'), paused: tx('On hold'), dropped: tx('Dropped') };
+const SORTS = { lastPlayed: tx('Recently played'), name: tx('Name'), playtimeSec: tx('Play time'), added: tx('Recently added'), releaseDate: tx('Release date'), criticScore: tx('Critic score'), userScore: tx('Your rating'), sizeBytes: tx('Size') };
+const GROUPS = { none: tx('No grouping'), source: tx('Store'), status: tx('Status'), category: tx('Category'), genre: tx('Genre'), platform: tx('Platform'), year: tx('Release year'), letter: tx('First letter') };
 
 /* ---------- estado ---------- */
 let S = null;
@@ -62,7 +67,7 @@ const noFilter = () => ({ source: null, cat: null, fav: false, hidden: false, in
 ui.f = noFilter();
 const game = id => S.games.find(g => g.id === id);
 const running = id => S.running.find(r => r.gameId === id);
-const srcName = id => S.sources.find(s => s.id === id)?.name ?? { manual: 'Añadidos a mano', emulator: 'Emulados' }[id] ?? id;
+const srcName = id => S.sources.find(s => s.id === id)?.name ?? { manual: tx('Added manually'), emulator: tx('Emulated') }[id] ?? id;
 
 const events = {
   running(d) { S.running = d; dock(); big.on && big.render(); ui.route === 'game' && actions(); $$('.card').forEach(c => refreshCard(c.dataset.id)); },
@@ -78,7 +83,7 @@ const events = {
   },
   games(d) { S.games = d; for (const id of ui.sel) if (!game(id)) ui.sel.delete(id); if (ui.route === 'game' && !game(ui.gameId)) ui.route = 'library'; side(); keepScroll(render); big.on && big.render(); },
   sessions(d) { S.sessions = d; if (ui.route === 'stats') render(); },
-  scan(d) { ui.scanning = d.active; side(); if (!d.active) { if (d.added) toast(d.added === 1 ? 'Se ha añadido 1 juego' : `Se han añadido ${d.added} juegos`); d.errors?.forEach(e => toast('No se pudo leer ' + e)); } if (!S.games.length) render(); },
+  scan(d) { ui.scanning = d.active; side(); if (!d.active) { if (d.added) toast(d.added === 1 ? tx('1 game added') : tx('{0} games added', d.added)); d.errors?.forEach(e => toast(tx('Couldn’t read {0}', e))); } if (!S.games.length) render(); },
   meta(d) { ui.meta = d.left ? d : null; metaLine(); },
 };
 const keepScroll = f => { const v = $('#view'), y = v.scrollTop; f(); v.scrollTop = y; };
@@ -112,8 +117,8 @@ function visible() {
   return list.sort((a, b) => by(a, b) || cmp(a.name, b.name));
 }
 const groupsOf = g => ({
-  source: () => [srcName(g.source)], status: () => [STATUS[g.status] ?? STATUS.none], category: () => g.categories.length ? g.categories : ['Sin categoría'], genre: () => g.genres.length ? g.genres : ['Sin género'],
-  platform: () => [g.platform || 'PC'], year: () => [(g.releaseDate || '').slice(0, 4) || 'Sin fecha'], letter: () => { const c = fold(g.name)[0]?.toUpperCase(); return [/[A-Z]/.test(c) ? c : '#']; },
+  source: () => [srcName(g.source)], status: () => [STATUS[g.status] ?? STATUS.none], category: () => g.categories.length ? g.categories : [tx('No category')], genre: () => g.genres.length ? g.genres : [tx('No genre')],
+  platform: () => [g.platform || 'PC'], year: () => [(g.releaseDate || '').slice(0, 4) || tx('No date')], letter: () => { const c = fold(g.name)[0]?.toUpperCase(); return [/[A-Z]/.test(c) ? c : '#']; },
 }[S.settings.group] ?? (() => ['']))();
 const featured = () => S.games.filter(g => g.installed && !g.hidden && (g.hero || g.cover)).sort((a, b) => b.lastPlayed - a.lastPlayed)[0];
 const activeFilters = () => { const f = ui.f; return (f.install !== 'all') + !!f.status + !!f.genre + !!f.platform; };
@@ -125,21 +130,22 @@ function side() {
   const n = (id, icon, label, on, count) => `<button class="nav ${on ? 'on' : ''}" data-nav="${esc(id)}" ${on ? 'aria-current="page"' : ''}>${ic(icon)}<span>${esc(label)}</span>${count ? `<b>${count}</b>` : ''}</button>`;
   const cnt = k => { const m = new Map(); all.forEach(g => [].concat(k(g)).forEach(v => m.set(v, (m.get(v) || 0) + 1))); return [...m]; };
   const cats = cnt(g => g.categories).sort((a, b) => cmp(a[0], b[0])), hid = S.games.length - all.length;
+  $('#side').setAttribute('aria-label', tx('Library'));
   const el = $('#side'), y = $('.scroll', el)?.scrollTop ?? 0, was = $('.nav.on', el), wasId = was?.dataset.nav, from = was?.getBoundingClientRect();
   el.innerHTML = `<div class="brand"><img src="icon.png" alt="">Vitrina</div><div class="scroll">
-    ${n('all', 'grid', 'Todos los juegos', lib && !f.source && !f.cat && !f.fav && !f.hidden && f.install === 'all', all.length)}
-    ${n('installed', 'disk', 'Instalados', lib && f.install === 'yes' && !f.source && !f.cat, all.filter(g => g.installed).length)}
-    ${n('fav', 'heart', 'Favoritos', lib && f.fav, all.filter(g => g.favorite).length)}
-    ${hid ? n('hidden', 'hide', 'Ocultos', lib && f.hidden, hid) : ''}
-    ${all.length ? '<h3>Tiendas</h3>' + cnt(g => g.source).sort((a, b) => b[1] - a[1]).map(([s, c]) => n('src:' + s, s === 'emulator' ? 'chip' : s === 'manual' ? 'folder' : 'store', srcName(s), lib && f.source === s, c)).join('') : ''}
-    ${cats.length ? '<h3>Categorías</h3>' + cats.map(([c, k]) => n('cat:' + c, 'tag', c, lib && f.cat === c, k)).join('') : ''}
+    ${n('all', 'grid', tx('All games'), lib && !f.source && !f.cat && !f.fav && !f.hidden && f.install === 'all', all.length)}
+    ${n('installed', 'disk', tx('Installed'), lib && f.install === 'yes' && !f.source && !f.cat, all.filter(g => g.installed).length)}
+    ${n('fav', 'heart', tx('Favorites'), lib && f.fav, all.filter(g => g.favorite).length)}
+    ${hid ? n('hidden', 'hide', tx('Hidden'), lib && f.hidden, hid) : ''}
+    ${all.length ? '<h3>' + tx('Stores') + '</h3>' + cnt(g => g.source).sort((a, b) => b[1] - a[1]).map(([s, c]) => n('src:' + s, s === 'emulator' ? 'chip' : s === 'manual' ? 'folder' : 'store', srcName(s), lib && f.source === s, c)).join('') : ''}
+    ${cats.length ? '<h3>' + tx('Categories') + '</h3>' + cats.map(([c, k]) => n('cat:' + c, 'tag', c, lib && f.cat === c, k)).join('') : ''}
     </div><div class="foot"><div id="metaline" class="nav" style="font-size:12.5px;pointer-events:none"></div>
-    <button class="nav" data-nav="scan" ${ui.scanning ? 'disabled' : ''}>${ic('sync')}<span>${ui.scanning ? 'Buscando juegos…' : 'Actualizar biblioteca'}</span></button>
-    ${n('stats', 'chart', 'Estadísticas', ui.route === 'stats')}${n('settings', 'gear', 'Ajustes', ui.route === 'settings')}</div>`;
+    <button class="nav" data-nav="scan" ${ui.scanning ? 'disabled' : ''}>${ic('sync')}<span>${ui.scanning ? tx('Looking for games…') : tx('Refresh library')}</span></button>
+    ${n('stats', 'chart', tx('Statistics'), ui.route === 'stats')}${n('settings', 'gear', tx('Settings'), ui.route === 'settings')}</div>`;
   $('.scroll', el).scrollTop = y; metaLine();
   const cur = $('.nav.on', el); if (cur && cur.dataset.nav !== wasId) motion.slide(from, cur);
 }
-function metaLine() { const m = $('#metaline'); if (m) { m.hidden = !ui.meta; if (ui.meta) m.innerHTML = `<i class="pulse"></i><span>Completando fichas: ${ui.meta.left}</span>`; } }
+function metaLine() { const m = $('#metaline'); if (m) { m.hidden = !ui.meta; if (ui.meta) m.innerHTML = `<i class="pulse"></i><span>${tx('Completing game details: {0}', ui.meta.left)}</span>`; } }
 $('#side').addEventListener('click', e => {
   const n = e.target.closest('[data-nav]')?.dataset.nav; if (!n) return;
   if (n === 'scan') return void act('scan');
@@ -153,15 +159,15 @@ $('#side').addEventListener('click', e => {
 /* ---------- barra superior ---------- */
 function top_() {
   const lib = ui.route === 'library', t = $('#top'), s = S.settings, nf_ = activeFilters();
-  t.innerHTML = `${lib ? `<label class="pill glass search" data-glass="23">${ic('search')}<input id="q" type="text" placeholder="Buscar juegos" aria-label="Buscar juegos" value="${esc(ui.q)}" spellcheck="false"></label>
-    <div class="pill glass" data-glass="23"><button class="lb" data-top="sort" aria-haspopup="menu" aria-label="Ordenar y agrupar">${ic('sort')}<span>${SORTS[s.sort]}</span></button>
-    <button class="ib" data-top="filter" data-tip="Filtros" aria-label="Filtros">${ic('filter')}${nf_ ? `<em>${nf_}</em>` : ''}</button>
-    <button class="ib" data-top="view" data-tip="${s.view === 'grid' ? 'Ver como lista' : 'Ver como carátulas'}" aria-label="Cambiar vista">${ic(s.view === 'grid' ? 'list' : 'grid')}</button>
-    <button class="ib" data-top="random" data-tip="Elegir un juego al azar" aria-label="Elegir un juego al azar">${ic('dice')}</button></div>`
-    : `<div class="pill glass" data-glass="23"><button class="lb" data-top="back">${ic('back')}Biblioteca</button></div>`}
+  t.innerHTML = `${lib ? `<label class="pill glass search" data-glass="23">${ic('search')}<input id="q" type="text" placeholder="${tx('Search games')}" aria-label="${tx('Search games')}" value="${esc(ui.q)}" spellcheck="false"></label>
+    <div class="pill glass" data-glass="23"><button class="lb" data-top="sort" aria-haspopup="menu" aria-label="${tx('Sort and group')}">${ic('sort')}<span>${SORTS[s.sort]}</span></button>
+    <button class="ib" data-top="filter" data-tip="${tx('Filters')}" aria-label="${tx('Filters')}">${ic('filter')}${nf_ ? `<em>${nf_}</em>` : ''}</button>
+    <button class="ib" data-top="view" data-tip="${s.view === 'grid' ? tx('Show as list') : tx('Show as covers')}" aria-label="${tx('Change view')}">${ic(s.view === 'grid' ? 'list' : 'grid')}</button>
+    <button class="ib" data-top="random" data-tip="${tx('Pick a random game')}" aria-label="${tx('Pick a random game')}">${ic('dice')}</button></div>`
+    : `<div class="pill glass" data-glass="23"><button class="lb" data-top="back">${ic('back')}${tx('Library')}</button></div>`}
     <div class="gap"></div>
-    <div class="pill glass" data-glass="23"><button class="ib" data-top="add" data-tip="Añadir juegos" aria-label="Añadir juegos">${ic('plus')}</button><button class="ib" data-top="big" data-tip="Pantalla completa (F11)" aria-label="Pantalla completa">${ic('tv')}</button></div>
-    <div class="pill glass" data-glass="23"><button class="ib" data-top="minimize" aria-label="Minimizar">${ic('min')}</button><button class="ib" data-top="maximize" aria-label="Maximizar">${ic('max')}</button><button class="ib x" data-top="close" aria-label="Cerrar">${ic('x')}</button></div>`;
+    <div class="pill glass" data-glass="23"><button class="ib" data-top="add" data-tip="${tx('Add games')}" aria-label="${tx('Add games')}">${ic('plus')}</button><button class="ib" data-top="big" data-tip="${tx('Full screen (F11)')}" aria-label="${tx('Full screen')}">${ic('tv')}</button></div>
+    <div class="pill glass" data-glass="23"><button class="ib" data-top="minimize" aria-label="${tx('Minimize')}">${ic('min')}</button><button class="ib" data-top="maximize" aria-label="${tx('Maximize')}">${ic('max')}</button><button class="ib x" data-top="close" aria-label="${tx('Close')}">${ic('x')}</button></div>`;
 }
 $('#top').addEventListener('click', e => {
   const b = e.target.closest('[data-top]'); if (!b) return;
@@ -169,11 +175,11 @@ $('#top').addEventListener('click', e => {
   if (k === 'back') return go('library', true);
   if (k === 'view') { setting({ view: S.settings.view === 'grid' ? 'list' : 'grid' }); top_(); return render(); }
   if (k === 'big') return big.open();
-  if (k === 'random') { const l = visible().filter(g => g.installed); return l.length ? openGame(l[Math.floor(Math.random() * l.length)].id) : toast('No hay juegos instalados en esta vista'); }
-  if (k === 'sort') return menu(b, [{ h: 'Ordenar por' }, ...Object.entries(SORTS).map(([v, t]) => ({ t, on: S.settings.sort === v, f() { setting({ sort: v }); top_(); render(); } })),
-    { h: 'Agrupar por' }, ...Object.entries(GROUPS).map(([v, t]) => ({ t, on: S.settings.group === v, f() { setting({ group: v }); render(); } }))]);
+  if (k === 'random') { const l = visible().filter(g => g.installed); return l.length ? openGame(l[Math.floor(Math.random() * l.length)].id) : toast(tx('There are no installed games in this view')); }
+  if (k === 'sort') return menu(b, [{ h: tx('Sort by') }, ...Object.entries(SORTS).map(([v, t]) => ({ t, on: S.settings.sort === v, f() { setting({ sort: v }); top_(); render(); } })),
+    { h: tx('Group by') }, ...Object.entries(GROUPS).map(([v, t]) => ({ t, on: S.settings.group === v, f() { setting({ group: v }); render(); } }))]);
   if (k === 'filter') return filterMenu(b);
-  if (k === 'add') return menu(b, [{ t: 'Añadir un juego', i: 'plus', f: addGame }, { t: 'Buscar en una carpeta', i: 'folder', f: folderDialog }, { t: 'Configurar emuladores', i: 'chip', f: () => go('settings').then(() => $('#emus').scrollIntoView()) }, { t: 'Actualizar biblioteca', i: 'sync', f: () => act('scan') }]);
+  if (k === 'add') return menu(b, [{ t: tx('Add a game'), i: 'plus', f: addGame }, { t: tx('Search a folder'), i: 'folder', f: folderDialog }, { t: tx('Set up emulators'), i: 'chip', f: () => go('settings').then(() => $('#emus').scrollIntoView()) }, { t: tx('Refresh library'), i: 'sync', f: () => act('scan') }]);
   call(k);
 });
 $('#top').addEventListener('input', debounce(e => { if (e.target.id !== 'q') return; ui.q = e.target.value; render(); }, 90));
@@ -184,11 +190,11 @@ function filterMenu(anchor) {
   const draw = () => {
     const f = ui.f, c = (k, v, t) => `<button class="chip ${f[k] === v ? 'on' : ''}" aria-pressed="${f[k] === v}" data-k="${k}" data-v="${esc(v)}">${esc(t)}</button>`;
     const pl = uniq(g => g.platform);
-    return `<h3>Instalación</h3><div class="chips">${c('install', 'yes', 'Instalados')}${c('install', 'no', 'Sin instalar')}</div>
-      <h3>Estado</h3><div class="chips">${Object.entries(STATUS).map(([v, t]) => c('status', v, t)).join('')}</div>
-      ${pl.length > 1 ? `<h3>Plataforma</h3><div class="chips">${pl.map(p => c('platform', p, p)).join('')}</div>` : ''}
-      <h3>Género</h3><div class="chips">${uniq(g => g.genres).map(x => c('genre', x, x)).join('') || '<small>Aparecerán al completar las fichas.</small>'}</div>
-      ${activeFilters() ? '<hr><button class="mi" data-clear>' + ic('x') + '<span>Quitar filtros</span></button>' : ''}`;
+    return `<h3>${tx('Installation')}</h3><div class="chips">${c('install', 'yes', tx('Installed'))}${c('install', 'no', tx('Not installed'))}</div>
+      <h3>${tx('Status')}</h3><div class="chips">${Object.entries(STATUS).map(([v, t]) => c('status', v, t)).join('')}</div>
+      ${pl.length > 1 ? `<h3>${tx('Platform')}</h3><div class="chips">${pl.map(p => c('platform', p, p)).join('')}</div>` : ''}
+      <h3>${tx('Genre')}</h3><div class="chips">${uniq(g => g.genres).map(x => c('genre', x, x)).join('') || '<small>' + tx('They’ll appear as game details are completed.') + '</small>'}</div>
+      ${activeFilters() ? '<hr><button class="mi" data-clear>' + ic('x') + '<span>' + tx('Clear filters') + '</span></button>' : ''}`;
   };
   const p = popover(anchor, draw());
   p.addEventListener('click', e => {
@@ -220,31 +226,31 @@ function card(g) {
   const r = running(g.id);
   return `<div class="card ${g.installed ? '' : 'off'} ${ui.sel.has(g.id) ? 'sel' : ''}" role="button" tabindex="0" data-id="${g.id}" aria-label="${esc(g.name)}">
     <div class="cover">${art(g)}<div class="badge">${g.favorite ? `<i>${ic('heartf')}</i>` : ''}</div>
-    <button class="go ${r ? 'live' : ''}" tabindex="-1" data-go aria-label="${r ? 'En marcha' : g.installed ? 'Jugar a ' : 'Instalar '}${esc(g.name)}">${r ? '<i class="pulse"></i>' : ic(g.installed ? 'play' : 'down')}</button></div>
-    <div class="t">${esc(g.name)}</div><div class="s">${r ? 'Jugando ahora' : g.playtimeSec ? dur(g.playtimeSec) : g.installed ? 'Sin estrenar' : 'Sin instalar'}</div></div>`;
+    <button class="go ${r ? 'live' : ''}" tabindex="-1" data-go aria-label="${r ? tx('Running') : g.installed ? tx('Play {0}', esc(g.name)) : tx('Install {0}', esc(g.name))}">${r ? '<i class="pulse"></i>' : ic(g.installed ? 'play' : 'down')}</button></div>
+    <div class="t">${esc(g.name)}</div><div class="s">${r ? tx('Playing now') : g.playtimeSec ? dur(g.playtimeSec) : g.installed ? tx('Not played yet') : tx('Not installed')}</div></div>`;
 }
-const rowH = () => { const h = (k, t, c = '') => `<button class="${c}" data-sort="${k}">${t}${S.settings.sort === k ? ' ↓' : ''}</button>`; return `<div class="row h"><span></span>${h('name', 'Nombre')}<span>Tienda</span><span>Estado</span>${h('playtimeSec', 'Tiempo', 'num')}${h('lastPlayed', 'Última vez')}${h('sizeBytes', 'Tamaño', 'num')}</div>`; };
+const rowH = () => { const h = (k, t, c = '') => `<button class="${c}" data-sort="${k}">${t}${S.settings.sort === k ? ' ↓' : ''}</button>`; return `<div class="row h"><span></span>${h('name', tx('Name'))}<span>${tx('Store')}</span><span>${tx('Status')}</span>${h('playtimeSec', tx('Time'), 'num')}${h('lastPlayed', tx('Last played'))}${h('sizeBytes', tx('Size'), 'num')}</div>`; };
 const row = g => `<div class="row card-row ${ui.sel.has(g.id) ? 'sel' : ''}" role="button" tabindex="0" data-id="${g.id}">${g.cover || g.icon ? `<img class="th" loading="lazy" src="${media(g.cover || g.icon)}" alt="">` : '<i class="th"></i>'}
-  <b>${esc(g.name)}</b><span>${esc(srcName(g.source))}</span><span>${g.status === 'none' ? (g.installed ? 'Instalado' : 'Sin instalar') : STATUS[g.status]}</span><span class="num">${dur(g.playtimeSec)}</span><span>${ago(g.lastPlayed)}</span><span class="num">${size(g.sizeBytes)}</span></div>`;
+  <b>${esc(g.name)}</b><span>${esc(srcName(g.source))}</span><span>${g.status === 'none' ? (g.installed ? tx('Installed~one') : tx('Not installed')) : STATUS[g.status]}</span><span class="num">${dur(g.playtimeSec)}</span><span>${ago(g.lastPlayed)}</span><span class="num">${size(g.sizeBytes)}</span></div>`;
 function refreshCard(id) { const g = game(id); if (g) $$(`#view [data-id="${id}"].card, #view [data-id="${id}"].card-row`).forEach(c => { const had = c === document.activeElement; const t = document.createElement('template'); t.innerHTML = c.classList.contains('card') ? card(g) : row(g); const n = t.content.firstElementChild; c.replaceWith(n); had && n.focus({ preventScroll: true }); }); }
 
 function feature() {
   const el = $('#feature'), g = featured(); if (!el || !g) return;
   const r = running(g.id);
   el.innerHTML = `<div class="feature" data-id="${g.id}">${g.hero || g.cover ? `<img class="bg" decoding="async" src="${media(g.hero || g.cover)}" alt="">` : ''}${g.logo ? `<img class="logo" src="${media(g.logo)}" alt="${esc(g.name)}">` : `<h1>${esc(g.name)}</h1>`}
-    <div class="bar glass" data-glass="30" data-blur="5"><button class="btn pri" data-go>${r ? 'En marcha' : ic('play') + (g.lastPlayed ? 'Seguir jugando' : 'Jugar')}</button><small>${g.lastPlayed ? `${ago(g.lastPlayed)}, ${dur(g.playtimeSec)} en total` : 'Aún no lo has estrenado'}</small></div></div>`;
+    <div class="bar glass" data-glass="30" data-blur="5"><button class="btn pri" data-go>${r ? tx('Running') : ic('play') + (g.lastPlayed ? tx('Keep playing') : tx('Play'))}</button><small>${g.lastPlayed ? tx('{0}, {1} in total', ago(g.lastPlayed), dur(g.playtimeSec)) : tx('You haven’t played it yet')}</small></div></div>`;
 }
 function library() {
   const list = visible(), v = $('#view'), f = ui.f, s = S.settings, showF = plain() && featured();
   ambient(featured());
   if (!S.games.length) {
-    v.innerHTML = `<div class="empty"><img src="logo.png" alt=""><h2>${ui.scanning ? 'Buscando tus juegos…' : 'Tu vitrina está vacía'}</h2><p>${ui.scanning ? 'Miro en Steam, Epic, GOG, Xbox y las demás tiendas de este equipo.' : 'Vitrina reúne los juegos de todas tus tiendas. También puedes arrastrar aquí un ejecutable o un acceso directo.'}</p>
-      ${ui.scanning ? '' : `<div><button class="btn pri" data-do="scan">${ic('sync')}Buscar juegos</button><button class="btn" data-do="add">${ic('plus')}Añadir a mano</button></div>`}</div>`; return;
+    v.innerHTML = `<div class="empty"><img src="logo.png" alt=""><h2>${ui.scanning ? tx('Looking for your games…') : tx('Your Vitrina is empty')}</h2><p>${ui.scanning ? tx('Checking Steam, Epic, GOG, Xbox and the other stores on this PC.') : tx('Vitrina brings together the games from all your stores. You can also drop an executable or a shortcut here.')}</p>
+      ${ui.scanning ? '' : `<div><button class="btn pri" data-do="scan">${ic('sync')}${tx('Find games')}</button><button class="btn" data-do="add">${ic('plus')}${tx('Add manually')}</button></div>`}</div>`; return;
   }
-  const title = ui.q ? 'Resultados' : f.hidden ? 'Ocultos' : f.fav ? 'Favoritos' : f.cat || (f.source ? srcName(f.source) : f.install === 'yes' ? 'Instalados' : 'Todos los juegos');
+  const title = ui.q ? tx('Results') : f.hidden ? tx('Hidden') : f.fav ? tx('Favorites') : f.cat || (f.source ? srcName(f.source) : f.install === 'yes' ? tx('Installed') : tx('All games'));
   const wrap = l => s.view === 'grid' ? `<div class="grid">${l.map(card).join('')}</div>` : `<div class="list">${rowH()}${l.map(row).join('')}</div>`;
   let body;
-  if (!list.length) body = `<div class="empty"><h2>No hay juegos aquí</h2><p>${ui.q ? `Nada coincide con «${esc(ui.q)}».` : f.fav ? 'Marca un juego como favorito y aparecerá en esta lista.' : 'Ningún juego cumple estos filtros.'}</p>${plain() ? '' : '<div><button class="btn" data-do="reset">Ver todos los juegos</button></div>'}</div>`;
+  if (!list.length) body = `<div class="empty"><h2>${tx('No games here')}</h2><p>${ui.q ? tx('Nothing matches “{0}”.', esc(ui.q)) : f.fav ? tx('Mark a game as a favorite and it will show up in this list.') : tx('No games match these filters.')}</p>${plain() ? '' : '<div><button class="btn" data-do="reset">' + tx('Show all games') + '</button></div>'}</div>`;
   else if (s.group === 'none') body = wrap(list);
   else {
     const m = new Map(); list.forEach(g => groupsOf(g).forEach(k => m.has(k) ? m.get(k).push(g) : m.set(k, [g])));
@@ -254,7 +260,7 @@ function library() {
   if (showF) feature();
 }
 
-const play = async g => { if (running(g.id)) return; if (pending_(g)) return review(g); if (!g.installed) return act('install', { id: g.id }); if (await act('launch', { id: g.id })) toast(`Abriendo ${g.name}`); };
+const play = async g => { if (running(g.id)) return; if (pending_(g)) return review(g); if (!g.installed) return act('install', { id: g.id }); if (await act('launch', { id: g.id })) toast(tx('Opening {0}', g.name)); };
 /* Lo que llega en una copia restaurada no se ejecuta hasta que el usuario ve qué es y lo permite. */
 const emuOf = g => S.emulators.find(e => e.id === g.emulatorId);
 const pending_ = g => g.needsReview || emuOf(g)?.needsReview;
@@ -264,13 +270,13 @@ function review(g) {
   const e = emuOf(g), uri = !e && g.launchUri?.trim();
   const l = (t, v) => v ? `<div><dt>${t}</dt><dd class="code">${plainCode(v)}</dd></div>` : '';
   return dialog({
-    title: `Revisar ${g.name}`, w: 640, okText: 'Permitir y jugar', danger: 1, ok: async () => {
+    title: tx('Review {0}', g.name), w: 640, okText: tx('Allow and play'), danger: 1, ok: async () => {
       const r = await act('approve', { id: g.id }); if (!r) return false;
       S.emulators = r; g.needsReview = false; play(game(g.id));
     },
-    body: `<p style="margin-bottom:18px">Este juego viene de una copia restaurada. Permítelo solo si reconoces lo que va a abrir en tu equipo.</p><dl>
-      ${l('Antes de jugar', g.preCommand)}${e ? l('Emulador', e.exe) + l('Argumentos', e.args) + l('Archivo del juego', g.romPath) : uri ? l('Enlace', uri) : l('Programa', g.exe || 'Sin ejecutable') + l('Argumentos', g.args) + l('Carpeta de trabajo', g.workDir)}
-      ${!e && !uri && g.runAsAdmin ? l('Permisos', 'Se abre como administrador') : ''}${l('Al terminar', g.postCommand)}</dl>`,
+    body: `<p style="margin-bottom:18px">${tx('This game comes from a restored backup. Only allow it if you recognize what it will open on your PC.')}</p><dl>
+      ${l(tx('Before playing'), g.preCommand)}${e ? l(tx('Emulator'), e.exe) + l(tx('Arguments'), e.args) + l(tx('Game file'), g.romPath) : uri ? l(tx('Link'), uri) : l(tx('Program'), g.exe || tx('No executable')) + l(tx('Arguments'), g.args) + l(tx('Working folder'), g.workDir)}
+      ${!e && !uri && g.runAsAdmin ? l(tx('Permissions'), tx('Runs as administrator')) : ''}${l(tx('After playing'), g.postCommand)}</dl>`,
   });
 }
 function toggleSel(id) { ui.sel.has(id) ? ui.sel.delete(id) : ui.sel.add(id); refreshCard(id); dock(); }
@@ -291,28 +297,28 @@ $('#view').addEventListener('contextmenu', e => { const c = e.target.closest('.c
 
 function gameMenu(at, g) {
   menu(at, [
-    running(g.id) ? { t: 'Cerrar juego', i: 'stop', f: () => stopGame(g) } : { t: g.installed ? 'Jugar' : 'Instalar', i: g.installed ? 'play' : 'down', f: () => play(g) },
-    ui.route !== 'game' && { t: 'Ver ficha', i: 'eye', f: () => openGame(g.id) }, { hr: 1 },
-    { t: g.favorite ? 'Quitar de favoritos' : 'Añadir a favoritos', i: g.favorite ? 'heartf' : 'heart', f: () => patch(g, { favorite: !g.favorite }) },
-    { t: 'Cambiar estado', i: 'check', f: () => menu(at, Object.entries(STATUS).map(([v, t]) => ({ t, on: g.status === v, f: () => patch(g, { status: v }) }))) },
-    { t: 'Categorías', i: 'tag', f: () => catDialog([g]) }, { t: 'Editar', i: 'edit', f: () => editGame(g) }, { hr: 1 },
-    g.installed && { t: 'Abrir carpeta', i: 'folder', f: () => act('openFolder', { id: g.id }) },
-    { t: 'Crear acceso directo', i: 'link', f: async () => await act('shortcut', { id: g.id }) && toast('Acceso directo creado en el escritorio') },
-    ui.route === 'library' && { t: 'Seleccionar', i: 'check', f: () => toggleSel(g.id) },
-    { t: g.hidden ? 'Dejar de ocultar' : 'Ocultar', i: 'hide', f: () => patch(g, { hidden: !g.hidden }).then(render) },
-    g.installed && !['manual', 'emulator'].includes(g.source) && { t: 'Desinstalar', i: 'trash', f: () => act('uninstall', { id: g.id }) },
-    { t: 'Quitar de Vitrina', i: 'x', danger: 1, f: () => removeGames([g]) },
+    running(g.id) ? { t: tx('Close game'), i: 'stop', f: () => stopGame(g) } : { t: g.installed ? tx('Play') : tx('Install'), i: g.installed ? 'play' : 'down', f: () => play(g) },
+    ui.route !== 'game' && { t: tx('View details'), i: 'eye', f: () => openGame(g.id) }, { hr: 1 },
+    { t: g.favorite ? tx('Remove from favorites') : tx('Add to favorites'), i: g.favorite ? 'heartf' : 'heart', f: () => patch(g, { favorite: !g.favorite }) },
+    { t: tx('Change status'), i: 'check', f: () => menu(at, Object.entries(STATUS).map(([v, t]) => ({ t, on: g.status === v, f: () => patch(g, { status: v }) }))) },
+    { t: tx('Categories'), i: 'tag', f: () => catDialog([g]) }, { t: tx('Edit'), i: 'edit', f: () => editGame(g) }, { hr: 1 },
+    g.installed && { t: tx('Open folder'), i: 'folder', f: () => act('openFolder', { id: g.id }) },
+    { t: tx('Create shortcut'), i: 'link', f: async () => await act('shortcut', { id: g.id }) && toast(tx('Shortcut created on the desktop')) },
+    ui.route === 'library' && { t: tx('Select'), i: 'check', f: () => toggleSel(g.id) },
+    { t: g.hidden ? tx('Unhide') : tx('Hide'), i: 'hide', f: () => patch(g, { hidden: !g.hidden }).then(render) },
+    g.installed && !['manual', 'emulator'].includes(g.source) && { t: tx('Uninstall'), i: 'trash', f: () => act('uninstall', { id: g.id }) },
+    { t: tx('Remove from Vitrina'), i: 'x', danger: 1, f: () => removeGames([g]) },
   ]);
 }
 const patch = (g, p) => act('update', { id: g.id, patch: p });
-const stopGame = g => confirmBox('¿Cerrar ' + g.name + '?', 'Perderás lo que no hayas guardado en el juego.', 'Cerrar juego', () => act('stop', { id: g.id }));
-const removeGames = l => confirmBox(l.length === 1 ? `¿Quitar ${l[0].name}?` : `¿Quitar ${l.length} juegos?`, 'Se borran de Vitrina la ficha, las notas y las partidas registradas. El juego no se desinstala.', 'Quitar', async () => { if (await act('remove', { ids: l.map(g => g.id) })) { ui.sel.clear(); dock(); if (ui.route === 'game') go('library', true); } });
+const stopGame = g => confirmBox(tx('Close {0}?', g.name), tx('You’ll lose anything you haven’t saved in the game.'), tx('Close game'), () => act('stop', { id: g.id }));
+const removeGames = l => confirmBox(l.length === 1 ? tx('Remove {0}?', l[0].name) : tx('Remove {0} games?', l.length), tx('Its details, notes and recorded sessions will be deleted from Vitrina. The game won’t be uninstalled.'), tx('Remove'), async () => { if (await act('remove', { ids: l.map(g => g.id) })) { ui.sel.clear(); dock(); if (ui.route === 'game') go('library', true); } });
 
 /* ---------- dock: juego en marcha y selección ---------- */
 function dock() {
   const n = ui.sel.size, el = $('#dock');
-  el.innerHTML = S.running.map(r => { const g = game(r.gameId); return g ? `<div class="pill glass" data-glass="27" data-id="${g.id}"><i class="pulse"></i><button class="lb" data-d="open"><b>${esc(g.name)}</b><span data-since="${r.state === 'running' ? r.since : ''}">${r.state === 'running' ? '' : 'Abriendo…'}</span></button><button class="btn sm" data-d="stop">${r.state === 'running' ? 'Cerrar juego' : 'Cancelar'}</button></div>` : ''; }).join('')
-    + (n ? `<div class="pill glass" data-glass="27"><b>${n === 1 ? '1 seleccionado' : n + ' seleccionados'}</b><button class="ib" data-d="fav" data-tip="Añadir a favoritos" aria-label="Añadir a favoritos">${ic('heart')}</button><button class="ib" data-d="status" data-tip="Cambiar estado" aria-label="Cambiar estado">${ic('check')}</button><button class="ib" data-d="cat" data-tip="Categorías" aria-label="Categorías">${ic('tag')}</button><button class="ib" data-d="hide" data-tip="${ui.f.hidden ? 'Dejar de ocultar' : 'Ocultar'}" aria-label="Ocultar">${ic('hide')}</button><button class="ib" data-d="remove" data-tip="Quitar de Vitrina" aria-label="Quitar">${ic('trash')}</button><button class="btn sm" data-d="clear">Listo</button></div>` : '');
+  el.innerHTML = S.running.map(r => { const g = game(r.gameId); return g ? `<div class="pill glass" data-glass="27" data-id="${g.id}"><i class="pulse"></i><button class="lb" data-d="open"><b>${esc(g.name)}</b><span data-since="${r.state === 'running' ? r.since : ''}">${r.state === 'running' ? '' : tx('Opening…')}</span></button><button class="btn sm" data-d="stop">${r.state === 'running' ? tx('Close game') : tx('Cancel')}</button></div>` : ''; }).join('')
+    + (n ? `<div class="pill glass" data-glass="27"><b>${n === 1 ? tx('1 selected') : tx('{0} selected', n)}</b><button class="ib" data-d="fav" data-tip="${tx('Add to favorites')}" aria-label="${tx('Add to favorites')}">${ic('heart')}</button><button class="ib" data-d="status" data-tip="${tx('Change status')}" aria-label="${tx('Change status')}">${ic('check')}</button><button class="ib" data-d="cat" data-tip="${tx('Categories')}" aria-label="${tx('Categories')}">${ic('tag')}</button><button class="ib" data-d="hide" data-tip="${ui.f.hidden ? tx('Unhide') : tx('Hide')}" aria-label="${tx('Hide')}">${ic('hide')}</button><button class="ib" data-d="remove" data-tip="${tx('Remove from Vitrina')}" aria-label="${tx('Remove')}">${ic('trash')}</button><button class="btn sm" data-d="clear">${tx('Done')}</button></div>` : '');
   tick();
 }
 const tick = () => $$('[data-since]').forEach(e => { if (e.dataset.since) e.textContent = dur(Date.now() / 1000 - e.dataset.since); });
@@ -350,13 +356,13 @@ function menu(at, items) {
 }
 addEventListener('pointerdown', e => { if (!e.target.closest('#pop')) closePop(); }, true);
 
-function dialog({ title, body, ok, okText = 'Guardar', cancel = 'Cancelar', w = 680, extra = '', danger }) {
+function dialog({ title, body, ok, okText = tx('Save'), cancel = tx('Cancel'), w = 680, extra = '', danger, closed }) {
   closePop();
   const last = document.activeElement, m = $('#modal'), b = document.createElement('div');
   b.className = 'back';
-  b.innerHTML = `<form class="dlg glass" data-glass="32" data-blur="26" style="--w:${w}px" role="dialog" aria-modal="true" aria-label="${esc(title)}"><header><h2>${esc(title)}</h2><button type="button" class="ib" data-x aria-label="Cerrar">${ic('x')}</button></header><div class="body">${body}</div>${ok ? `<footer>${extra}<button type="button" class="btn" data-x>${cancel}</button><button class="btn ${danger ? 'danger' : 'pri'}">${okText}</button></footer>` : ''}</form>`;
+  b.innerHTML = `<form class="dlg glass" data-glass="32" data-blur="26" style="--w:${w}px" role="dialog" aria-modal="true" aria-label="${esc(title)}"><header><h2>${esc(title)}</h2><button type="button" class="ib" data-x aria-label="${tx('Close')}">${ic('x')}</button></header><div class="body">${body}</div>${ok ? `<footer>${extra}<button type="button" class="btn" data-x>${cancel}</button><button class="btn ${danger ? 'danger' : 'pri'}">${okText}</button></footer>` : ''}</form>`;
   m.append(b);
-  const close = () => { if (b._gone) return; b._gone = 1; motion.leave(b, form, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(10px) scale(.97)' }], 150); last?.isConnected && last.focus(); };
+  const close = () => { if (b._gone) return; b._gone = 1; motion.leave(b, form, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(10px) scale(.97)' }], 150); last?.isConnected && last.focus(); closed?.(); };
   b.addEventListener('mousedown', e => { if (e.target === b) b._d = 1; }); b.addEventListener('mouseup', e => { if (e.target === b && b._d) close(); b._d = 0; });
   b.addEventListener('click', e => { if (e.target.closest('[data-x]')) close(); });
   const form = $('form', b);
@@ -417,9 +423,9 @@ addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', async e => {
   e.preventDefault(); if (!e.dataTransfer.files.length) return;
   const l = await act('drop', {}, e.dataTransfer.files);
-  if (!Array.isArray(l) || !l.length) return toast('Arrastra un ejecutable (.exe) o un acceso directo');
+  if (!Array.isArray(l) || !l.length) return toast(tx('Drop an executable (.exe) or a shortcut'));
   if (l.length === 1) return addGame(l[0]);
-  if (await act('add', { games: l })) toast(`Se han añadido ${l.length} juegos`);
+  if (await act('add', { games: l })) toast(tx('{0} games added', l.length));
 });
 document.addEventListener('dragstart', e => e.preventDefault());
 document.addEventListener('error', e => { if (e.target.matches?.('img.logo')) { const h = document.createElement('h1'); h.textContent = e.target.alt; e.target.replaceWith(h); } }, true);

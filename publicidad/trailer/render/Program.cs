@@ -35,7 +35,8 @@ async Task Atiende(HttpListenerContext c) {
     else if (p.StartsWith("/cuadro/")) { var i = int.Parse(p[8..]); for (int k = 0; k < 3000 && !cuadros.ContainsKey(i); k++) await Task.Delay(10); cuadros.TryRemove(i, out b); }
     else {
       var f = p.StartsWith("/salida/") ? Path.Combine(salida, Path.GetFileName(p)) : p.StartsWith("/media/") ? Path.Combine(medios, Path.GetFileName(p)) : p.StartsWith("/logos/") ? Path.Combine(trailer, "logos", Path.GetFileName(p)) : p.StartsWith("/ui/") ? Path.Combine(ui, Path.GetFileName(p)) : Path.Combine(trailer, Path.GetFileName(p));
-      if (File.Exists(f)) {
+      if (p == "/ui/lang.js") b = Encoding.UTF8.GetBytes($"const LANG = '{(ingles ? "en" : "es")}', LOC = '{(ingles ? "en-GB" : "es")}', TEXTS = {(ingles ? "{}" : File.ReadAllText(Path.Combine(ui, "es.json")))};");
+      else if (File.Exists(f)) {
         b = File.ReadAllBytes(f);
         if (p == "/ui/index.html") {
           var t = Encoding.UTF8.GetString(b); t = System.Text.RegularExpressions.Regex.Replace(t, "<meta http-equiv=\"Content-Security-Policy\"[^>]*>", "");
@@ -44,7 +45,7 @@ async Task Atiende(HttpListenerContext c) {
         if (p.StartsWith("/ui/") && p.EndsWith(".js")) b = Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(b).Replace("https://media.vitrina.example/", "/media/").Replace("loading=\"lazy\"", "").Replace("decoding=\"async\"", "decoding=\"sync\""));
       }
     }
-    if (b != null && ingles && Path.GetExtension(p) is ".js" or ".html") { var t = Encoding.UTF8.GetString(b!); for (int i = 0; i < pares.Count; i++) { if (!t.Contains(pares[i][0])) continue; usadas[i] = true; t = t.Replace(pares[i][0], pares[i][1]); } b = Encoding.UTF8.GetBytes(t); }
+    if (b != null && ingles && !p.StartsWith("/ui/") && Path.GetExtension(p) is ".js" or ".html") { var t = Encoding.UTF8.GetString(b!); for (int i = 0; i < pares.Count; i++) { if (!t.Contains(pares[i][0])) continue; usadas[i] = true; t = t.Replace(pares[i][0], pares[i][1]); } b = Encoding.UTF8.GetBytes(t); }
     if (b == null) c.Response.StatusCode = 404;
     else { c.Response.ContentType = Path.GetExtension(p) switch { ".html" => "text/html; charset=utf-8", ".js" => "text/javascript; charset=utf-8", ".css" => "text/css; charset=utf-8", ".png" => "image/png", ".svg" => "image/svg+xml", ".jpg" => "image/jpeg", _ => "application/octet-stream" }; await c.Response.OutputStream.WriteAsync(b); }
     c.Response.Close();

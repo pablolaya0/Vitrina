@@ -4,7 +4,7 @@
 # Antes: instalador\crear.ps1 -Prueba
 $ErrorActionPreference = 'Stop'
 $raiz = Split-Path $PSScriptRoot
-$inst = Get-ChildItem "$raiz\artifacts\prueba\Vitrina-Prueba-Instalador-*.exe" | Sort-Object LastWriteTime | Select-Object -Last 1
+$inst = Get-ChildItem "$raiz\artifacts\prueba\Vitrina-Prueba-Setup-*.exe" | Sort-Object LastWriteTime | Select-Object -Last 1
 $app = "$env:LOCALAPPDATA\Programs\Vitrina Prueba"
 $exe = "$app\Vitrina.exe"
 $datos = "$env:APPDATA\Vitrina Prueba"
@@ -25,7 +25,7 @@ function Open-App { Start-Process $exe -ArgumentList '--tray'; for ($i = 0; $i -
 "Instalar"
 Test-Paso 'termina sin errores' ((Start-Instalar '/SINWEBVIEW=1') -eq 0)
 Test-Paso 'copia el programa' (Test-Path $exe)
-Test-Paso 'incluye licencia, privacidad y avisos' ((Test-Path "$app\LICENCIA.txt") -and (Test-Path "$app\PRIVACIDAD.txt") -and (Test-Path "$app\AVISOS-DE-TERCEROS.txt"))
+Test-Paso 'incluye licencia, privacidad y avisos' ((Test-Path "$app\LICENSE.txt") -and (Test-Path "$app\PRIVACY.txt") -and (Test-Path "$app\PRIVACIDAD.txt") -and (Test-Path "$app\THIRD-PARTY-NOTICES.txt"))
 Test-Paso 'crea el acceso del menu Inicio' (Test-Path $menu)
 $k = Get-ItemProperty $clave -ErrorAction SilentlyContinue
 Test-Paso "aparece en Aplicaciones instaladas ($($k.DisplayName) $($k.DisplayVersion))" ($k.DisplayName -eq 'Vitrina Prueba' -and $k.DisplayVersion)

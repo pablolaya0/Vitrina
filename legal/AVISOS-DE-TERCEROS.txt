@@ -1,3 +1,24 @@
+THIRD-PARTY NOTICES
+(Español más abajo)
+
+Vitrina includes the following components. Each one keeps its own license, reproduced in full
+below in its original language.
+
+  1. Microsoft.Web.WebView2 (SDK)
+  2. .NET Runtime
+  3. Windows Desktop Runtime (Windows Forms)
+
+The installer also includes the Microsoft Edge WebView2 Runtime setup program, owned by Microsoft
+and subject to its terms, and is made with Inno Setup,
+Copyright (C) 1997-2026 Jordan Russell, Copyright (C) 2000-2026 Martijn Laan.
+
+TRADEMARKS AND IMAGES
+Vitrina is an independent project. It is not affiliated with or endorsed by Valve, Epic Games, GOG,
+Microsoft, Ubisoft, Electronic Arts, Blizzard Entertainment, Riot Games or itch.io. Names,
+trademarks, covers and screenshots belong to their owners. Vitrina does not distribute them: it
+obtains them on each user's computer.
+
+
 AVISOS DE TERCEROS
 
 Vitrina incluye los componentes siguientes. Cada uno mantiene su propia licencia, que se

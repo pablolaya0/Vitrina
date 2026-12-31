@@ -9,7 +9,7 @@ static class LegalTests
     {
         string Read(string n) { using var r = new StreamReader(typeof(Store).Assembly.GetManifestResourceStream("legal/" + n)); return r.ReadToEnd(); }
         Check.True(Read("licencia").Contains("GNU GENERAL PUBLIC LICENSE") && Read("licencia").Contains("Version 3, 29 June 2007"));
-        Check.True(Read("privacidad").StartsWith("# Privacidad")); Check.True(Read("avisos").Contains("Microsoft.Web.WebView2"));
+        Check.True(Read("privacidad").StartsWith("# Privacidad")); Check.True(Read("privacy").StartsWith("# Vitrina privacy")); Check.True(Read("avisos").Contains("Microsoft.Web.WebView2"));
     }
 
     [Test] static void La_estetica_nueva_se_aplica_una_vez_y_respeta_lo_elegido()

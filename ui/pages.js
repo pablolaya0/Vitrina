@@ -4,10 +4,10 @@
 /* ---------- ficha del juego ---------- */
 function actionsHtml(g) {
   const r = running(g.id);
-  return `<button class="btn pri big" data-a="${r ? 'stop' : 'play'}">${r ? ic('stop') + (r.state === 'running' ? 'Cerrar juego' : 'Cancelar') : ic(g.installed ? 'play' : 'down') + (g.installed ? 'Jugar' : 'Instalar')}</button>
-    <div class="st"><b>${dur(g.playtimeSec)}</b><small>Tiempo de juego</small></div><div class="st"><b>${ago(g.lastPlayed)}</b><small>Última vez</small></div>
-    <button class="ib" data-a="fav" data-tip="${g.favorite ? 'Quitar de favoritos' : 'Añadir a favoritos'}" aria-label="Favorito" aria-pressed="${g.favorite}">${ic(g.favorite ? 'heartf' : 'heart')}</button>
-    <button class="ib" data-a="edit" data-tip="Editar" aria-label="Editar">${ic('edit')}</button><button class="ib" data-a="more" data-tip="Más opciones" aria-label="Más opciones">${ic('more')}</button>`;
+  return `<button class="btn pri big" data-a="${r ? 'stop' : 'play'}">${r ? ic('stop') + (r.state === 'running' ? tx('Close game') : tx('Cancel')) : ic(g.installed ? 'play' : 'down') + (g.installed ? tx('Play') : tx('Install'))}</button>
+    <div class="st"><b>${dur(g.playtimeSec)}</b><small>${tx('Play time')}</small></div><div class="st"><b>${ago(g.lastPlayed)}</b><small>${tx('Last played')}</small></div>
+    <button class="ib" data-a="fav" data-tip="${g.favorite ? tx('Remove from favorites') : tx('Add to favorites')}" aria-label="${tx('Favorite')}" aria-pressed="${g.favorite}">${ic(g.favorite ? 'heartf' : 'heart')}</button>
+    <button class="ib" data-a="edit" data-tip="${tx('Edit')}" aria-label="${tx('Edit')}">${ic('edit')}</button><button class="ib" data-a="more" data-tip="${tx('More options')}" aria-label="${tx('More options')}">${ic('more')}</button>`;
 }
 function actions() { const g = game(ui.gameId), a = $('.acts'); if (a && g) a.innerHTML = actionsHtml(g); }
 function gamePage() {
@@ -17,18 +17,18 @@ function gamePage() {
   const ses = S.sessions.filter(s => s.gameId === g.id).sort((a, b) => b.start - a.start);
   v.innerHTML = `<div class="hero">${g.hero || g.cover ? `<img class="bg" decoding="async" src="${media(g.hero || g.cover)}" alt="">` : ''}<div class="in">${g.logo ? `<img class="logo" src="${media(g.logo)}" alt="${esc(g.name)}">` : `<h1>${esc(g.name)}</h1>`}<div class="bar acts glass" data-glass="34" data-blur="5">${actionsHtml(g)}</div></div></div>
   <div class="sheet"><div>
-    ${g.screenshots.length ? `<section><h2>Capturas</h2><div class="shots">${g.screenshots.map((s, i) => `<button data-shot="${i}" aria-label="Ampliar captura ${i + 1}"><img loading="lazy" src="${esc(s)}" alt=""></button>`).join('')}</div></section>` : ''}
-    <section><h2>Descripción</h2>${g.description ? `<div class="desc ${g.description.length > 650 && !open ? 'cut' : ''}" id="desc">${esc(g.description)}</div>${g.description.length > 650 && !open ? '<button class="btn sm" data-a="full" style="margin-top:12px">Leer todo</button>' : ''}` : `<p style="color:var(--dim);margin-bottom:12px">Este juego aún no tiene ficha.</p><button class="btn sm" data-a="meta">${ic('wand')}Buscar información</button>`}</section>
-    <section><h2>Notas</h2><textarea id="notes" placeholder="Códigos, trucos, por dónde ibas…" aria-label="Notas">${esc(g.notes)}</textarea></section>
-    ${ses.length ? `<section><h2>Partidas</h2><dl>${ses.slice(0, 8).map(s => `<div><dd>${dur(s.seconds)}</dd><dt>${new Date(s.start * 1000).toLocaleString('es', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</dt></div>`).join('')}</dl></section>` : ''}
+    ${g.screenshots.length ? `<section><h2>${tx('Screenshots')}</h2><div class="shots">${g.screenshots.map((s, i) => `<button data-shot="${i}" aria-label="${tx('Enlarge screenshot {0}', i + 1)}"><img loading="lazy" src="${esc(s)}" alt=""></button>`).join('')}</div></section>` : ''}
+    <section><h2>${tx('Description')}</h2>${g.description ? `<div class="desc ${g.description.length > 650 && !open ? 'cut' : ''}" id="desc">${esc(g.description)}</div>${g.description.length > 650 && !open ? '<button class="btn sm" data-a="full" style="margin-top:12px">' + tx('Read more') + '</button>' : ''}` : `<p style="color:var(--dim);margin-bottom:12px">${tx('This game has no details yet.')}</p><button class="btn sm" data-a="meta">${ic('wand')}${tx('Find info')}</button>`}</section>
+    <section><h2>${tx('Notes')}</h2><textarea id="notes" placeholder="${tx('Codes, tips, where you left off…')}" aria-label="${tx('Notes')}">${esc(g.notes)}</textarea></section>
+    ${ses.length ? `<section><h2>${tx('Sessions')}</h2><dl>${ses.slice(0, 8).map(s => `<div><dd>${dur(s.seconds)}</dd><dt>${new Date(s.start * 1000).toLocaleString(LOC, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</dt></div>`).join('')}</dl></section>` : ''}
   </div><aside><dl>
-    <div><dt>Estado</dt><dd><select id="status" aria-label="Estado">${Object.entries(STATUS).map(([k, t]) => `<option value="${k}" ${g.status === k ? 'selected' : ''}>${t}</option>`).join('')}</select></dd></div>
-    <div><dt>Tu nota</dt><dd class="stars">${[1, 2, 3, 4, 5].map(n => `<button data-star="${n}" class="${g.userScore >= n * 20 ? 'on' : ''}" aria-label="${n} de 5">${ic(g.userScore >= n * 20 ? 'starf' : 'star')}</button>`).join('')}</dd></div>
-    ${row('Nota de la crítica', g.criticScore ? g.criticScore + ' de 100' : '')}${row('Tienda', esc(srcName(g.source)))}${row('Plataforma', esc(g.platform))}${row('Desarrollador', lst(g.developers))}${row('Editor', lst(g.publishers))}${row('Fecha de salida', g.releaseDate && esc(dateES(g.releaseDate)))}${row('Tamaño', size(g.sizeBytes))}
-    ${row('Géneros', g.genres.length && `<div class="chips" style="margin-top:5px">${g.genres.map(x => `<button class="chip" data-genre="${esc(x)}">${esc(x)}</button>`).join('')}</div>`)}
-    <div><dt>Categorías</dt><dd class="chips" style="margin-top:5px">${g.categories.map(x => `<span class="chip">${esc(x)}</span>`).join('')}<button class="chip" data-a="cat">${g.categories.length ? 'Cambiar' : 'Añadir'}</button></dd></div>
-    ${row('Características', lst(g.features))}
-    ${g.website || g.steamAppId ? `<div class="chips">${g.website ? '<button class="chip" data-a="web">Sitio web</button>' : ''}${g.steamAppId ? '<button class="chip" data-a="steam">Ver en Steam</button>' : ''}</div>` : ''}
+    <div><dt>${tx('Status')}</dt><dd><select id="status" aria-label="${tx('Status')}">${Object.entries(STATUS).map(([k, t]) => `<option value="${k}" ${g.status === k ? 'selected' : ''}>${t}</option>`).join('')}</select></dd></div>
+    <div><dt>${tx('Your rating')}</dt><dd class="stars">${[1, 2, 3, 4, 5].map(n => `<button data-star="${n}" class="${g.userScore >= n * 20 ? 'on' : ''}" aria-label="${tx('{0} out of 5', n)}">${ic(g.userScore >= n * 20 ? 'starf' : 'star')}</button>`).join('')}</dd></div>
+    ${row(tx('Critic score'), g.criticScore ? tx('{0} out of 100', g.criticScore) : '')}${row(tx('Store'), esc(srcName(g.source)))}${row(tx('Platform'), esc(g.platform))}${row(tx('Developer'), lst(g.developers))}${row(tx('Publisher'), lst(g.publishers))}${row(tx('Release date'), g.releaseDate && esc(dateES(g.releaseDate)))}${row(tx('Size'), size(g.sizeBytes))}
+    ${row(tx('Genres'), g.genres.length && `<div class="chips" style="margin-top:5px">${g.genres.map(x => `<button class="chip" data-genre="${esc(x)}">${esc(x)}</button>`).join('')}</div>`)}
+    <div><dt>${tx('Categories')}</dt><dd class="chips" style="margin-top:5px">${g.categories.map(x => `<span class="chip">${esc(x)}</span>`).join('')}<button class="chip" data-a="cat">${g.categories.length ? tx('Change') : tx('Add')}</button></dd></div>
+    ${row(tx('Features'), lst(g.features))}
+    ${g.website || g.steamAppId ? `<div class="chips">${g.website ? '<button class="chip" data-a="web">' + tx('Website') + '</button>' : ''}${g.steamAppId ? '<button class="chip" data-a="steam">' + tx('View on Steam') + '</button>' : ''}</div>` : ''}
   </dl></aside></div>`;
 }
 const saveNotes = debounce((id, notes) => { const g = game(id); if (g) { g.notes = notes; call('update', { id, patch: { notes } }); } }, 700);
@@ -48,14 +48,14 @@ $('#view').addEventListener('click', e => {
   })[a]?.();
 });
 function shots(g, i) {
-  const d = dialog({ title: g.name, w: 1200, body: '<button type="button" style="display:block;width:100%" aria-label="Siguiente captura"><img style="width:100%;border-radius:18px;display:block" alt=""></button>' });
+  const d = dialog({ title: g.name, w: 1200, body: '<button type="button" style="display:block;width:100%" aria-label="' + tx('Next screenshot') + '"><img style="width:100%;border-radius:18px;display:block" alt=""></button>' });
   const show = n => { i = (n + g.screenshots.length) % g.screenshots.length; $('.body img', d.el).src = g.screenshots[i]; }; show(i);
   $('.body button', d.el).onclick = () => show(i + 1);
   d.el.addEventListener('keydown', e => { if (e.key === 'ArrowRight') show(i + 1); if (e.key === 'ArrowLeft') show(i - 1); });
 }
 
 /* ---------- formularios ---------- */
-const field = (n, label, val, o = {}) => `<label class="f"><span>${label}</span>${o.area ? `<textarea class="in1" name="${n}" rows="${o.area}">${esc(val)}</textarea>` : `<div class="with"><input class="in1" name="${n}" type="${o.type || 'text'}" value="${esc(val)}" ${o.attr || ''} spellcheck="false">${o.pick ? `<button type="button" class="btn" data-pick="${o.pick}" data-for="${n}">Elegir</button>` : ''}</div>`}${o.hint ? `<small>${o.hint}</small>` : ''}</label>`;
+const field = (n, label, val, o = {}) => `<label class="f"><span>${label}</span>${o.area ? `<textarea class="in1" name="${n}" rows="${o.area}">${esc(val)}</textarea>` : `<div class="with"><input class="in1" name="${n}" type="${o.type || 'text'}" value="${esc(val)}" ${o.attr || ''} spellcheck="false">${o.pick ? `<button type="button" class="btn" data-pick="${o.pick}" data-for="${n}">${tx('Browse')}</button>` : ''}</div>`}${o.hint ? `<small>${o.hint}</small>` : ''}</label>`;
 const sw = (k, on, title, sub) => `<button type="button" class="sw" role="switch" aria-checked="${!!on}" data-sw="${k}"><div>${title}${sub ? `<small>${sub}</small>` : ''}</div><i></i></button>`;
 const isOn = (el, k) => $(`[data-sw="${k}"]`, el).getAttribute('aria-checked') === 'true';
 document.addEventListener('click', async e => {
@@ -70,11 +70,11 @@ const csv = s => s.split(',').map(x => x.trim()).filter(Boolean);
 function addGame(d) {
   if (!d?.exe && !d?.launchUri) d = {};
   dialog({
-    title: 'Añadir un juego', okText: 'Añadir', w: 560,
-    body: field('exe', 'Ejecutable o acceso directo', d.exe, { pick: 'exe' }) + field('name', 'Nombre', d.name) + field('args', 'Argumentos (opcional)', d.args) + field('launchUri', 'O un enlace de lanzamiento', d.launchUri, { attr: 'placeholder="steam://rungameid/620"' })
+    title: tx('Add a game'), okText: tx('Add'), w: 560,
+    body: field('exe', tx('Executable or shortcut'), d.exe, { pick: 'exe' }) + field('name', tx('Name'), d.name) + field('args', tx('Arguments (optional)'), d.args) + field('launchUri', tx('Or a launch link'), d.launchUri, { attr: 'placeholder="steam://rungameid/620"' })
       + `<input type="hidden" name="workDir" value="${esc(d.workDir)}"><input type="hidden" name="installDir" value="${esc(d.installDir)}">`,
     async ok(f) {
-      const v = vals(f); if (!v.exe && !v.launchUri) { toast('Elige un ejecutable o escribe un enlace'); return false; }
+      const v = vals(f); if (!v.exe && !v.launchUri) { toast(tx('Choose an executable or enter a link')); return false; }
       if (v.exe && !v.installDir) v.installDir = v.exe.replace(/\\[^\\]*$/, '');
       const r = await act('add', { games: [v] }); if (!r) return false; openGame(r[0].id);
     },
@@ -82,18 +82,18 @@ function addGame(d) {
 }
 async function folderDialog() {
   const path = await act('pickFolder'); if (typeof path !== 'string') return;
-  toast('Buscando juegos en la carpeta…');
+  toast(tx('Looking for games in the folder…'));
   const l = await act('scanFolder', { path }); if (!l) return;
-  if (!l.length) return toast('No hay juegos en esa carpeta');
+  if (!l.length) return toast(tx('There are no games in that folder'));
   dialog({
-    title: 'Juegos encontrados', okText: 'Añadir marcados', body: l.map((g, i) => `<label class="res"><input type="checkbox" name="g" value="${i}" ${g.known ? 'disabled' : 'checked'}><span>${esc(g.name)}<br><small style="color:var(--dim)">${g.known ? 'Ya está en Vitrina' : esc(g.exe)}</small></span></label>`).join(''),
+    title: tx('Games found'), okText: tx('Add selected'), body: l.map((g, i) => `<label class="res"><input type="checkbox" name="g" value="${i}" ${g.known ? 'disabled' : 'checked'}><span>${esc(g.name)}<br><small style="color:var(--dim)">${g.known ? tx('Already in Vitrina') : esc(g.exe)}</small></span></label>`).join(''),
     async ok(f) { const games = $$('[name=g]:checked', f).map(c => l[c.value]); if (games.length && !await act('add', { games })) return false; },
   });
 }
 function catDialog(list) {
   const all = [...new Set(S.games.flatMap(g => g.categories))].sort(cmp);
   dialog({
-    title: 'Categorías', w: 440, body: field('neu', 'Nueva categoría', '', { attr: 'placeholder="Por ejemplo: Cooperativos"' }) + all.map(c => { const n = list.filter(g => g.categories.includes(c)).length; return `<label class="res"><input type="checkbox" name="c" value="${esc(c)}" ${n === list.length ? 'checked' : ''} ${n && n < list.length ? 'data-mix' : ''}><span>${esc(c)}</span></label>`; }).join(''),
+    title: tx('Categories'), w: 440, body: field('neu', tx('New category'), '', { attr: 'placeholder="' + tx('For example: Co-op') + '"' }) + all.map(c => { const n = list.filter(g => g.categories.includes(c)).length; return `<label class="res"><input type="checkbox" name="c" value="${esc(c)}" ${n === list.length ? 'checked' : ''} ${n && n < list.length ? 'data-mix' : ''}><span>${esc(c)}</span></label>`; }).join(''),
     async ok(f) {
       const ids = list.map(g => g.id), neu = f.elements.neu.value.trim();
       for (const c of $$('[name=c]', f)) { if (c.indeterminate) continue; const n = list.filter(g => g.categories.includes(c.value)).length; if (c.checked && n < list.length) await act('bulk', { ids, addCategory: c.value }); if (!c.checked && n) await act('bulk', { ids, removeCategory: c.value }); }
@@ -103,14 +103,14 @@ function catDialog(list) {
 }
 function editGame(g, tab = 'info') {
   const emu = g.source === 'emulator';
-  const T = { info: 'Información', art: 'Imágenes', run: 'Lanzamiento' };
-  const img = (k, t, cls = '') => `<div class="art"><span>${t}</span><div class="pv ${cls}" data-pv="${k}"></div><div class="with"><button type="button" class="btn sm" data-img="${k}">Archivo</button><button type="button" class="btn sm" data-url="${k}">Enlace</button><button type="button" class="btn sm" data-del="${k}">Quitar</button></div></div>`;
+  const T = { info: tx('Info'), art: tx('Images'), run: tx('Launch') };
+  const img = (k, t, cls = '') => `<div class="art"><span>${t}</span><div class="pv ${cls}" data-pv="${k}"></div><div class="with"><button type="button" class="btn sm" data-img="${k}">${tx('File')}</button><button type="button" class="btn sm" data-url="${k}">${tx('Link')}</button><button type="button" class="btn sm" data-del="${k}">${tx('Remove')}</button></div></div>`;
   const d = dialog({
-    title: 'Editar ' + g.name, w: 720, extra: `<button type="button" class="btn" data-meta style="margin-right:auto">${ic('wand')}Buscar información</button>`,
+    title: tx('Edit {0}', g.name), w: 720, extra: `<button type="button" class="btn" data-meta style="margin-right:auto">${ic('wand')}${tx('Find info')}</button>`,
     body: `<div class="seg" style="margin-bottom:18px">${Object.entries(T).map(([k, t]) => `<button type="button" data-tab="${k}">${t}</button>`).join('')}</div>
-    <div data-p="info">${field('name', 'Nombre', g.name)}<div class="two">${field('developers', 'Desarrollador', g.developers.join(', '))}${field('publishers', 'Editor', g.publishers.join(', '))}${field('genres', 'Géneros, separados por comas', g.genres.join(', '))}${field('platform', 'Plataforma', g.platform)}${field('releaseDate', 'Fecha de salida (AAAA-MM-DD)', g.releaseDate)}${field('hours', 'Horas de juego', +(g.playtimeSec / 3600).toFixed(2), { type: 'number', attr: 'min="0" step="any"' })}</div>${field('website', 'Sitio web', g.website)}${field('description', 'Descripción', g.description, { area: 5 })}</div>
-    <div data-p="art"><div class="arts">${img('cover', 'Carátula')}${img('hero', 'Fondo')}</div><br>${img('logo', 'Logotipo', 'lg')}</div>
-    <div data-p="run">${emu ? '<p>Este juego se abre con su emulador, que se configura en Ajustes.</p><br>' : field('launchUri', 'Enlace de lanzamiento', g.launchUri, { hint: 'Si está relleno, se usa en lugar del ejecutable.' }) + field('exe', 'Ejecutable', g.exe, { pick: 'exe' }) + field('args', 'Argumentos', g.args) + field('workDir', 'Carpeta de trabajo', g.workDir, { pick: 'folder' }) + field('installDir', 'Carpeta del juego', g.installDir, { pick: 'folder', hint: 'Vitrina mide el tiempo observando los programas de esta carpeta.' }) + sw('admin', g.runAsAdmin, 'Abrir como administrador')}${field('preCommand', 'Comando antes de jugar', g.preCommand)}${field('postCommand', 'Comando al terminar', g.postCommand)}</div>`,
+    <div data-p="info">${field('name', tx('Name'), g.name)}<div class="two">${field('developers', tx('Developer'), g.developers.join(', '))}${field('publishers', tx('Publisher'), g.publishers.join(', '))}${field('genres', tx('Genres, separated by commas'), g.genres.join(', '))}${field('platform', tx('Platform'), g.platform)}${field('releaseDate', tx('Release date (YYYY-MM-DD)'), g.releaseDate)}${field('hours', tx('Hours played'), +(g.playtimeSec / 3600).toFixed(2), { type: 'number', attr: 'min="0" step="any"' })}</div>${field('website', tx('Website'), g.website)}${field('description', tx('Description'), g.description, { area: 5 })}</div>
+    <div data-p="art"><div class="arts">${img('cover', tx('Cover'))}${img('hero', tx('Background'))}</div><br>${img('logo', tx('Logo'), 'lg')}</div>
+    <div data-p="run">${emu ? '<p>' + tx('This game opens with its emulator, which you can set up in Settings.') + '</p><br>' : field('launchUri', tx('Launch link'), g.launchUri, { hint: tx('If filled in, it’s used instead of the executable.') }) + field('exe', tx('Executable'), g.exe, { pick: 'exe' }) + field('args', tx('Arguments'), g.args) + field('workDir', tx('Working folder'), g.workDir, { pick: 'folder' }) + field('installDir', tx('Game folder'), g.installDir, { pick: 'folder', hint: tx('Vitrina tracks time by watching the programs in this folder.') }) + sw('admin', g.runAsAdmin, tx('Run as administrator'))}${field('preCommand', tx('Command before playing'), g.preCommand)}${field('postCommand', tx('Command after playing'), g.postCommand)}</div>`,
     async ok(f) {
       const v = vals(f), p = { name: v.name, developers: csv(v.developers), publishers: csv(v.publishers), genres: csv(v.genres), platform: v.platform, releaseDate: v.releaseDate || null, website: v.website, description: v.description, preCommand: v.preCommand, postCommand: v.postCommand };
       if (Math.abs(v.hours * 3600 - g.playtimeSec) > 36) p.playtimeSec = Math.round(v.hours * 3600);
@@ -119,22 +119,22 @@ function editGame(g, tab = 'info') {
     },
   });
   const el = d.el, show = t => { $$('[data-p]', el).forEach(p => p.hidden = p.dataset.p !== t); $$('[data-tab]', el).forEach(b => b.classList.toggle('on', b.dataset.tab === t)); };
-  const pv = () => { const n = game(g.id); $$('[data-pv]', el).forEach(p => p.innerHTML = n[p.dataset.pv] ? `<img src="${media(n[p.dataset.pv])}" alt="">` : 'Sin imagen'); };
+  const pv = () => { const n = game(g.id); $$('[data-pv]', el).forEach(p => p.innerHTML = n[p.dataset.pv] ? `<img src="${media(n[p.dataset.pv])}" alt="">` : tx('No image')); };
   show(tab); pv();
   el.addEventListener('click', async e => {
     const b = e.target.closest('button'); if (!b) return; const s = b.dataset;
     if (s.tab) show(s.tab);
     if (s.img) { const src = await act('pickImage'); if (typeof src === 'string') { await act('setImage', { id: g.id, kind: s.img, src }); pv(); } }
     if (s.del) { await act('setImage', { id: g.id, kind: s.del }); pv(); }
-    if (s.url) dialog({ title: 'Imagen desde un enlace', w: 480, okText: 'Usar imagen', body: field('u', 'Dirección de la imagen', '', { attr: 'placeholder="https://"' }), async ok(f) { const r = await act('setImage', { id: g.id, kind: s.url, src: f.elements.u.value.trim() || 'x' }); pv(); return !!r; } });
+    if (s.url) dialog({ title: tx('Image from a link'), w: 480, okText: tx('Use image'), body: field('u', tx('Image address'), '', { attr: 'placeholder="https://"' }), async ok(f) { const r = await act('setImage', { id: g.id, kind: s.url, src: f.elements.u.value.trim() || 'x' }); pv(); return !!r; } });
     if ('meta' in s) { d.close(); metaDialog(game(g.id)); }
   });
 }
 function metaDialog(g) {
-  const d = dialog({ title: 'Buscar información', w: 560, body: field('q', 'Nombre del juego', g.name) + '<div id="mres"></div>', okText: 'Buscar', cancel: 'Cerrar', async ok(f) { await find(f.elements.q.value); return false; } });
+  const d = dialog({ title: tx('Find info'), w: 560, body: field('q', tx('Game name'), g.name) + '<div id="mres"></div>', okText: tx('Search'), cancel: tx('Close'), async ok(f) { await find(f.elements.q.value); return false; } });
   const out = $('#mres', d.el);
-  const find = async q => { out.innerHTML = '<p>Buscando…</p>'; const l = await act('metaSearch', { name: q }); if (!l) return out.innerHTML = ''; out.innerHTML = l.length ? '<p style="margin-bottom:8px">Elige el juego correcto. Sustituirá la ficha y las imágenes actuales.</p>' + l.map(c => `<button type="button" class="res" data-app="${esc(c.appId)}"><img src="${esc(c.image)}" alt=""><span>${esc(c.name)}</span></button>`).join('') : '<p>Sin resultados. Prueba con otro nombre.</p>'; };
-  out.addEventListener('click', async e => { const b = e.target.closest('[data-app]'); if (!b) return; $$('button', out).forEach(x => x.disabled = true); if (await act('metaApply', { id: g.id, appId: b.dataset.app })) { d.close(); toast('Ficha actualizada'); } else $$('button', out).forEach(x => x.disabled = false); });
+  const find = async q => { out.innerHTML = '<p>' + tx('Searching…') + '</p>'; const l = await act('metaSearch', { name: q }); if (!l) return out.innerHTML = ''; out.innerHTML = l.length ? '<p style="margin-bottom:8px">' + tx('Pick the right game. It will replace the current details and images.') + '</p>' + l.map(c => `<button type="button" class="res" data-app="${esc(c.appId)}"><img src="${esc(c.image)}" alt=""><span>${esc(c.name)}</span></button>`).join('') : '<p>' + tx('No results. Try another name.') + '</p>'; };
+  out.addEventListener('click', async e => { const b = e.target.closest('[data-app]'); if (!b) return; $$('button', out).forEach(x => x.disabled = true); if (await act('metaApply', { id: g.id, appId: b.dataset.app })) { d.close(); toast(tx('Details updated')); } else $$('button', out).forEach(x => x.disabled = false); });
   find(g.name);
 }
 
@@ -144,31 +144,32 @@ function statsPage() {
   const gs = S.games.filter(g => !g.hidden), total = gs.reduce((a, g) => a + g.playtimeSec, 0), now = new Date(), played = gs.filter(g => g.playtimeSec);
   const days = Array.from({ length: 30 }, (_, i) => ({ d: new Date(now.getFullYear(), now.getMonth(), now.getDate() - 29 + i), s: 0 }));
   for (const s of S.sessions) { const t = new Date(s.start * 1000), k = days.find(x => x.d.toDateString() === t.toDateString()); if (k) k.s += s.seconds; }
-  const max = Math.max(...days.map(x => x.s), 1), month = days.reduce((a, x) => a + x.s, 0), top = [...played].sort((a, b) => b.playtimeSec - a.playtimeSec).slice(0, 10), tm = top[0]?.playtimeSec || 1, sd = d => d.toLocaleDateString('es', { day: 'numeric', month: 'long' });
-  $('#view').innerHTML = `<div class="page"><h1>Estadísticas</h1><div class="tiles"><div class="tile"><b>${dur(total)}</b><span>Tiempo total</span></div><div class="tile"><b>${gs.length}</b><span>Juegos, ${gs.filter(g => g.installed).length} instalados</span></div><div class="tile"><b>${gs.length ? Math.round(played.length / gs.length * 100) : 0} %</b><span>De la biblioteca estrenada</span></div><div class="tile"><b>${gs.filter(g => ['beaten', 'completed'].includes(g.status)).length}</b><span>Juegos terminados</span></div></div>
-  <div class="panel"><h2>Últimos 30 días${month ? ': ' + dur(month) : ''}</h2>${month ? `<div class="days" role="img" aria-label="Tiempo de juego por día, ${dur(month)} en total">${days.map(x => `<div data-tip="${sd(x.d)}: ${dur(x.s)}" data-tip-up><i style="height:${x.s ? Math.max(2, x.s / max * 100) : 0}%"></i></div>`).join('')}</div><div class="axis"><span>${sd(days[0].d)}</span><span>Máximo en un día: ${dur(max)}</span><span>Hoy</span></div>` : '<p style="color:var(--dim)">Aquí verás el tiempo por día de las partidas que abras desde Vitrina.</p>'}</div>
-  ${top.length ? `<div class="panel"><h2>Más jugados</h2>${top.map(g => `<button class="rank" data-open="${g.id}"><span>${esc(g.name)}</span><div><i style="width:${g.playtimeSec / tm * 100}%"></i></div><span class="num">${dur(g.playtimeSec)}</span></button>`).join('')}</div>` : ''}</div>`;
+  const max = Math.max(...days.map(x => x.s), 1), month = days.reduce((a, x) => a + x.s, 0), top = [...played].sort((a, b) => b.playtimeSec - a.playtimeSec).slice(0, 10), tm = top[0]?.playtimeSec || 1, sd = d => d.toLocaleDateString(LOC, { day: 'numeric', month: 'long' });
+  $('#view').innerHTML = `<div class="page"><h1>${tx('Statistics')}</h1><div class="tiles"><div class="tile"><b>${dur(total)}</b><span>${tx('Total time')}</span></div><div class="tile"><b>${gs.length}</b><span>${tx('Games, {0} installed', gs.filter(g => g.installed).length)}</span></div><div class="tile"><b>${tx('{0}%', gs.length ? Math.round(played.length / gs.length * 100) : 0)}</b><span>${tx('Of the library played')}</span></div><div class="tile"><b>${gs.filter(g => ['beaten', 'completed'].includes(g.status)).length}</b><span>${tx('Games finished')}</span></div></div>
+  <div class="panel"><h2>${tx('Last 30 days')}${month ? ': ' + dur(month) : ''}</h2>${month ? `<div class="days" role="img" aria-label="${tx('Play time per day, {0} in total', dur(month))}">${days.map(x => `<div data-tip="${sd(x.d)}: ${dur(x.s)}" data-tip-up><i style="height:${x.s ? Math.max(2, x.s / max * 100) : 0}%"></i></div>`).join('')}</div><div class="axis"><span>${sd(days[0].d)}</span><span>${tx('Most in a day: {0}', dur(max))}</span><span>${tx('Today')}</span></div>` : '<p style="color:var(--dim)">' + tx('Here you’ll see the daily time of the games you open from Vitrina.') + '</p>'}</div>
+  ${top.length ? `<div class="panel"><h2>${tx('Most played')}</h2>${top.map(g => `<button class="rank" data-open="${g.id}"><span>${esc(g.name)}</span><div><i style="width:${g.playtimeSec / tm * 100}%"></i></div><span class="num">${dur(g.playtimeSec)}</span></button>`).join('')}</div>` : ''}</div>`;
 }
 $('#view').addEventListener('click', e => { const o = e.target.closest('[data-open]'); if (o) openGame(o.dataset.open); });
 
 /* ---------- ajustes ---------- */
-const ACCENTS = { '#b8a9f6': 'Iris', '#5ac8fa': 'Hielo', '#ff8a5c': 'Coral', '#ffd257': 'Ámbar', '#7be0a3': 'Menta', '#ff7eb0': 'Rosa', '#eef2f8': 'Blanco' };
+const ACCENTS = { '#b8a9f6': tx('Iris'), '#5ac8fa': tx('Ice'), '#ff8a5c': tx('Coral'), '#ffd257': tx('Amber'), '#7be0a3': tx('Mint'), '#ff7eb0': tx('Pink'), '#eef2f8': tx('White') };
 function settingsPage() {
   const s = S.settings; ambient(featured());
   const range = (k, t, min, max, sub = '') => `<label class="f"><span>${t}</span><input type="range" data-range="${k}" min="${min}" max="${max}" value="${s[k]}">${sub ? `<small>${sub}</small>` : ''}</label>`;
-  $('#view').innerHTML = `<div class="page"><h1>Ajustes</h1>
-  <div class="panel"><h2>Apariencia</h2><div class="f"><span>Tema</span><div class="seg" style="max-width:280px"><button data-theme-set="dark" class="${s.theme === 'dark' ? 'on' : ''}">Oscuro</button><button data-theme-set="light" class="${s.theme === 'light' ? 'on' : ''}">Claro</button></div></div>
-    <div class="f"><span>Color de acento</span><div class="sws">${Object.entries(ACCENTS).map(([c, n]) => `<button data-accent="${c}" style="background:${c}" class="${s.accent === c ? 'on' : ''}" aria-label="${n}" data-tip="${n}"></button>`).join('')}</div></div>
-    <div class="two">${range('refraction', 'Refracción del cristal', 0, 100, 'A cero queda un esmerilado sencillo, más ligero.')}${range('blur', 'Desenfoque', 0, 30)}${range('cardSize', 'Tamaño de las carátulas', 120, 280)}</div>${sw('ambientArt', s.ambientArt, 'Fondo según el juego', 'Usa el arte del juego como luz ambiental.')}</div>
-  <div class="panel"><h2>Biblioteca</h2>${sw('scanOnStart', s.scanOnStart, 'Buscar juegos al abrir Vitrina')}${sw('importUninstalled', s.importUninstalled, 'Incluir juegos sin instalar', 'Los de Steam y Epic que conoce este equipo.')}${sw('autoMetadata', s.autoMetadata, 'Consultar datos de juegos en internet', 'Envía a Steam los nombres de tus juegos para completar las fichas. De Epic e itch.io descarga carátulas.')}</div>
-  <div class="panel"><h2>Tiendas</h2>${S.sources.map(x => sw('src:' + x.id, !s.disabledSources.includes(x.id), esc(x.name))).join('')}
-    <form id="skey" class="f" style="margin-top:14px"><span>Clave de la API de Steam (opcional)</span><div class="with"><input class="in1" type="password" name="k" autocomplete="off" placeholder="${S.steamKeySet ? 'Guardada y cifrada en este equipo' : 'Pégala aquí'}"><button class="btn">Guardar</button>${S.steamKeySet ? '<button type="button" class="btn" data-set="delkey">Borrar</button>' : ''}</div><small>Añade también los juegos de Steam que nunca has abierto. Se consigue en steamcommunity.com/dev/apikey.</small></form></div>
-  <div class="panel" id="emus"><h2>Emuladores</h2><p>Indica el emulador y la carpeta con tus juegos, y aparecerán en la biblioteca.</p>${S.emulators.map(e => `<div class="res"><span><b>${esc(e.name)}</b><br><small style="color:var(--dim)">${e.needsReview ? 'Pendiente de revisar. ' : ''}${esc(e.platform)} ${esc(e.romDir)}</small></span><button class="btn sm" data-emu-scan="${e.id}">Buscar juegos</button><button class="btn sm" data-emu="${e.id}">Editar</button></div>`).join('')}<button class="btn" data-emu="" style="margin-top:8px">${ic('plus')}Añadir emulador</button></div>
-  <div class="panel"><h2>Comportamiento</h2>${sw('minimizeOnLaunch', s.minimizeOnLaunch, 'Minimizar al jugar', 'La ventana vuelve cuando cierras el juego.')}${sw('closeToTray', s.closeToTray, 'Seguir en la bandeja al cerrar')}${sw('autostart', S.autostart, 'Iniciar con Windows', 'Arranca en la bandeja.')}${sw('startFullscreen', s.startFullscreen, 'Abrir en pantalla completa', 'El modo pensado para mando y televisor.')}</div>
-  <div class="panel"><h2>Mando</h2><div class="f"><span>Botones que se muestran</span><div class="seg" style="max-width:520px">${[['auto', 'Automático'], ...Object.entries(PADS).map(([k, l]) => [k, l.name])].map(([k, n]) => `<button data-pad="${k}" class="${pads.choice === k ? 'on' : ''}" aria-pressed="${pads.choice === k}">${n}</button>`).join('')}</div><small>En automático se adaptan al último mando que uses. Elígelos a mano si tu mando se hace pasar por otro, como puede ocurrir con Steam Input o DS4Windows.</small></div><div id="padinfo">${pads.panel()}</div></div>
-  <div class="panel"><h2>Tus datos</h2><p>Todo se guarda en ${esc(S.dataDir)}</p><div class="chips"><button class="btn" data-set="export">Guardar copia</button><button class="btn" data-set="restore">Restaurar copia</button>${S.ignored ? '<button class="btn" data-set="ignored">Recuperar juegos quitados</button>' : ''}</div></div>
-  <div class="panel"><h2>Atajos</h2><div class="keys"><kbd>Ctrl F</kbd><span>Buscar</span><kbd>Ctrl N</kbd><span>Añadir un juego</span><kbd>F5</kbd><span>Actualizar biblioteca</span><kbd>F11</kbd><span>Pantalla completa</span><kbd>Ctrl clic</kbd><span>Seleccionar varios juegos</span><kbd data-combo>${pads.combo}</kbd><span>Pantalla completa desde el mando</span></div></div>
-  <div class="panel"><h2>Acerca de Vitrina</h2><div class="about"><img src="logo.png" alt=""><div><b>Vitrina</b>Versión ${esc(S.version)}</div></div><p>Copyright © 2026 pablolaya_.<br>Software libre con licencia GPL-3.0: puedes usarlo, estudiarlo, modificarlo y compartirlo, siempre con la misma licencia. Se ofrece sin ninguna garantía.</p><p>Es un proyecto independiente, sin relación con Valve ni con las demás tiendas. Las marcas y carátulas pertenecen a sus propietarios.</p><div class="chips">${Object.entries(LEGAL).map(([k, t]) => `<button class="btn" data-legal="${k}">${t}</button>`).join('')}</div></div></div>`;
+  $('#view').innerHTML = `<div class="page"><h1>${tx('Settings')}</h1>
+  <div class="panel"><h2>${tx('Language')}</h2><div class="seg" style="max-width:520px">${[['auto', tx('Same as Windows')], ...Object.entries(LANGS)].map(([k, n]) => `<button data-lang="${k}" class="${(s.language || 'auto') === k ? 'on' : ''}" aria-pressed="${(s.language || 'auto') === k}">${n}</button>`).join('')}</div><small style="display:block;margin-top:10px;color:var(--dim)">${tx('Game details already downloaded keep their language.')}</small></div>
+  <div class="panel"><h2>${tx('Appearance')}</h2><div class="f"><span>${tx('Theme')}</span><div class="seg" style="max-width:280px"><button data-theme-set="dark" class="${s.theme === 'dark' ? 'on' : ''}">${tx('Dark')}</button><button data-theme-set="light" class="${s.theme === 'light' ? 'on' : ''}">${tx('Light')}</button></div></div>
+    <div class="f"><span>${tx('Accent color')}</span><div class="sws">${Object.entries(ACCENTS).map(([c, n]) => `<button data-accent="${c}" style="background:${c}" class="${s.accent === c ? 'on' : ''}" aria-label="${n}" data-tip="${n}"></button>`).join('')}</div></div>
+    <div class="two">${range('refraction', tx('Glass refraction'), 0, 100, tx('At zero you get a simple frosted look, which is lighter.'))}${range('blur', tx('Blur'), 0, 30)}${range('cardSize', tx('Cover size'), 120, 280)}</div>${sw('ambientArt', s.ambientArt, tx('Background follows the game'), tx('Uses the game’s art as ambient light.'))}</div>
+  <div class="panel"><h2>${tx('Library')}</h2>${sw('scanOnStart', s.scanOnStart, tx('Look for games when Vitrina opens'))}${sw('importUninstalled', s.importUninstalled, tx('Include games that aren’t installed'), tx('The Steam and Epic ones this PC knows about.'))}${sw('autoMetadata', s.autoMetadata, tx('Look up game info online'), tx('Sends your games’ names to Steam to complete their details. Downloads covers from Epic and itch.io.'))}</div>
+  <div class="panel"><h2>${tx('Stores')}</h2>${S.sources.map(x => sw('src:' + x.id, !s.disabledSources.includes(x.id), esc(x.name))).join('')}
+    <form id="skey" class="f" style="margin-top:14px"><span>${tx('Steam API key (optional)')}</span><div class="with"><input class="in1" type="password" name="k" autocomplete="off" placeholder="${S.steamKeySet ? tx('Saved and encrypted on this PC') : tx('Paste it here')}"><button class="btn">${tx('Save')}</button>${S.steamKeySet ? '<button type="button" class="btn" data-set="delkey">' + tx('Delete') + '</button>' : ''}</div><small>${tx('Also adds the Steam games you’ve never opened. Get it at steamcommunity.com/dev/apikey.')}</small></form></div>
+  <div class="panel" id="emus"><h2>${tx('Emulators')}</h2><p>${tx('Choose the emulator and the folder with your games, and they’ll show up in the library.')}</p>${S.emulators.map(e => `<div class="res"><span><b>${esc(e.name)}</b><br><small style="color:var(--dim)">${e.needsReview ? tx('Needs review.') + ' ' : ''}${esc(e.platform)} ${esc(e.romDir)}</small></span><button class="btn sm" data-emu-scan="${e.id}">${tx('Find games')}</button><button class="btn sm" data-emu="${e.id}">${tx('Edit')}</button></div>`).join('')}<button class="btn" data-emu="" style="margin-top:8px">${ic('plus')}${tx('Add emulator')}</button></div>
+  <div class="panel"><h2>${tx('Behavior')}</h2>${sw('minimizeOnLaunch', s.minimizeOnLaunch, tx('Minimize while playing'), tx('The window comes back when you close the game.'))}${sw('closeToTray', s.closeToTray, tx('Keep running in the tray when closed'))}${sw('autostart', S.autostart, tx('Start with Windows'), tx('Starts in the tray.'))}${sw('startFullscreen', s.startFullscreen, tx('Open in full screen'), tx('The mode made for controllers and TVs.'))}</div>
+  <div class="panel"><h2>${tx('Controller')}</h2><div class="f"><span>${tx('Buttons shown')}</span><div class="seg" style="max-width:520px">${[['auto', tx('Automatic')], ...Object.entries(PADS).map(([k, l]) => [k, l.name])].map(([k, n]) => `<button data-pad="${k}" class="${pads.choice === k ? 'on' : ''}" aria-pressed="${pads.choice === k}">${n}</button>`).join('')}</div><small>${tx('On automatic they match the last controller you used. Choose them yourself if your controller poses as another one, as can happen with Steam Input or DS4Windows.')}</small></div><div id="padinfo">${pads.panel()}</div></div>
+  <div class="panel"><h2>${tx('Your data')}</h2><p>${tx('Everything is stored in {0}', esc(S.dataDir))}</p><div class="chips"><button class="btn" data-set="export">${tx('Save a backup')}</button><button class="btn" data-set="restore">${tx('Restore a backup')}</button>${S.ignored ? '<button class="btn" data-set="ignored">' + tx('Bring back removed games') + '</button>' : ''}</div></div>
+  <div class="panel"><h2>${tx('Shortcuts')}</h2><div class="keys"><kbd>Ctrl F</kbd><span>${tx('Search')}</span><kbd>Ctrl N</kbd><span>${tx('Add a game')}</span><kbd>F5</kbd><span>${tx('Refresh library')}</span><kbd>F11</kbd><span>${tx('Full screen')}</span><kbd>${tx('Ctrl click')}</kbd><span>${tx('Select several games')}</span><kbd data-combo>${pads.combo}</kbd><span>${tx('Full screen from the controller')}</span></div></div>
+  <div class="panel"><h2>${tx('About Vitrina')}</h2><div class="about"><img src="logo.png" alt=""><div><b>Vitrina</b>${tx('Version {0}', esc(S.version))}</div></div><p>Copyright © 2026 pablolaya_.<br>${tx('Free software under the GPL-3.0 license: you can use, study, modify and share it, always under the same license. It comes with no warranty.')}</p><p>${tx('It’s an independent project, not affiliated with Valve or any other store. Trademarks and covers belong to their owners.')}</p><div class="chips">${Object.entries(LEGAL).map(([k, t]) => `<button class="btn" data-legal="${k}">${t}</button>`).join('')}</div></div></div>`;
 }
 $('#view').addEventListener('sw', async e => {
   const { k, on } = e.detail;
@@ -178,35 +179,57 @@ $('#view').addEventListener('sw', async e => {
 });
 const saveRange = debounce(p => setting(p), 120);
 $('#view').addEventListener('input', e => { const k = e.target.dataset.range; if (k) saveRange({ [k]: +e.target.value }); });
-$('#view').addEventListener('submit', async e => { e.preventDefault(); if (e.target.id !== 'skey') return; const key = e.target.elements.k.value.trim(); if (!key) return; if (await act('setSteamKey', { key })) { S.steamKeySet = true; keepScroll(render); toast('Clave guardada. Actualiza la biblioteca para usarla.'); } });
+$('#view').addEventListener('submit', async e => { e.preventDefault(); if (e.target.id !== 'skey') return; const key = e.target.elements.k.value.trim(); if (!key) return; if (await act('setSteamKey', { key })) { S.steamKeySet = true; keepScroll(render); toast(tx('Key saved. Refresh the library to use it.')); } });
 $('#view').addEventListener('click', async e => {
   if (ui.route !== 'settings') return;
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.themeSet) { setting({ theme: d.themeSet }); keepScroll(render); }
   if (d.accent) { setting({ accent: d.accent }); keepScroll(render); }
+  if (d.lang) setLanguage(d.lang);
   if (d.pad) { setting({ padLayout: d.pad }); keepScroll(render); }
   if ('emu' in d) emuDialog(S.emulators.find(x => x.id === d.emu));
   if (d.emuScan) scanEmu(d.emuScan);
   if (d.set === 'delkey') { await act('setSteamKey', { key: '' }); S.steamKeySet = false; keepScroll(render); }
-  if (d.set === 'export') { const f = await act('export'); if (typeof f === 'string') toast('Copia guardada en ' + f); }
-  if (d.set === 'restore') confirmBox('¿Restaurar una copia?', 'Sustituye la biblioteca y los ajustes actuales por los de la copia.', 'Elegir copia', async () => { const n = await act('restore'); if (n?.games) { S = n; applyLook(); go('library'); const k = S.games.filter(pending_).length; toast(k ? `Copia restaurada. Por seguridad, ${k === 1 ? 'revisarás 1 juego' : 'revisarás ' + k + ' juegos'} al abrirlos por primera vez.` : 'Copia restaurada'); act('scan'); } });
+  if (d.set === 'export') { const f = await act('export'); if (typeof f === 'string') toast(tx('Backup saved to {0}', f)); }
+  if (d.set === 'restore') confirmBox(tx('Restore a backup?'), tx('It replaces your current library and settings with the ones in the backup.'), tx('Choose backup'), async () => { const n = await act('restore'); if (n?.games) { S = n; applyLook(); go('library'); const k = S.games.filter(pending_).length; toast(!k ? tx('Backup restored') : k === 1 ? tx('Backup restored. For your safety, you’ll review 1 game the first time you open it.') : tx('Backup restored. For your safety, you’ll review {0} games the first time you open them.', k)); act('scan'); } });
   if (d.set === 'ignored') { await act('restoreIgnored'); S.ignored = 0; keepScroll(render); act('scan'); }
 });
-const EMUS = { 'RetroArch': ['', '-L "cores\\nombre_del_core.dll" "{rom}"', ''], 'Dolphin': ['GameCube y Wii', '-b -e "{rom}"', 'iso, rvz, wbfs, gcz, ciso'], 'PCSX2': ['PlayStation 2', '-fullscreen -- "{rom}"', 'iso, chd, cso'], 'DuckStation': ['PlayStation', '-fullscreen -- "{rom}"', 'cue, chd, pbp, iso'], 'PPSSPP': ['PSP', '--fullscreen "{rom}"', 'iso, cso, pbp'], 'RPCS3': ['PlayStation 3', '--no-gui "{rom}"', 'bin'], 'mGBA': ['Game Boy Advance', '-f "{rom}"', 'gba, gb, gbc'], 'melonDS': ['Nintendo DS', '-f "{rom}"', 'nds'], 'Cemu': ['Wii U', '-f -g "{rom}"', 'wud, wux, rpx, wua'], 'Otro': ['', '"{rom}"', ''] };
-const scanEmu = async id => { const n = await act('scanEmulator', { id }); if (n !== null) toast(n === true || !n ? 'No hay juegos nuevos' : `Juegos añadidos: ${n}`); };
+const EMUS = { 'RetroArch': ['', '-L "cores\\core_name.dll" "{rom}"', ''], 'Dolphin': [tx('GameCube and Wii'), '-b -e "{rom}"', 'iso, rvz, wbfs, gcz, ciso'], 'PCSX2': ['PlayStation 2', '-fullscreen -- "{rom}"', 'iso, chd, cso'], 'DuckStation': ['PlayStation', '-fullscreen -- "{rom}"', 'cue, chd, pbp, iso'], 'PPSSPP': ['PSP', '--fullscreen "{rom}"', 'iso, cso, pbp'], 'RPCS3': ['PlayStation 3', '--no-gui "{rom}"', 'bin'], 'mGBA': ['Game Boy Advance', '-f "{rom}"', 'gba, gb, gbc'], 'melonDS': ['Nintendo DS', '-f "{rom}"', 'nds'], 'Cemu': ['Wii U', '-f -g "{rom}"', 'wud, wux, rpx, wua'], [tx('Other')]: ['', '"{rom}"', ''] };
+const scanEmu = async id => { const n = await act('scanEmulator', { id }); if (n !== null) toast(n === true || !n ? tx('No new games') : tx('Games added: {0}', n)); };
 function emuDialog(e) {
   const x = e ?? { args: '"{rom}"' };
   const d = dialog({
-    title: e ? 'Editar emulador' : 'Añadir emulador', w: 600, extra: e ? '<button type="button" class="btn danger" data-rm style="margin-right:auto">Quitar</button>' : '',
-    body: (e ? '' : `<label class="f"><span>Emulador</span><select name="pre">${Object.keys(EMUS).reverse().map(k => `<option>${k}</option>`).join('')}</select></label>`) + `<div class="two">${field('name', 'Nombre', x.name)}${field('platform', 'Consola', x.platform)}</div>` + field('exe', 'Ejecutable del emulador', x.exe, { pick: 'exe' }) + field('romDir', 'Carpeta de juegos', x.romDir, { pick: 'folder' }) + field('extensions', 'Extensiones, separadas por comas', x.extensions, { attr: 'placeholder="iso, chd"' }) + field('args', 'Argumentos', x.args, { hint: '{rom} se sustituye por el archivo del juego.' }),
+    title: e ? tx('Edit emulator') : tx('Add emulator'), w: 600, extra: e ? '<button type="button" class="btn danger" data-rm style="margin-right:auto">' + tx('Remove') + '</button>' : '',
+    body: (e ? '' : `<label class="f"><span>${tx('Emulator')}</span><select name="pre">${Object.keys(EMUS).reverse().map(k => `<option>${k}</option>`).join('')}</select></label>`) + `<div class="two">${field('name', tx('Name'), x.name)}${field('platform', tx('Console'), x.platform)}</div>` + field('exe', tx('Emulator executable'), x.exe, { pick: 'exe' }) + field('romDir', tx('Games folder'), x.romDir, { pick: 'folder' }) + field('extensions', tx('Extensions, separated by commas'), x.extensions, { attr: 'placeholder="iso, chd"' }) + field('args', tx('Arguments'), x.args, { hint: tx('{rom} is replaced with the game file.') }),
     async ok(f) { const v = vals(f); delete v.pre; const r = await act('saveEmulator', { emulator: { ...v, id: e?.id ?? '' } }); if (!r) return false; const i = S.emulators.findIndex(q => q.id === r.id); i < 0 ? S.emulators.push(r) : S.emulators[i] = r; keepScroll(render); if (r.romDir) scanEmu(r.id); },
   });
-  d.el.addEventListener('change', v => { if (v.target.name !== 'pre') return; const n = v.target.value, p = EMUS[n], q = d.el.elements; q.name.value = n === 'Otro' ? '' : n; [q.platform.value, q.args.value, q.extensions.value] = p; });
-  $('[data-rm]', d.el)?.addEventListener('click', () => confirmBox('¿Quitar ' + e.name + '?', 'También se quitan sus juegos de Vitrina. Tus archivos no se tocan.', 'Quitar', async () => { const l = await act('deleteEmulator', { id: e.id }); if (l) { S.emulators = Array.isArray(l) ? l : []; d.close(); keepScroll(render); } }));
+  d.el.addEventListener('change', v => { if (v.target.name !== 'pre') return; const n = v.target.value, p = EMUS[n], q = d.el.elements; q.name.value = n === tx('Other') ? '' : n; [q.platform.value, q.args.value, q.extensions.value] = p; });
+  $('[data-rm]', d.el)?.addEventListener('click', () => confirmBox(tx('Remove {0}?', e.name), tx('Its games are removed from Vitrina too. Your files aren’t touched.'), tx('Remove'), async () => { const l = await act('deleteEmulator', { id: e.id }); if (l) { S.emulators = Array.isArray(l) ? l : []; d.close(); keepScroll(render); } }));
 }
 
-/* ---------- bienvenida y textos legales ---------- */
-const LEGAL = { licencia: 'Licencia GPL-3.0', privacidad: 'Privacidad', avisos: 'Avisos de terceros' };
+/* ---------- idioma, bienvenida y textos legales ---------- */
+const LANGS = { en: 'English', es: 'Español' };
+// Los textos se cargan con la página: si cambia el idioma, se vuelve a cargar en la misma sección
+async function setLanguage(language) {
+  if (!await act('saveSettings', { language })) return;
+  S.settings.language = language;
+  if ((LANGS[language] ? language : S.systemLanguage) === LANG) return ui.route === 'settings' && keepScroll(render);
+  sessionStorage.route = ui.route === 'settings' ? 'settings' : ''; location.reload();
+  return new Promise(() => {}); // nada más hasta que se recargue
+}
+/* Primera vez que se abre. El título y el botón van en los dos idiomas porque aún no se sabe cuál se entiende. Si se cierra sin elegir, vale el de Windows. */
+function chooseLanguage() {
+  return new Promise(ok => {
+    let pick = 'auto';
+    const d = dialog({
+      title: 'Choose your language · Elige tu idioma', w: 520, okText: 'Continue · Continuar', cancel: '', closed: () => setLanguage(pick).then(ok),
+      body: `<div class="hello"><img src="logo.png" alt=""></div><div class="langs" role="radiogroup" aria-label="Language · Idioma">${[['auto', tx('Same as Windows ({0})', LANGS[S.systemLanguage])], ...Object.entries(LANGS)].map(([k, n]) => `<label class="res"><input type="radio" name="l" value="${k}" ${k === 'auto' ? 'checked autofocus' : ''}><span ${LANGS[k] ? `lang="${k}"` : ''}>${n}</span></label>`).join('')}</div><p style="margin-top:14px">${tx('You can change it anytime in Settings.')}</p>`,
+      ok(f) { pick = f.elements.l.value; },
+    });
+    $('footer [data-x]', d.el).remove();
+  });
+}
+const LEGAL = { licencia: tx('GPL-3.0 license'), privacidad: tx('Privacy'), avisos: tx('Third-party notices') };
 async function legal(name) {
   const t = await act('legal', { name }); if (typeof t !== 'string') return;
   dialog({ title: LEGAL[name], w: 820, body: name === 'privacidad'
@@ -216,11 +239,11 @@ async function legal(name) {
 document.addEventListener('click', e => { const n = e.target.closest('[data-legal]')?.dataset.legal; if (n) legal(n); });
 function welcome() {
   dialog({
-    title: 'Te damos la bienvenida a Vitrina', w: 580, okText: 'Empezar', cancel: 'Ahora no',
-    body: `<div class="hello"><img src="logo.png" alt=""></div><p>Vitrina reunirá los juegos de las tiendas instaladas en este equipo. Tu biblioteca y tu tiempo de juego se guardan solo aquí.</p>
-      <div style="margin:12px 0">${sw('online', S.settings.autoMetadata, 'Consultar datos de juegos en internet', 'Envía a Steam los nombres de tus juegos para traer descripciones e imágenes. De Epic e itch.io solo descarga carátulas.')}</div>
-      <p>Puedes cambiarlo cuando quieras en Ajustes. Vitrina es software libre con licencia GPL-3.0 y se ofrece sin garantía.</p>
-      <div class="chips" style="margin-top:14px"><button type="button" class="chip" data-legal="privacidad">Privacidad</button><button type="button" class="chip" data-legal="licencia">Licencia</button></div>`,
+    title: tx('Welcome to Vitrina'), w: 580, okText: tx('Get started'), cancel: tx('Not now'),
+    body: `<div class="hello"><img src="logo.png" alt=""></div><p>${tx('Vitrina will bring together the games from the stores installed on this PC. Your library and play time are stored only here.')}</p>
+      <div style="margin:12px 0">${sw('online', S.settings.autoMetadata, tx('Look up game info online'), tx('Sends your games’ names to Steam to get descriptions and images. From Epic and itch.io it only downloads covers.'))}</div>
+      <p>${tx('You can change this anytime in Settings. Vitrina is free software under the GPL-3.0 license and comes with no warranty.')}</p>
+      <div class="chips" style="margin-top:14px"><button type="button" class="chip" data-legal="privacidad">${tx('Privacy')}</button><button type="button" class="chip" data-legal="licencia">${tx('License')}</button></div>`,
     async ok(f) {
       const p = { welcomeDone: true, autoMetadata: isOn(f, 'online') };
       if (!await act('saveSettings', p)) return false;

@@ -61,7 +61,7 @@ public class Bridge
         catch (Exception ex)
         {
             if (ex is not UserError) Log.Write("Petición: " + ex);
-            Reply(new { id, e = ex switch { UserError => ex.Message, HttpRequestException or TaskCanceledException => "No hay respuesta del servidor. Comprueba tu conexión.", _ => "Algo ha fallado: " + ex.Message } });
+            Reply(new { id, e = ex switch { UserError => ex.Message, HttpRequestException or TaskCanceledException => Lang.T("The server isn’t responding. Check your connection."), _ => Lang.T("Something went wrong: {0}", ex.Message) } });
         }
     }
 
@@ -70,7 +70,7 @@ public class Bridge
     static string Str(JsonElement a, string p) => a.ValueKind == JsonValueKind.Object && a.TryGetProperty(p, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
     static bool Bool(JsonElement a, string p) => a.ValueKind == JsonValueKind.Object && a.TryGetProperty(p, out var v) && v.ValueKind == JsonValueKind.True;
     static List<string> Ids(JsonElement a) => a.GetProperty("ids").Deserialize<List<string>>();
-    Game G(JsonElement a) => _store.Find(Str(a, "id")) ?? throw new UserError("Ese juego ya no está en la biblioteca.");
+    Game G(JsonElement a) => _store.Find(Str(a, "id")) ?? throw new UserError(Lang.T("That game is no longer in the library."));
     Game Reviewed(JsonElement a) { var g = G(a); Library.RequireReviewed(_store.Data, g); return g; }
 
     async Task<object> Handle(string m, JsonElement a, List<string> files)
@@ -78,13 +78,15 @@ public class Bridge
         switch (m)
         {
             case "init":
+                // La interfaz se vuelve a cargar al cambiar de idioma: entonces no hace falta buscar juegos otra vez
+                bool scan = !_ready && _store.Settings.ScanOnStart && _store.Settings.WelcomeDone;
                 _ready = true;
-                if (_store.Settings.ScanOnStart && _store.Settings.WelcomeDone) _ = Later(async () => await Scan());
+                if (scan) _ = Later(async () => await Scan());
                 else QueueMissingMeta();
-                return State();
+                return State(scan);
             case "scan": return await Scan();
 
-            case "saveSettings": Patch(_store.Settings, a, null); _store.Save(); _form.ApplyFrameTheme(); return null;
+            case "saveSettings": Patch(_store.Settings, a, null); _store.Save(); Lang.Set(_store.Settings.Language); _form.ApplyFrameTheme(); return null;
             case "setSteamKey": _store.SteamKey = Str(a, "key"); _store.Save(); return _store.SteamKey != null;
             case "setAutostart": Native.Autostart = Bool(a, "on"); return Native.Autostart;
 
@@ -111,8 +113,8 @@ public class Bridge
             case "remove": Remove(Ids(a)); return null;
             case "restoreIgnored": { var n = _store.Data.Ignored.Count; _store.Data.Ignored.Clear(); _store.Save(); return n; }
 
-            case "pickExe": return Pick("Elige el ejecutable", "Programas|*.exe;*.lnk;*.bat;*.cmd;*.url|Todos los archivos|*.*");
-            case "pickImage": return Pick("Elige una imagen", "Imágenes|*.jpg;*.jpeg;*.png;*.webp;*.gif;*.avif");
+            case "pickExe": return Pick(Lang.T("Choose the executable"), Lang.T("Programs") + "|*.exe;*.lnk;*.bat;*.cmd;*.url|" + Lang.T("All files") + "|*.*");
+            case "pickImage": return Pick(Lang.T("Choose an image"), Lang.T("Images") + "|*.jpg;*.jpeg;*.png;*.webp;*.gif;*.avif");
             case "pickFolder": return PickFolder();
             case "describeExe": return Describe(Str(a, "path"));
             case "drop":
@@ -131,7 +133,7 @@ public class Bridge
             case "metaApply":
             {
                 var g = G(a);
-                var appId = Str(a, "appId") ?? g.SteamAppId ?? (g.Source == "steam" ? g.SourceId : await MetadataService.Match(g.Name)) ?? throw new UserError("No se encontró ese juego. Prueba a buscarlo con otro nombre.");
+                var appId = Str(a, "appId") ?? g.SteamAppId ?? (g.Source == "steam" ? g.SourceId : await MetadataService.Match(g.Name)) ?? throw new UserError(Lang.T("That game wasn’t found. Try searching for it under another name."));
                 await ApplyMeta(g, await MetadataService.Fetch(appId), true);
                 return g;
             }
@@ -147,7 +149,7 @@ public class Bridge
             case "scanEmulator":
             {
                 var emu = _store.Data.Emulators.First(e => e.Id == Str(a, "id"));
-                if (emu.NeedsReview) throw new UserError("Este emulador viene de una copia restaurada. Pulsa Editar, revisa sus datos y guárdalo.");
+                if (emu.NeedsReview) throw new UserError(Lang.T("This emulator comes from a restored backup. Select Edit, check its details and save it."));
                 var found = await Task.Run(() => Importers.Roms(emu));
                 var res = Merge(found, "emulator", emu);
                 EmitGames(); _store.Save(); QueueMissingMeta();
@@ -156,7 +158,7 @@ public class Bridge
 
             case "export":
             {
-                using var d = new SaveFileDialog { Filter = "Copia de Vitrina|*.zip", FileName = $"Vitrina-{DateTime.Now:yyyy-MM-dd}.zip" };
+                using var d = new SaveFileDialog { Filter = Lang.T("Vitrina backup") + "|*.zip", FileName = $"Vitrina-{DateTime.Now:yyyy-MM-dd}.zip" };
                 if (d.ShowDialog(_form) != DialogResult.OK) return null;
                 _store.Flush();
                 await Task.Run(() => _store.Export(d.FileName));
@@ -164,8 +166,8 @@ public class Bridge
             }
             case "restore":
             {
-                if (Launcher.Active.Count > 0) throw new UserError("Cierra el juego en marcha antes de restaurar una copia.");
-                var f = Pick("Elige una copia de Vitrina", "Copia de Vitrina|*.zip");
+                if (Launcher.Active.Count > 0) throw new UserError(Lang.T("Close the running game before restoring a backup."));
+                var f = Pick(Lang.T("Choose a Vitrina backup"), Lang.T("Vitrina backup") + "|*.zip");
                 if (f == null) return null;
                 _metaQueue.Clear();
                 _store.Import(f);
@@ -185,17 +187,17 @@ public class Bridge
 
     static string Legal(string name)
     {
-        if (name is not ("licencia" or "privacidad" or "avisos")) throw new UserError("Ese documento no existe.");
-        using var r = new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("legal/" + name));
+        if (name is not ("licencia" or "privacidad" or "avisos")) throw new UserError(Lang.T("That document doesn’t exist."));
+        using var r = new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("legal/" + (name == "privacidad" && Lang.Current == "en" ? "privacy" : name)));
         return r.ReadToEnd();
     }
 
-    object State() => new
+    object State(bool scanning = false) => new
     {
         version = Assembly.GetExecutingAssembly().GetName().Version.ToString(3),
         settings = _store.Settings, games = _store.Data.Games, sessions = _store.Data.Sessions, emulators = _store.Data.Emulators,
         sources = Importers.All.Select(s => new { s.id, s.name }), running = Launcher.Active, ignored = _store.Data.Ignored.Count,
-        steamKeySet = _store.SteamKey != null, autostart = Native.Autostart, dataDir = _store.Dir,
+        systemLanguage = Lang.System, scanning = scanning || _scanning, steamKeySet = _store.SteamKey != null, autostart = Native.Autostart, dataDir = _store.Dir,
         maximized = _form.WindowState == FormWindowState.Maximized, fullscreen = _form.Fullscreen,
     };
 
@@ -232,7 +234,7 @@ public class Bridge
         foreach (var k in p.EnumerateObject())
             if (Launchy.Contains(k.Name)) g.CustomLaunch = true;
         Patch(g, p, Editable);
-        g.Name = string.IsNullOrWhiteSpace(g.Name) ? "Sin nombre" : g.Name.Trim();
+        g.Name = string.IsNullOrWhiteSpace(g.Name) ? Lang.T("Untitled") : g.Name.Trim();
         if (g.Source == "manual" && !g.NeedsReview) g.Installed = Library.Exists(g);
     }
 
@@ -240,7 +242,7 @@ public class Bridge
     {
         var g = new Game();
         Patch(g, e, Editable);
-        if (string.IsNullOrWhiteSpace(g.Name)) throw new UserError("Escribe el nombre del juego.");
+        if (string.IsNullOrWhiteSpace(g.Name)) throw new UserError(Lang.T("Enter the game’s name."));
         g.Installed = Library.Exists(g);
         _store.Data.Games.Add(g);
         AddIcon(g);
@@ -280,7 +282,7 @@ public class Bridge
     {
         foreach (var g in ids.Select(_store.Find).Where(g => g != null).ToList())
         {
-            if (Launcher.Active.Any(r => r.GameId == g.Id)) throw new UserError($"{g.Name} está en marcha.");
+            if (Launcher.Active.Any(r => r.GameId == g.Id)) throw new UserError(Lang.T("{0} is running.", g.Name));
             if (remember && g.SourceId != null) _store.Data.Ignored.Add(Library.Key(g.Source, g.SourceId));
             _store.Data.Games.Remove(g);
             _store.Data.Sessions.RemoveAll(s => s.GameId == g.Id);
@@ -292,10 +294,10 @@ public class Bridge
 
     async Task<Game> SetImage(Game g, string kind, string src)
     {
-        if (kind is not ("cover" or "hero" or "logo")) throw new UserError("Tipo de imagen no válido.");
+        if (kind is not ("cover" or "hero" or "logo")) throw new UserError(Lang.T("Invalid image type."));
         string rel = null;
         if (src != null)
-            rel = await MetadataService.SaveImage(_store.MediaDir, g.Id, kind, src) ?? throw new UserError("No se pudo usar esa imagen. Tiene que ser JPG, PNG, WebP, GIF o AVIF.");
+            rel = await MetadataService.SaveImage(_store.MediaDir, g.Id, kind, src) ?? throw new UserError(Lang.T("That image couldn’t be used. It has to be JPG, PNG, WebP, GIF or AVIF."));
         SetImg(g, kind, rel);
         _store.Save();
         Emit("game", g);
@@ -309,9 +311,9 @@ public class Bridge
 
     Emulator SaveEmulator(Emulator e)
     {
-        if (string.IsNullOrWhiteSpace(e.Name)) throw new UserError("Escribe el nombre del emulador.");
-        if (!File.Exists(e.Exe)) throw new UserError("Elige el ejecutable del emulador.");
-        if (!e.Args.Contains("{rom}")) throw new UserError("Los argumentos deben incluir {rom}, que se sustituye por el archivo del juego.");
+        if (string.IsNullOrWhiteSpace(e.Name)) throw new UserError(Lang.T("Enter the emulator’s name."));
+        if (!File.Exists(e.Exe)) throw new UserError(Lang.T("Choose the emulator’s executable."));
+        if (!e.Args.Contains("{rom}")) throw new UserError(Lang.T("The arguments must include {rom}, which is replaced with the game file."));
         e.NeedsReview = false; // el usuario acaba de ver y guardar sus datos
         if (string.IsNullOrEmpty(e.Id)) e.Id = Guid.NewGuid().ToString("N");
         var i = _store.Data.Emulators.FindIndex(x => x.Id == e.Id);
@@ -338,7 +340,7 @@ public class Bridge
             ("epic", false) => "com.epicgames.launcher://apps",
             ("ubisoft", true) => "uplay://install/" + g.SourceId,
             (_, false) => "ms-settings:appsfeatures",
-            _ => throw new UserError("Instala este juego desde su tienda y después actualiza la biblioteca."),
+            _ => throw new UserError(Lang.T("Install this game from its store, then refresh the library.")),
         };
         ShellOpen(uri);
     }
@@ -348,7 +350,7 @@ public class Bridge
         var file = g.RomPath ?? g.Exe;
         if (Directory.Exists(g.InstallDir)) ShellOpen("explorer.exe", $"\"{g.InstallDir}\"");
         else if (File.Exists(file)) ShellOpen("explorer.exe", $"/select,\"{file}\"");
-        else throw new UserError("La carpeta del juego ya no existe.");
+        else throw new UserError(Lang.T("The game’s folder no longer exists."));
     }
 
     static string Shortcut(Game g)
@@ -368,7 +370,7 @@ public class Bridge
 
     string PickFolder()
     {
-        using var d = new FolderBrowserDialog { UseDescriptionForTitle = true, Description = "Elige una carpeta" };
+        using var d = new FolderBrowserDialog { UseDescriptionForTitle = true, Description = Lang.T("Choose a folder") };
         return d.ShowDialog(_form) == DialogResult.OK ? d.SelectedPath : null;
     }
 

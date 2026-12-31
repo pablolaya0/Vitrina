@@ -20,7 +20,7 @@
     <WebView2EnableCsWinRTProjection>false</WebView2EnableCsWinRTProjection>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Remove="tests\**;dist\**;artifacts\**" />
+    <Compile Remove="tests\**;publicidad\**;dist\**;artifacts\**" />
     <InternalsVisibleTo Include="Vitrina.Tests" />
   </ItemGroup>
   <ItemGroup>

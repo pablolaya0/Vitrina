@@ -1,4 +1,4 @@
-# Vitrina - Copyright (C) 2026 los autores de Vitrina
+# Vitrina - Copyright (C) 2026 pablolaya_
 # SPDX-License-Identifier: GPL-3.0-only
 # Genera el instalador de Vitrina en dist\. Con -Prueba crea la variante aislada en artifacts\.
 param([switch]$Prueba, [switch]$SinCompilar)

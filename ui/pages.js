@@ -1,4 +1,4 @@
-/* Vitrina - Copyright (C) 2026 los autores de Vitrina
+/* Vitrina - Copyright (C) 2026 pablolaya_
    SPDX-License-Identifier: GPL-3.0-only */
 'use strict';
 /* ---------- ficha del juego ---------- */
@@ -167,7 +167,7 @@ function settingsPage() {
   <div class="panel"><h2>Comportamiento</h2>${sw('minimizeOnLaunch', s.minimizeOnLaunch, 'Minimizar al jugar', 'La ventana vuelve cuando cierras el juego.')}${sw('closeToTray', s.closeToTray, 'Seguir en la bandeja al cerrar')}${sw('autostart', S.autostart, 'Iniciar con Windows', 'Arranca en la bandeja.')}${sw('startFullscreen', s.startFullscreen, 'Abrir en pantalla completa', 'El modo pensado para mando y televisor.')}</div>
   <div class="panel"><h2>Tus datos</h2><p>Todo se guarda en ${esc(S.dataDir)}</p><div class="chips"><button class="btn" data-set="export">Guardar copia</button><button class="btn" data-set="restore">Restaurar copia</button>${S.ignored ? '<button class="btn" data-set="ignored">Recuperar juegos quitados</button>' : ''}</div></div>
   <div class="panel"><h2>Atajos</h2><div class="keys"><kbd>Ctrl F</kbd><span>Buscar</span><kbd>Ctrl N</kbd><span>Añadir un juego</span><kbd>F5</kbd><span>Actualizar biblioteca</span><kbd>F11</kbd><span>Pantalla completa</span><kbd>Ctrl clic</kbd><span>Seleccionar varios juegos</span><kbd>View + Menú</kbd><span>Pantalla completa desde el mando</span></div></div>
-  <div class="panel"><h2>Acerca de Vitrina</h2><p>Versión ${esc(S.version)}. Copyright © 2026 los autores de Vitrina.<br>Software libre con licencia GPL-3.0: puedes usarlo, estudiarlo, modificarlo y compartirlo, siempre con la misma licencia. Se ofrece sin ninguna garantía.</p><p>Es un proyecto independiente, sin relación con Valve ni con las demás tiendas. Las marcas y carátulas pertenecen a sus propietarios.</p><div class="chips">${Object.entries(LEGAL).map(([k, t]) => `<button class="btn" data-legal="${k}">${t}</button>`).join('')}</div></div></div>`;
+  <div class="panel"><h2>Acerca de Vitrina</h2><p>Versión ${esc(S.version)}. Copyright © 2026 pablolaya_.<br>Software libre con licencia GPL-3.0: puedes usarlo, estudiarlo, modificarlo y compartirlo, siempre con la misma licencia. Se ofrece sin ninguna garantía.</p><p>Es un proyecto independiente, sin relación con Valve ni con las demás tiendas. Las marcas y carátulas pertenecen a sus propietarios.</p><div class="chips">${Object.entries(LEGAL).map(([k, t]) => `<button class="btn" data-legal="${k}">${t}</button>`).join('')}</div></div></div>`;
 }
 $('#view').addEventListener('sw', async e => {
   const { k, on } = e.detail;

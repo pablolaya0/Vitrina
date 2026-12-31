@@ -50,7 +50,7 @@ La clave opcional de la API de Steam se cifra con tu cuenta de Windows.
 
 ## Licencia
 
-Copyright (C) 2026 los autores de Vitrina.
+Copyright (C) 2026 pablolaya_.
 
 Vitrina es software libre: puedes redistribuirla y modificarla según los términos de la [GNU General Public License, versión 3](LICENSE) (`GPL-3.0-only`). Se ofrece **sin ninguna garantía**. Quien reparta el programa, modificado o no, tiene que ofrecer también el código fuente correspondiente con esta misma licencia.
 

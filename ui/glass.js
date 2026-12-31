@@ -1,4 +1,4 @@
-/* Vitrina - Copyright (C) 2026 los autores de Vitrina
+/* Vitrina - Copyright (C) 2026 pablolaya_
    SPDX-License-Identifier: GPL-3.0-only */
 'use strict';
 /* Liquid Glass: para cada superficie se calcula un mapa de desplazamiento con la forma

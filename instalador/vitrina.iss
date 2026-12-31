@@ -1,4 +1,4 @@
-﻿; Vitrina - Copyright (C) 2026 los autores de Vitrina
+﻿; Vitrina - Copyright (C) 2026 pablolaya_
 ; SPDX-License-Identifier: GPL-3.0-only
 ; Instalador de Vitrina. Se genera con instalador\crear.ps1
 ; Con /DPrueba se crea una variante aislada (otro nombre, identificador y carpeta de datos) para probarlo sin tocar una Vitrina real.
@@ -21,7 +21,8 @@ AppId={#Id}
 AppName={#Nombre}
 AppVersion={#Version}
 AppVerName={#Nombre} {#Version}
-AppPublisher=Vitrina
+AppPublisher=pablolaya_
+AppCopyright=Copyright (C) 2026 pablolaya_
 VersionInfoVersion={#Version}
 DefaultDirName={autopf}\{#Nombre}
 DisableProgramGroupPage=yes

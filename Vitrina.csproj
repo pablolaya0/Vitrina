@@ -9,6 +9,9 @@
     <AssemblyName>Vitrina</AssemblyName>
     <Version>0.9.0</Version>
     <Product>Vitrina</Product>
+    <Company>pablolaya_</Company>
+    <Copyright>Copyright (C) 2026 pablolaya_. GPL-3.0-only</Copyright>
+    <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <ApplicationIcon>assets\vitrina.ico</ApplicationIcon>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>

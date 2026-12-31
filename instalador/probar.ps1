@@ -1,4 +1,4 @@
-# Vitrina - Copyright (C) 2026 los autores de Vitrina
+# Vitrina - Copyright (C) 2026 pablolaya_
 # SPDX-License-Identifier: GPL-3.0-only
 # Prueba el ciclo completo con la variante "Vitrina Prueba", que no comparte nada con una Vitrina real.
 # Antes: instalador\crear.ps1 -Prueba

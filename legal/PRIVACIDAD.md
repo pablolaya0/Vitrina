@@ -2,7 +2,7 @@
 
 Última actualización: 31 de diciembre de 2026
 
-Vitrina funciona en tu ordenador. No tiene cuentas, publicidad ni estadísticas de uso, y sus autores no reciben ningún dato tuyo.
+Vitrina funciona en tu ordenador. No tiene cuentas, publicidad ni estadísticas de uso, y pablolaya_, responsable del proyecto, no recibe ningún dato tuyo.
 
 ## Qué guarda en tu equipo
 

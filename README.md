@@ -1,68 +1,73 @@
 # Vitrina
 
-Launcher de juegos para Windows 10 y 11 que reúne todas tus tiendas, con interfaz Liquid Glass.
-C# (.NET 10, WinForms) para la parte nativa y WebView2 para la interfaz, sin frameworks de JavaScript.
+**English** · [Español](README.es.md)
 
-## Compilar
+A game launcher for Windows 10 and 11 that brings all your stores together, with a Liquid Glass interface.
+C# (.NET 10, WinForms) for the native side and WebView2 for the interface, with no JavaScript frameworks.
+Available in English and Spanish.
+
+## Build
 
 ```powershell
 & "$env:USERPROFILE\.dotnet\dotnet.exe" publish Vitrina.csproj -c Release --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o dist
 ```
 
-## Pruebas
+## Tests
 
 ```powershell
 & "$env:USERPROFILE\.dotnet\dotnet.exe" run --project tests
 ```
 
-Sin dependencias externas. Cubren copias de seguridad, biblioteca, lanzamiento con procesos reales e importadores de Steam, Epic, Xbox, Riot, itch.io, carpetas y ROMs.
-No cubren la interfaz ni las tiendas que se leen del registro de Windows: GOG, Ubisoft, EA y Battle.net.
+No external dependencies. They cover backups, the library, launching with real processes, translations, and the importers for Steam, Epic, Xbox, Riot, itch.io, folders and ROMs.
+They don't cover the interface or the stores read from the Windows registry: GOG, Ubisoft, EA and Battle.net.
 
-## Estructura
+## Structure
 
-| Archivo | Contenido |
+Code comments are in Spanish.
+
+| File | Contents |
 |---|---|
-| `src/Program.cs` | Arranque, instancia única, `--launch <id>`, `--tray`, `--data <carpeta>`, `--quit` |
-| `src/MainForm.cs` | Ventana sin marco, bandeja, pantalla completa, WebView2 |
-| `src/Bridge.cs` | Métodos que llama la interfaz, fusión de la biblioteca, cola de metadatos |
-| `src/Importers.cs`, `src/SteamFiles.cs` | Steam, Epic, GOG, Xbox, Ubisoft, EA, Battle.net, Riot, itch.io, carpetas y ROMs |
-| `src/Launcher.cs` | Lanzamiento y tiempo jugado, observando los procesos de la carpeta del juego |
-| `src/Metadata.cs` | Fichas e imágenes desde la tienda pública de Steam |
-| `src/Library.cs` | Reglas de la biblioteca: fusión con las tiendas y elementos pendientes de revisión |
-| `src/Backup.cs` | Copias de seguridad y su validación |
-| `src/Store.cs` | Datos en JSON con escritura atómica y copia diaria |
-| `src/Lang.cs`, `ui/es.json` | Idiomas: los textos se escriben en inglés (`Lang.T`, `tx`) y `es.json` los traduce. Una prueba avisa si falta o sobra alguno |
-| `ui/glass.js` | Motor de cristal: mapas de desplazamiento SVG por superficie |
-| `ui/app.js`, `ui/pages.js`, `ui/big.js` | Biblioteca; ficha, ajustes y estadísticas; pantalla completa |
-| `ui/pad.js` | Mando: qué modelo es, qué botones se muestran y qué hace cada uno |
-| `ui/motion.js` | Animaciones: solo `transform` y `opacity`, y ninguna si Windows las tiene desactivadas |
+| `src/Program.cs` | Startup, single instance, `--launch <id>`, `--tray`, `--data <folder>`, `--quit` |
+| `src/MainForm.cs` | Frameless window, tray, full screen, WebView2 |
+| `src/Bridge.cs` | Methods called by the interface, library merging, metadata queue |
+| `src/Importers.cs`, `src/SteamFiles.cs` | Steam, Epic, GOG, Xbox, Ubisoft, EA, Battle.net, Riot, itch.io, folders and ROMs |
+| `src/Launcher.cs` | Launching and play time, by watching the processes in the game's folder |
+| `src/Metadata.cs` | Details and images from Steam's public store |
+| `src/Library.cs` | Library rules: merging with stores and items pending review |
+| `src/Backup.cs` | Backups and their validation |
+| `src/Store.cs` | JSON data with atomic writes and a daily backup |
+| `src/Lang.cs`, `ui/es.json` | Languages: text is written in English (`Lang.T`, `tx`) and translated by `es.json`. A test reports missing or unused entries |
+| `ui/glass.js` | Glass engine: SVG displacement maps for each surface |
+| `ui/app.js`, `ui/pages.js`, `ui/big.js` | Library; game details, settings and statistics; full screen |
+| `ui/pad.js` | Controller: which model it is, which buttons are shown and what each one does |
+| `ui/motion.js` | Animations: only `transform` and `opacity`, and none if they are turned off in Windows |
 
-Para añadir una tienda basta con una función que devuelva `List<Found>` y una línea en `Importers.All`.
+To add a store, all you need is a function that returns `List<Found>` and a line in `Importers.All`.
 
-## Seguridad de las copias
+## Backup security
 
-Una copia puede venir de otra persona. Al restaurarla se validan identificadores, rutas e imágenes, y todo lo que pueda ejecutar algo
-queda bloqueado hasta que el usuario lo revisa, salvo que ya estuviera idéntico en ese equipo o sea un enlace estándar de Steam, Epic o Ubisoft.
-Si añades un campo a `Game` que influya en qué se ejecuta, inclúyelo en `Backup.Signature`.
+A backup may come from someone else. When it is restored, identifiers, paths and images are validated, and anything that could run something
+stays blocked until the user reviews it, unless it was already identical on that PC or is a standard Steam, Epic or Ubisoft link.
+If you add a field to `Game` that affects what gets run, include it in `Backup.Signature`.
 
-## Datos y privacidad
+## Data and privacy
 
-Todo se guarda en `%APPDATA%\Vitrina`. Con un archivo vacío `portable.txt` junto al `.exe`, se guarda en `Datos`, a su lado.
-La app no se conecta por su cuenta hasta que se acepta la bienvenida. Después consulta Steam (nombres, fichas e imágenes) y descarga carátulas de Epic e itch.io, salvo que se desactive en Ajustes. Los detalles están en la [política de privacidad](legal/PRIVACIDAD.md).
-La clave opcional de la API de Steam se cifra con tu cuenta de Windows.
+Everything is stored in `%APPDATA%\Vitrina`. With an empty `portable.txt` file next to the `.exe`, it is stored in a `Datos` folder beside it.
+The app doesn't connect on its own until the welcome screen is accepted. After that it queries Steam (names, details and images) and downloads covers from Epic and itch.io, unless this is turned off in Settings. See the [privacy policy](legal/PRIVACY.md) for details.
+The optional Steam API key is encrypted with your Windows account.
 
 ## Beta
 
-- [Notas de la versión 0.9.0](docs/notas/0.9.0.md)
-- [Lista de pruebas](docs/PRUEBAS-BETA.md), para quien quiera ayudar a probarla
+- [Release notes for 0.9.0](docs/notas/0.9.0.md)
+- [Testing checklist](docs/BETA-TESTING.md), for anyone who wants to help test it
 
-## Licencia
+## License
 
 Copyright (C) 2026 pablolaya_.
 
-Vitrina es software libre: puedes redistribuirla y modificarla según los términos de la [GNU General Public License, versión 3](LICENSE) (`GPL-3.0-only`). Se ofrece **sin ninguna garantía**. Quien reparta el programa, modificado o no, tiene que ofrecer también el código fuente correspondiente con esta misma licencia.
+Vitrina is free software: you can redistribute it and modify it under the terms of the [GNU General Public License, version 3](LICENSE) (`GPL-3.0-only`). It comes with **no warranty**. Anyone who distributes the program, modified or not, must also offer the corresponding source code under this same license.
 
-- Privacidad, en [inglés](legal/PRIVACY.md) y en [español](legal/PRIVACIDAD.md): qué se guarda y con quién se conecta.
-- [Avisos de terceros](legal/AVISOS-DE-TERCEROS.txt): componentes incluidos y sus licencias. Hay que revisarlo al actualizar .NET o WebView2.
+- Privacy, in [English](legal/PRIVACY.md) and [Spanish](legal/PRIVACIDAD.md): what is stored and who it connects to.
+- [Third-party notices](legal/AVISOS-DE-TERCEROS.txt): included components and their licenses. Review them when updating .NET or WebView2.
 
-Vitrina es un proyecto independiente, sin relación con Valve ni con las demás tiendas.
+Vitrina is an independent project, not affiliated with Valve or any other store.

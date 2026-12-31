@@ -1,0 +1,64 @@
+name: 'Report a bug'
+description: 'Something doesn''t work, looks wrong or crashes.'
+title: '[Bug] '
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for letting us know. **Whatever you write here will be public:** don't include passwords, Steam keys or personal data.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: 'What happened?'
+      description: 'Tell us what you expected to happen, too.'
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 'How can we reproduce it?'
+      placeholder: |
+        1. I open...
+        2. I select...
+        3. I see...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 'Vitrina version'
+      description: 'You can find it in Settings, under About Vitrina.'
+      placeholder: '0.9.0'
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: 'Windows version'
+      description: 'Press Windows + R and type winver.'
+      placeholder: 'Windows 11 24H2'
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: 'Where does it happen?'
+      options:
+        - 'Installing, updating or uninstalling'
+        - 'Opening a game or tracking time'
+        - 'Library and game details'
+        - 'Full screen or controller'
+        - 'Emulators'
+        - 'Backups'
+        - 'Appearance or performance'
+        - 'Language or translation'
+        - 'Somewhere else'
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: 'Screenshots or error log'
+      description: |
+        Optional. The log is the vitrina.log file, in the folder shown in Settings under Your data. It may contain game names, paths and your Windows user name: check it and paste only the lines that matter.

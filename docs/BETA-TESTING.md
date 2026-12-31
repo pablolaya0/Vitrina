@@ -1,0 +1,78 @@
+# Beta testing checklist
+
+**English** · [Español](PRUEBAS-BETA.md)
+
+Thanks for testing Vitrina. You don't need to complete the whole list: pick whatever you can test with your setup. The basics take about 15 minutes.
+
+If something doesn't work as described, open a report in the Issues tab. If everything works, that's useful to know too, especially for the items marked with ★.
+
+## Before you start
+
+- If you already use Vitrina, save a backup in **Settings > Your data > Save a backup**.
+- Note your Windows version: press `Windows + R` and type `winver`.
+
+## The basics
+
+- [ ] The installer opens, is easy to follow and finishes without errors.
+- [ ] The first time you open Vitrina you can choose a language, and everything appears in the one you choose.
+- [ ] The welcome screen appears next. If it's your first time, the library stays empty until you select **Get started**.
+- [ ] The games from your stores appear, with the right names and no duplicates.
+- [ ] A game opens when you select **Play**.
+- [ ] When you close the game, Vitrina comes back and adds roughly the time you played.
+- [ ] Favorites, notes and categories are still there after closing and reopening Vitrina.
+
+## Stores
+
+For each store you use, check that installed games appear, that they open and that their time is counted.
+
+- [ ] Steam
+- [ ] Epic Games ★
+- [ ] GOG ★
+- [ ] Xbox ★
+- [ ] Ubisoft Connect ★
+- [ ] EA ★
+- [ ] Battle.net ★
+- [ ] Riot ★
+- [ ] itch.io ★
+
+## Controller and full screen ★
+
+Enter with `F11` or, from the controller, by pressing the two small center buttons together: View + Menu on Xbox, Create + Options on PlayStation, − and + on Nintendo.
+
+- [ ] The D-pad and the left stick move between games.
+- [ ] The buttons shown on screen are the ones on your controller and do what they say.
+- [ ] If you switch controllers or use the keyboard, the on-screen buttons change too.
+- [ ] **Settings > Controller** shows your controller's name and lets you choose other buttons.
+- [ ] Everything is readable from a distance, on a TV.
+
+Note the controller's brand and model.
+
+## Emulators ★
+
+- [ ] In **Settings > Emulators** you can add an emulator and the folder with your games.
+- [ ] The games appear in the library and open with the emulator.
+- [ ] Play time is counted.
+
+## Backups ★
+
+Restoring **replaces** your entire library and settings with the ones in the backup.
+
+- [ ] Save a backup, then change the note on a game.
+- [ ] Restore the backup: the note goes back to what it was.
+- [ ] If you take the backup to another PC, Vitrina asks you to review manually added games before opening them.
+
+## Display and performance
+
+- [ ] The interface looks right at your Windows scale (100%, 125%, 150%…) and when moving between monitors.
+- [ ] It moves smoothly. If it doesn't, try setting **Glass refraction** to zero in Settings and tell us whether it helps.
+
+## Without WebView2 ★
+
+Only if your PC doesn't have it yet. **Don't uninstall it to test this:** other programs use it.
+
+- [ ] The installer downloads it and Vitrina opens afterwards.
+
+## When you finish
+
+- [ ] Installing again on top, with Vitrina open, closes it and keeps your library.
+- [ ] When uninstalling, it asks whether you want to delete your data and respects your choice. If you choose **Yes**, your library, notes and play time are deleted.

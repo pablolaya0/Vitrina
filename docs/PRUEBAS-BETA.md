@@ -1,5 +1,7 @@
 # Lista de pruebas de la beta
 
+[English](BETA-TESTING.md) · **Español**
+
 Gracias por probar Vitrina. No hace falta completar la lista: elige lo que puedas probar con tu equipo. Lo básico lleva unos 15 minutos.
 
 Si algo no va como se describe, abre un informe en la pestaña Issues. Si todo va bien, también nos sirve saberlo, sobre todo en las tiendas marcadas con ★.
@@ -12,7 +14,8 @@ Si algo no va como se describe, abre un informe en la pestaña Issues. Si todo v
 ## Lo básico
 
 - [ ] El instalador se abre, se entiende y termina sin errores.
-- [ ] Al abrir Vitrina aparece la bienvenida. Si es tu primera vez, la biblioteca está vacía hasta que pulsas **Empezar**.
+- [ ] Al abrir Vitrina por primera vez puedes elegir idioma, y todo sale en el que elijas.
+- [ ] Después aparece la bienvenida. Si es tu primera vez, la biblioteca está vacía hasta que pulsas **Empezar**.
 - [ ] Aparecen los juegos de tus tiendas, con el nombre correcto y sin repetidos.
 - [ ] Un juego se abre al pulsar **Jugar**.
 - [ ] Al cerrar el juego, Vitrina vuelve y suma un tiempo parecido al que has jugado.

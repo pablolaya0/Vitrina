@@ -1,0 +1,63 @@
+name: 'Problem with a store'
+description: 'Games are missing, duplicated, shouldn''t be there or don''t open.'
+title: '[Store] '
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Whatever you write here will be public:** don't include passwords, Steam keys or personal data.
+  - type: dropdown
+    id: store
+    attributes:
+      label: 'Store'
+      options:
+        - 'Steam'
+        - 'Epic Games'
+        - 'GOG'
+        - 'Xbox'
+        - 'Ubisoft Connect'
+        - 'EA'
+        - 'Battle.net'
+        - 'Riot'
+        - 'itch.io'
+    validations:
+      required: true
+  - type: dropdown
+    id: problem
+    attributes:
+      label: 'What happens?'
+      multiple: true
+      options:
+        - 'An installed game is missing'
+        - 'A game that isn''t installed is missing'
+        - 'Something that isn''t a game appears'
+        - 'A game appears more than once'
+        - 'The game doesn''t open'
+        - 'The play time is wrong'
+        - 'The name or cover doesn''t match'
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: 'Affected games and details'
+      description: 'If the game is on another drive or in an unusual folder, mention it.'
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 'Vitrina version'
+      description: 'You can find it in Settings, under About Vitrina.'
+      placeholder: '0.9.0'
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: 'Windows version'
+      description: 'Press Windows + R and type winver.'
+      placeholder: 'Windows 11 24H2'
+    validations:
+      required: true

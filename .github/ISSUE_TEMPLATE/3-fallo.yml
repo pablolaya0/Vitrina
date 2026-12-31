@@ -1,5 +1,5 @@
 name: 'Informar de un fallo'
-description: 'Algo no funciona, se ve mal o se cierra.'
+description: '(Español) Algo no funciona, se ve mal o se cierra.'
 title: '[Fallo] '
 labels: ['bug']
 body:
@@ -52,6 +52,7 @@ body:
         - 'Emuladores'
         - 'Copias de seguridad'
         - 'Aspecto o rendimiento'
+        - 'Idioma o traducción'
         - 'Otro sitio'
     validations:
       required: true

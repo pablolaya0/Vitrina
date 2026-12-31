@@ -9,7 +9,7 @@ const int Puerto = 9471, Cdp = 9472, Fps = 60;
 var ingles = args[^1] == "en"; if (ingles) args = args[..^1];
 var horizontal = args[^1] == "horizontal"; if (horizontal) args = args[..^1]; // antes de «en»: 1920×1080 en vez de 1080×1920
 int ancho = horizontal ? 1920 : 1080, alto = horizontal ? 1080 : 1920;
-var guion = args[^1] == "launchers" ? "launchers" : "trailer"; if (guion != "trailer") { args = args[..^1]; alto = 2520; } // TikTok de los launchers, en 9:21
+var guion = args[^1] == "launchers" ? "launchers" : "trailer"; if (guion != "trailer") { args = args[..^1]; if (!horizontal) alto = 2520; } // TikTok de los launchers, en 9:21 o, con «horizontal», en 16:9
 var salida = Path.GetFullPath(args[0]); var modo = args[1];
 var trailer = Directory.GetCurrentDirectory(); while (!File.Exists(Path.Combine(trailer, "Vitrina.csproj"))) trailer = Path.GetDirectoryName(trailer) ?? throw new("Ejecútalo dentro del proyecto");
 var ui = Path.Combine(trailer, "ui"); trailer = Path.Combine(trailer, "publicidad", "trailer");
@@ -25,7 +25,7 @@ if (modo == "preparar") { // copia carátula, fondo y logotipo de cada juego del
     foreach (var (k, s) in new[] { ("cover", "-c.jpg"), ("hero", "-h.jpg"), ("logo", "-l.png") }) File.Copy(Path.Combine(args[2], "media", (string)g[k]!), Path.Combine(medios, id + s), true); n++; }
   Console.WriteLine($"{n} de {usados.Count} juegos"); return;
 }
-var pares = JsonSerializer.Deserialize<List<string[]>>(File.ReadAllText(Path.Combine(trailer, "ingles.json")))!; var usadas = new bool[pares.Count]; string cola = "?" + (ingles ? "en&" : "") + (horizontal ? "h" : guion != "trailer" ? "g=" + guion : ""), sufijo = (ingles ? "-en" : "") + (horizontal ? "-16x9" : "");
+var pares = JsonSerializer.Deserialize<List<string[]>>(File.ReadAllText(Path.Combine(trailer, "ingles.json")))!; var usadas = new bool[pares.Count]; string cola = "?" + (ingles ? "en&" : "") + (guion != "trailer" ? "g=" + guion + "&" : "") + (horizontal ? "h" : ""), sufijo = (ingles ? "-en" : "") + (horizontal ? "-16x9" : "");
 var web = new HttpListener(); web.Prefixes.Add($"http://127.0.0.1:{Puerto}/"); web.Start();
 _ = Task.Run(async () => { while (true) { var c = await web.GetContextAsync(); _ = Task.Run(() => Atiende(c)); } });
 

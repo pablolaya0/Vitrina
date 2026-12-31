@@ -33,6 +33,16 @@ body{position:fixed;inset:0;width:1080px;height:2520px;overflow:hidden;font-fami
 #hora{position:absolute;left:0;right:0;top:900px;text-align:center;font-weight:700;font-size:270px;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
 .gota{position:absolute;left:0;top:0;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.8),inset 14px 20px 44px rgba(255,255,255,.7),inset -20px -26px 60px rgba(150,130,220,.22),0 40px 90px rgba(92,80,120,.22)}
 #destello{position:absolute;inset:0;background:#fff}
+/* Horizontal: el texto va a la izquierda y las ventanas a la derecha */
+.h body{width:1920px;height:1080px}.h #fondo{width:1920px;height:1080px}
+.h .txt.lado{left:100px;right:auto;width:800px;text-align:left;font-size:84px}.h .txt.lado.gran{font-size:94px}
+.h[lang=es] .txt.lado:not(.gran){font-size:77px}
+.h #reloj{left:100px;right:auto;top:580px}
+.h #ventana{width:1228px;height:788px;border-radius:40px}
+.h .fila{left:100px;right:auto;width:530px;justify-content:flex-start;flex-wrap:wrap}
+.h .sello{left:850px;top:560px}
+.h #hora{top:270px}
+.h .dos #marca{left:250px;right:auto;width:460px}.h .dos #nombre,.h .linea{left:850px;right:0;text-align:left}.h .linea{font-size:66px}
 </style></head><body>
 <svg id="defs" width="0" height="0" style="position:absolute"></svg>
 <canvas id="fondo"></canvas>

@@ -120,7 +120,7 @@ public static class MetadataService
     }
 
     // ---------- imágenes ----------
-    static string Ext(byte[] b) =>
+    public static string ImageExt(byte[] b) =>
         b.Length < 16 ? null
         : b[0] == 0xFF && b[1] == 0xD8 ? ".jpg"
         : b[0] == 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G' ? ".png"
@@ -145,7 +145,7 @@ public static class MetadataService
 
     public static string SaveBytes(string mediaDir, string gameId, string kind, byte[] data)
     {
-        var ext = Ext(data);
+        var ext = ImageExt(data);
         if (ext == null) return null;
         var dir = Directory.CreateDirectory(Path.Combine(mediaDir, gameId)).FullName;
         foreach (var old in Directory.GetFiles(dir, kind + "-*")) try { File.Delete(old); } catch { }

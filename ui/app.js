@@ -247,7 +247,25 @@ function library() {
   if (showF) feature();
 }
 
-const play = async g => { if (running(g.id)) return; if (!g.installed) return act('install', { id: g.id }); if (await act('launch', { id: g.id })) toast(`Abriendo ${g.name}`); };
+const play = async g => { if (running(g.id)) return; if (pending_(g)) return review(g); if (!g.installed) return act('install', { id: g.id }); if (await act('launch', { id: g.id })) toast(`Abriendo ${g.name}`); };
+/* Lo que llega en una copia restaurada no se ejecuta hasta que el usuario ve qué es y lo permite. */
+const emuOf = g => S.emulators.find(e => e.id === g.emulatorId);
+const pending_ = g => g.needsReview || emuOf(g)?.needsReview;
+// Hace visibles los caracteres que podrían disfrazar un comando
+const plainCode = s => esc(s).replace(/[\p{Cc}\p{Cf}\u2028\u2029]/gu, c => `⟨${c.codePointAt(0).toString(16)}⟩`);
+function review(g) {
+  const e = emuOf(g), uri = !e && g.launchUri?.trim();
+  const l = (t, v) => v ? `<div><dt>${t}</dt><dd class="code">${plainCode(v)}</dd></div>` : '';
+  return dialog({
+    title: `Revisar ${g.name}`, w: 640, okText: 'Permitir y jugar', danger: 1, ok: async () => {
+      const r = await act('approve', { id: g.id }); if (!r) return false;
+      S.emulators = r; g.needsReview = false; play(game(g.id));
+    },
+    body: `<p style="margin-bottom:18px">Este juego viene de una copia restaurada. Permítelo solo si reconoces lo que va a abrir en tu equipo.</p><dl>
+      ${l('Antes de jugar', g.preCommand)}${e ? l('Emulador', e.exe) + l('Argumentos', e.args) + l('Archivo del juego', g.romPath) : uri ? l('Enlace', uri) : l('Programa', g.exe || 'Sin ejecutable') + l('Argumentos', g.args) + l('Carpeta de trabajo', g.workDir)}
+      ${!e && !uri && g.runAsAdmin ? l('Permisos', 'Se abre como administrador') : ''}${l('Al terminar', g.postCommand)}</dl>`,
+  });
+}
 function toggleSel(id) { ui.sel.has(id) ? ui.sel.delete(id) : ui.sel.add(id); refreshCard(id); dock(); }
 
 $('#view').addEventListener('click', e => {

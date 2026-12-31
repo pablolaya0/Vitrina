@@ -68,6 +68,7 @@ public class Bridge
     static bool Bool(JsonElement a, string p) => a.ValueKind == JsonValueKind.Object && a.TryGetProperty(p, out var v) && v.ValueKind == JsonValueKind.True;
     static List<string> Ids(JsonElement a) => a.GetProperty("ids").Deserialize<List<string>>();
     Game G(JsonElement a) => _store.Find(Str(a, "id")) ?? throw new UserError("Ese juego ya no está en la biblioteca.");
+    Game Reviewed(JsonElement a) { var g = G(a); Library.RequireReviewed(_store.Data, g); return g; }
 
     async Task<object> Handle(string m, JsonElement a, List<string> files)
     {
@@ -85,12 +86,13 @@ public class Bridge
             case "setAutostart": Native.Autostart = Bool(a, "on"); return Native.Autostart;
 
             case "launch": await Launcher.Launch(G(a)); return null;
+            case "approve": { var g = G(a); Library.Approve(_store.Data, g); _store.Save(); Emit("game", g); return _store.Data.Emulators; }
             case "stop": await Launcher.Stop(Str(a, "id")); return null;
-            case "install": StoreAction(G(a), true); return null;
-            case "uninstall": StoreAction(G(a), false); return null;
-            case "openFolder": OpenFolder(G(a)); return null;
+            case "install": StoreAction(Reviewed(a), true); return null;
+            case "uninstall": StoreAction(Reviewed(a), false); return null;
+            case "openFolder": OpenFolder(Reviewed(a)); return null;
             case "openWeb": OpenWeb(Str(a, "url")); return null;
-            case "shortcut": return Shortcut(G(a));
+            case "shortcut": return Shortcut(Reviewed(a));
 
             case "update": { var g = G(a); PatchGame(g, a.GetProperty("patch")); _store.Save(); Emit("game", g); return g; }
             case "bulk":
@@ -142,10 +144,11 @@ public class Bridge
             case "scanEmulator":
             {
                 var emu = _store.Data.Emulators.First(e => e.Id == Str(a, "id"));
+                if (emu.NeedsReview) throw new UserError("Este emulador viene de una copia restaurada. Pulsa Editar, revisa sus datos y guárdalo.");
                 var found = await Task.Run(() => Importers.Roms(emu));
                 var res = Merge(found, "emulator", emu);
                 EmitGames(); _store.Save(); QueueMissingMeta();
-                return res.added;
+                return res;
             }
 
             case "export":
@@ -218,17 +221,15 @@ public class Bridge
             if (Launchy.Contains(k.Name)) g.CustomLaunch = true;
         Patch(g, p, Editable);
         g.Name = string.IsNullOrWhiteSpace(g.Name) ? "Sin nombre" : g.Name.Trim();
-        if (g.Source == "manual") g.Installed = Exists(g);
+        if (g.Source == "manual" && !g.NeedsReview) g.Installed = Library.Exists(g);
     }
-
-    static bool Exists(Game g) => !string.IsNullOrWhiteSpace(g.LaunchUri) || File.Exists(g.Exe);
 
     Game Add(JsonElement e)
     {
         var g = new Game();
         Patch(g, e, Editable);
         if (string.IsNullOrWhiteSpace(g.Name)) throw new UserError("Escribe el nombre del juego.");
-        g.Installed = Exists(g);
+        g.Installed = Library.Exists(g);
         _store.Data.Games.Add(g);
         AddIcon(g);
         _store.Save();
@@ -239,7 +240,7 @@ public class Bridge
 
     void AddIcon(Game g)
     {
-        if (g.Icon == null && g.Exe != null && File.Exists(g.Exe) && Native.ExeIcon(g.Exe) is { } png)
+        if (g.Icon == null && !g.NeedsReview && g.Exe != null && File.Exists(g.Exe) && Native.ExeIcon(g.Exe) is { } png)
             g.Icon = MetadataService.SaveBytes(_store.MediaDir, g.Id, "icon", png);
     }
 
@@ -268,7 +269,7 @@ public class Bridge
         foreach (var g in ids.Select(_store.Find).Where(g => g != null).ToList())
         {
             if (Launcher.Active.Any(r => r.GameId == g.Id)) throw new UserError($"{g.Name} está en marcha.");
-            if (remember && g.SourceId != null) _store.Data.Ignored.Add(Key(g.Source, g.SourceId));
+            if (remember && g.SourceId != null) _store.Data.Ignored.Add(Library.Key(g.Source, g.SourceId));
             _store.Data.Games.Remove(g);
             _store.Data.Sessions.RemoveAll(s => s.GameId == g.Id);
             try { var d = Path.Combine(_store.MediaDir, g.Id); if (Directory.Exists(d)) Directory.Delete(d, true); } catch (Exception ex) { Log.Write("Borrar imágenes: " + ex.Message); }
@@ -299,6 +300,7 @@ public class Bridge
         if (string.IsNullOrWhiteSpace(e.Name)) throw new UserError("Escribe el nombre del emulador.");
         if (!File.Exists(e.Exe)) throw new UserError("Elige el ejecutable del emulador.");
         if (!e.Args.Contains("{rom}")) throw new UserError("Los argumentos deben incluir {rom}, que se sustituye por el archivo del juego.");
+        e.NeedsReview = false; // el usuario acaba de ver y guardar sus datos
         if (string.IsNullOrEmpty(e.Id)) e.Id = Guid.NewGuid().ToString("N");
         var i = _store.Data.Emulators.FindIndex(x => x.Id == e.Id);
         if (i >= 0) _store.Data.Emulators[i] = e; else _store.Data.Emulators.Add(e);
@@ -359,8 +361,6 @@ public class Bridge
     }
 
     // ---------- importación ----------
-    static string Key(string source, string id) => source + ":" + id;
-
     async Task<object> Scan()
     {
         if (_scanning) return null;
@@ -373,10 +373,8 @@ public class Bridge
             var outcomes = await Importers.Scan(new([.. _store.Settings.DisabledSources], _store.Settings.ImportUninstalled, _store.SteamKey));
             foreach (var o in outcomes)
                 if (o.Error != null) errors.Add($"{Importers.All.First(s => s.id == o.Source).name}: {o.Error}");
-                else added += Merge(o.Games, o.Source, null).added;
-            foreach (var g in _store.Data.Games)
-                if (g.Source == "manual") g.Installed = Exists(g);
-                else if (g.Source == "emulator") g.Installed = File.Exists(g.RomPath);
+                else added += Merge(o.Games, o.Source, null);
+            Library.RefreshInstalled(_store.Data);
             _store.Save();
             EmitGames();
             QueueMissingMeta();
@@ -385,40 +383,11 @@ public class Bridge
         return new { added, errors };
     }
 
-    /// Une lo encontrado con la biblioteca respetando lo que haya editado el usuario.
-    (int added, int total) Merge(List<Found> found, string source, Emulator emu)
+    int Merge(List<Found> found, string source, Emulator emu)
     {
-        int added = 0;
-        var byKey = _store.Data.Games.Where(g => g.Source == source && g.SourceId != null && (emu == null || g.EmulatorId == emu.Id))
-            .GroupBy(g => g.SourceId).ToDictionary(g => g.Key, g => g.First());
-        var ignored = _store.Data.Ignored.ToHashSet();
-        var art = new List<(Game, Found)>();
-        foreach (var f in found)
-        {
-            if (ignored.Contains(Key(source, f.Id))) continue;
-            if (byKey.Remove(f.Id, out var g)) { }
-            else
-            {
-                g = new Game
-                {
-                    Source = source, SourceId = f.Id, Name = f.Name, Description = f.Description, Developers = f.Developers, Publishers = f.Publishers,
-                    Categories = f.Categories, CriticScore = f.Metacritic, ReleaseDate = f.Released, EmulatorId = emu?.Id, Platform = emu?.Platform ?? "PC",
-                    RomPath = emu != null ? f.Id : null, SteamAppId = source == "steam" ? f.Id : null,
-                };
-                _store.Data.Games.Add(g);
-                art.Add((g, f));
-                added++;
-            }
-            g.Installed = f.Installed;
-            g.InstallDir = f.Dir ?? (emu == null ? g.InstallDir : null);
-            if (f.Size > 0) g.SizeBytes = f.Size;
-            if (!g.CustomLaunch) { g.LaunchUri = f.Uri; g.Exe = f.Exe; g.Args = f.Args; g.WorkDir = f.WorkDir; }
-            g.PlaytimeSec = Math.Max(g.PlaytimeSec, f.PlaySec);
-            g.LastPlayed = Math.Max(g.LastPlayed, f.LastPlayed);
-        }
-        foreach (var gone in byKey.Values) gone.Installed = false;
-        if (art.Count > 0) _ = Later(() => SaveArt(art));
-        return (added, found.Count);
+        var added = Library.Merge(_store.Data, found, source, emu);
+        if (added.Count > 0) _ = Later(() => SaveArt(added));
+        return added.Count;
     }
 
     async Task SaveArt(List<(Game g, Found f)> list)

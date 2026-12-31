@@ -17,6 +17,10 @@
     <WebView2EnableCsWinRTProjection>false</WebView2EnableCsWinRTProjection>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Remove="tests\**;dist\**" />
+    <InternalsVisibleTo Include="Vitrina.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4443.33" />
   </ItemGroup>
   <ItemGroup>
@@ -24,10 +28,4 @@
     <EmbeddedResource Include="ui\**\*" LogicalName="ui/%(RecursiveDir)%(Filename)%(Extension)" />
     <EmbeddedResource Include="assets\vitrina.ico" LogicalName="vitrina.ico" />
   </ItemGroup>
-  <!-- El paquete añade también el control WPF, que no se usa -->
-  <Target Name="QuitarWpf" BeforeTargets="ResolveAssemblyReferences">
-    <ItemGroup>
-      <Reference Remove="@(Reference)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
-    </ItemGroup>
-  </Target>
 </Project>

@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Encodings.Web;
@@ -47,6 +46,8 @@ public class Game
     public bool MetaFetched { get; set; }
     /// El usuario cambió cómo se lanza: la importación no lo sobrescribe.
     public bool CustomLaunch { get; set; }
+    /// Llegó en una copia de seguridad y el usuario no ha aprobado aún lo que ejecuta.
+    public bool NeedsReview { get; set; }
 
     // Organización
     public List<string> Categories { get; set; } = [];
@@ -79,6 +80,7 @@ public class Emulator
     public string Args { get; set; } = "\"{rom}\"";
     public string RomDir { get; set; } = "";
     public string Extensions { get; set; } = "";
+    public bool NeedsReview { get; set; }
 }
 
 public class Settings
@@ -211,36 +213,17 @@ public class Store
 
     public Game Find(string id) => Data.Games.FirstOrDefault(g => g.Id == id);
 
-    public void Export(string zipPath)
-    {
-        Flush();
-        if (File.Exists(zipPath)) File.Delete(zipPath);
-        using var zip = ZipFile.Open(zipPath, ZipArchiveMode.Create);
-        zip.CreateEntryFromFile(LibFile, "library.json");
-        zip.CreateEntryFromFile(SetFile, "settings.json");
-        foreach (var f in Directory.EnumerateFiles(MediaDir, "*", SearchOption.AllDirectories))
-            zip.CreateEntryFromFile(f, "media/" + Path.GetRelativePath(MediaDir, f).Replace('\\', '/'), CompressionLevel.NoCompression);
-    }
+    public void Export(string zipPath) => Backup.Write(zipPath, Data, Settings, MediaDir);
 
     public void Import(string zipPath)
     {
-        using var zip = ZipFile.OpenRead(zipPath);
-        var lib = zip.GetEntry("library.json") ?? throw new UserError("Ese archivo no es una copia de Vitrina.");
-        using (var s = lib.Open())
-            if (JsonSerializer.Deserialize<LibraryData>(s, Json)?.Games == null)
-                throw new UserError("La copia está dañada.");
+        var (data, settings) = Backup.Read(zipPath, Data, MediaDir);
         Flush();
-        File.Copy(LibFile, LibFile + ".antes-de-restaurar", true);
-        var root = Path.GetFullPath(Dir) + Path.DirectorySeparatorChar;
-        foreach (var e in zip.Entries.Where(e => e.Name != ""))
-        {
-            if (e.FullName is not ("library.json" or "settings.json") && !e.FullName.StartsWith("media/")) continue;
-            var target = Path.GetFullPath(Path.Combine(Dir, e.FullName));
-            if (!target.StartsWith(root, StringComparison.OrdinalIgnoreCase)) continue;
-            Directory.CreateDirectory(Path.GetDirectoryName(target));
-            e.ExtractToFile(target, true);
-        }
-        Load();
+        if (File.Exists(LibFile)) File.Copy(LibFile, LibFile + ".antes-de-restaurar", true);
+        settings.SteamKeyProtected = Settings.SteamKeyProtected;
+        settings.Window = Settings.Window;
+        (Data, Settings) = (data, settings);
+        Flush();
     }
 
     public string SteamKey

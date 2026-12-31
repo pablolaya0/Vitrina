@@ -22,11 +22,15 @@ public class Launcher(Store store)
     public event Action Changed;
     public event Action<Game> Started, Ended;
 
-    const int PollMs = 2000;
+    // Ajustables para que las pruebas no tarden
+    internal int PollMs = 2000;
+    /// Margen de gracia: muchos juegos cierran su lanzador antes de abrir el proceso real.
+    internal TimeSpan Grace = TimeSpan.FromSeconds(8);
 
     public async Task Launch(Game g)
     {
         if (Active.Any(r => r.GameId == g.Id)) throw new UserError("Ese juego ya está en marcha.");
+        Library.RequireReviewed(store.Data, g);
         var emu = g.EmulatorId != null ? store.Data.Emulators.FirstOrDefault(e => e.Id == g.EmulatorId) : null;
         if (g.Source == "emulator" && emu == null) throw new UserError("El emulador de este juego ya no está configurado.");
 
@@ -116,8 +120,7 @@ public class Launcher(Store store)
                         Changed?.Invoke();
                     }
                 }
-                // Margen de gracia: muchos juegos cierran su lanzador antes de abrir el proceso real.
-                else if (started != default && now - lastSeen > TimeSpan.FromSeconds(8)) break;
+                else if (started != default && now - lastSeen > Grace) break;
                 else if (started == default && now > deadline) break;
                 await Task.Delay(PollMs, token);
             }

@@ -117,10 +117,10 @@ public static partial class Importers
 
     const long SteamIdBase = 76561197960265728;
 
-    static async Task<List<Found>> Steam(ScanOptions o)
+    static async Task<List<Found>> Steam(ScanOptions o) => SteamPath() is { } root ? await Steam(o, root) : [];
+
+    internal static async Task<List<Found>> Steam(ScanOptions o, string root)
     {
-        var root = SteamPath();
-        if (root == null) return [];
         var games = new Dictionary<uint, Found>();
 
         // 1. Instalados, en todas las bibliotecas
@@ -234,9 +234,10 @@ public static partial class Importers
     }
 
     // ---------- Epic ----------
-    static List<Found> Epic(ScanOptions o)
+    static List<Found> Epic(ScanOptions o) => Epic(o, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), @"Epic\EpicGamesLauncher\Data"));
+
+    internal static List<Found> Epic(ScanOptions o, string data)
     {
-        var data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), @"Epic\EpicGamesLauncher\Data");
         var list = new Dictionary<string, Found>();
         static string Uri(string ns, string item, string app, string action) =>
             $"com.epicgames.launcher://apps/{ns}%3A{item}%3A{app}?action={action}&silent=true";
@@ -373,9 +374,10 @@ public static partial class Importers
     }
 
     // ---------- Riot ----------
-    static List<Found> Riot()
+    static List<Found> Riot() => Riot(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Riot Games"));
+
+    internal static List<Found> Riot(string pd)
     {
-        var pd = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Riot Games");
         var installs = Path.Combine(pd, "RiotClientInstalls.json");
         var meta = Path.Combine(pd, "Metadata");
         if (!File.Exists(installs) || !Directory.Exists(meta)) return [];
@@ -417,30 +419,36 @@ public static partial class Importers
                         roots.Add(Path.Combine(drive.Name, p));
             }
             catch (Exception ex) { Log.Write("Xbox: " + ex.Message); }
-            foreach (var root in roots.Where(Directory.Exists))
-                foreach (var d in Directory.EnumerateDirectories(root))
+            foreach (var root in roots.Where(Directory.Exists)) list.AddRange(Xbox(root));
+        }
+        return list.Unique();
+    }
+
+    internal static List<Found> Xbox(string root)
+    {
+        var list = new List<Found>();
+        foreach (var d in Directory.EnumerateDirectories(root))
+        {
+            var content = Path.Combine(d, "Content");
+            var cfg = Path.Combine(content, "MicrosoftGame.config");
+            if (!File.Exists(cfg)) continue;
+            try
+            {
+                var x = XDocument.Load(cfg);
+                var id = x.Descendants("Identity").First();
+                var exe = x.Descendants("Executable").FirstOrDefault();
+                var vis = x.Descendants("ShellVisuals").FirstOrDefault();
+                var title = vis?.Attribute("DefaultDisplayName")?.Value;
+                if (title == null || title.StartsWith("ms-resource")) title = Path.GetFileName(d);
+                var pfn = id.Attribute("Name").Value + "_" + PublisherHash(id.Attribute("Publisher").Value);
+                list.Add(new Found
                 {
-                    var content = Path.Combine(d, "Content");
-                    var cfg = Path.Combine(content, "MicrosoftGame.config");
-                    if (!File.Exists(cfg)) continue;
-                    try
-                    {
-                        var x = XDocument.Load(cfg);
-                        var id = x.Descendants("Identity").First();
-                        var exe = x.Descendants("Executable").FirstOrDefault();
-                        var vis = x.Descendants("ShellVisuals").FirstOrDefault();
-                        var title = vis?.Attribute("DefaultDisplayName")?.Value;
-                        if (title == null || title.StartsWith("ms-resource")) title = Path.GetFileName(d);
-                        var pfn = id.Attribute("Name").Value + "_" + PublisherHash(id.Attribute("Publisher").Value);
-                        list.Add(new Found
-                        {
-                            Source = "xbox", Id = pfn, Name = title, Dir = content,
-                            Uri = $@"shell:AppsFolder\{pfn}!{exe?.Attribute("Id")?.Value ?? "Game"}",
-                            Publishers = vis?.Attribute("PublisherDisplayName")?.Value is { } p && !p.StartsWith("ms-resource") ? [p] : [],
-                        });
-                    }
-                    catch (Exception ex) { Log.Write($"Xbox {d}: {ex.Message}"); }
-                }
+                    Source = "xbox", Id = pfn, Name = title, Dir = content,
+                    Uri = $@"shell:AppsFolder\{pfn}!{exe?.Attribute("Id")?.Value ?? "Game"}",
+                    Publishers = vis?.Attribute("PublisherDisplayName")?.Value is { } p && !p.StartsWith("ms-resource") ? [p] : [],
+                });
+            }
+            catch (Exception ex) { Log.Write($"Xbox {d}: {ex.Message}"); }
         }
         return list.Unique();
     }
@@ -454,9 +462,10 @@ public static partial class Importers
     }
 
     // ---------- itch.io ----------
-    static List<Found> Itch()
+    static List<Found> Itch() => Itch(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), @"itch\apps"));
+
+    internal static List<Found> Itch(string root)
     {
-        var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), @"itch\apps");
         if (!Directory.Exists(root)) return [];
         var list = new List<Found>();
         foreach (var d in Directory.EnumerateDirectories(root))

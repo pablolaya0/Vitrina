@@ -228,3 +228,4 @@ kbd{font:12px "Segoe UI";padding:2px 8px;border-radius:7px;background:var(--fiel
 
 @media(max-width:1150px){.sheet{grid-template-columns:1fr;gap:0}.tiles{grid-template-columns:1fr 1fr}.row{grid-template-columns:44px minmax(150px,1fr) 110px 90px 120px}.row>:nth-child(4),.row>:nth-child(7){display:none}#top .lb span{display:none}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+.code{font:13px/1.5 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:150px;overflow:auto;background:var(--field);border-radius:12px;padding:9px 13px;user-select:text}

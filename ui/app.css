@@ -1,3 +1,5 @@
+/* Vitrina - Copyright (C) 2026 los autores de Vitrina
+   SPDX-License-Identifier: GPL-3.0-only */
 :root{
   --accent:#5ac8fa; --on-accent:#06141d;
   --ink:#f4f7fc; --dim:rgba(232,239,250,.72); --faint:rgba(232,239,250,.5); --hair:rgba(255,255,255,.12);
@@ -229,3 +231,5 @@ kbd{font:12px "Segoe UI";padding:2px 8px;border-radius:7px;background:var(--fiel
 @media(max-width:1150px){.sheet{grid-template-columns:1fr;gap:0}.tiles{grid-template-columns:1fr 1fr}.row{grid-template-columns:44px minmax(150px,1fr) 110px 90px 120px}.row>:nth-child(4),.row>:nth-child(7){display:none}#top .lb span{display:none}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 .code{font:13px/1.5 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:150px;overflow:auto;background:var(--field);border-radius:12px;padding:9px 13px;user-select:text}
+.legal{user-select:text;color:var(--dim)}pre.legal{font:12.5px/1.55 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.legal h3{font-size:15.5px;color:var(--ink);margin:20px 0 6px}.legal p{margin-bottom:9px}.legal .li{padding-left:18px;position:relative}.legal .li:before{content:"•";position:absolute;left:4px}

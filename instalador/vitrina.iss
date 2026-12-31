@@ -1,4 +1,6 @@
-﻿; Instalador de Vitrina. Se genera con instalador\crear.ps1
+﻿; Vitrina - Copyright (C) 2026 los autores de Vitrina
+; SPDX-License-Identifier: GPL-3.0-only
+; Instalador de Vitrina. Se genera con instalador\crear.ps1
 ; Con /DPrueba se crea una variante aislada (otro nombre, identificador y carpeta de datos) para probarlo sin tocar una Vitrina real.
 #ifndef Exe
   #error Usa instalador\crear.ps1
@@ -48,6 +50,9 @@ Name: "escritorio"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
 
 [Files]
 Source: "{#Exe}"; DestDir: "{app}"; DestName: "Vitrina.exe"; Flags: ignoreversion
+Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENCIA.txt"; Flags: ignoreversion
+Source: "..\legal\PRIVACIDAD.md"; DestDir: "{app}"; DestName: "PRIVACIDAD.txt"; Flags: ignoreversion
+Source: "..\legal\AVISOS-DE-TERCEROS.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "descargas\webview2\MicrosoftEdgeWebview2Setup.exe"; Flags: dontcopy
 
 [Icons]

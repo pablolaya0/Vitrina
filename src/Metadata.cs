@@ -1,3 +1,6 @@
+// Vitrina - Copyright (C) 2026 los autores de Vitrina
+// SPDX-License-Identifier: GPL-3.0-only
+
 using System.Globalization;
 using System.Net;
 using System.Text;
@@ -9,9 +12,15 @@ namespace Vitrina;
 public static class Net
 {
     public static readonly HttpClient Http = Create();
+    /// Peticiones hechas; las pruebas comprueban que sea cero sin permiso.
+    internal static int Requests;
+    sealed class Counter : DelegatingHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage r, CancellationToken c) { Interlocked.Increment(ref Requests); return base.SendAsync(r, c); }
+    }
     static HttpClient Create()
     {
-        var c = new HttpClient(new SocketsHttpHandler { AutomaticDecompression = DecompressionMethods.All, PooledConnectionLifetime = TimeSpan.FromMinutes(10) })
+        var c = new HttpClient(new Counter { InnerHandler = new SocketsHttpHandler { AutomaticDecompression = DecompressionMethods.All, PooledConnectionLifetime = TimeSpan.FromMinutes(10) } })
         { Timeout = TimeSpan.FromSeconds(25), MaxResponseContentBufferSize = 25_000_000 };
         c.DefaultRequestHeaders.UserAgent.ParseAdd("GameLauncher/1.0");
         return c;

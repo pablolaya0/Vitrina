@@ -1,3 +1,5 @@
+/* Vitrina - Copyright (C) 2026 los autores de Vitrina
+   SPDX-License-Identifier: GPL-3.0-only */
 'use strict';
 /* ---------- ficha del juego ---------- */
 function actionsHtml(g) {
@@ -158,14 +160,14 @@ function settingsPage() {
   <div class="panel"><h2>Apariencia</h2><div class="f"><span>Tema</span><div class="seg" style="max-width:280px"><button data-theme-set="dark" class="${s.theme === 'dark' ? 'on' : ''}">Oscuro</button><button data-theme-set="light" class="${s.theme === 'light' ? 'on' : ''}">Claro</button></div></div>
     <div class="f"><span>Color de acento</span><div class="sws">${Object.entries(ACCENTS).map(([c, n]) => `<button data-accent="${c}" style="background:${c}" class="${s.accent === c ? 'on' : ''}" aria-label="${n}" data-tip="${n}"></button>`).join('')}</div></div>
     <div class="two">${range('refraction', 'Refracción del cristal', 0, 100, 'A cero queda un esmerilado sencillo, más ligero.')}${range('blur', 'Desenfoque', 0, 30)}${range('cardSize', 'Tamaño de las carátulas', 120, 280)}</div>${sw('ambientArt', s.ambientArt, 'Fondo según el juego', 'Usa el arte del juego como luz ambiental.')}</div>
-  <div class="panel"><h2>Biblioteca</h2>${sw('scanOnStart', s.scanOnStart, 'Buscar juegos al abrir Vitrina')}${sw('importUninstalled', s.importUninstalled, 'Incluir juegos sin instalar', 'Los de Steam y Epic que conoce este equipo.')}${sw('autoMetadata', s.autoMetadata, 'Completar fichas automáticamente', 'Consulta los nombres de tus juegos en la tienda pública de Steam.')}</div>
+  <div class="panel"><h2>Biblioteca</h2>${sw('scanOnStart', s.scanOnStart, 'Buscar juegos al abrir Vitrina')}${sw('importUninstalled', s.importUninstalled, 'Incluir juegos sin instalar', 'Los de Steam y Epic que conoce este equipo.')}${sw('autoMetadata', s.autoMetadata, 'Consultar datos de juegos en internet', 'Envía a Steam los nombres de tus juegos para completar las fichas. De Epic e itch.io descarga carátulas.')}</div>
   <div class="panel"><h2>Tiendas</h2>${S.sources.map(x => sw('src:' + x.id, !s.disabledSources.includes(x.id), esc(x.name))).join('')}
     <form id="skey" class="f" style="margin-top:14px"><span>Clave de la API de Steam (opcional)</span><div class="with"><input class="in1" type="password" name="k" autocomplete="off" placeholder="${S.steamKeySet ? 'Guardada y cifrada en este equipo' : 'Pégala aquí'}"><button class="btn">Guardar</button>${S.steamKeySet ? '<button type="button" class="btn" data-set="delkey">Borrar</button>' : ''}</div><small>Añade también los juegos de Steam que nunca has abierto. Se consigue en steamcommunity.com/dev/apikey.</small></form></div>
   <div class="panel" id="emus"><h2>Emuladores</h2><p>Indica el emulador y la carpeta con tus juegos, y aparecerán en la biblioteca.</p>${S.emulators.map(e => `<div class="res"><span><b>${esc(e.name)}</b><br><small style="color:var(--dim)">${e.needsReview ? 'Pendiente de revisar. ' : ''}${esc(e.platform)} ${esc(e.romDir)}</small></span><button class="btn sm" data-emu-scan="${e.id}">Buscar juegos</button><button class="btn sm" data-emu="${e.id}">Editar</button></div>`).join('')}<button class="btn" data-emu="" style="margin-top:8px">${ic('plus')}Añadir emulador</button></div>
   <div class="panel"><h2>Comportamiento</h2>${sw('minimizeOnLaunch', s.minimizeOnLaunch, 'Minimizar al jugar', 'La ventana vuelve cuando cierras el juego.')}${sw('closeToTray', s.closeToTray, 'Seguir en la bandeja al cerrar')}${sw('autostart', S.autostart, 'Iniciar con Windows', 'Arranca en la bandeja.')}${sw('startFullscreen', s.startFullscreen, 'Abrir en pantalla completa', 'El modo pensado para mando y televisor.')}</div>
   <div class="panel"><h2>Tus datos</h2><p>Todo se guarda en ${esc(S.dataDir)}</p><div class="chips"><button class="btn" data-set="export">Guardar copia</button><button class="btn" data-set="restore">Restaurar copia</button>${S.ignored ? '<button class="btn" data-set="ignored">Recuperar juegos quitados</button>' : ''}</div></div>
   <div class="panel"><h2>Atajos</h2><div class="keys"><kbd>Ctrl F</kbd><span>Buscar</span><kbd>Ctrl N</kbd><span>Añadir un juego</span><kbd>F5</kbd><span>Actualizar biblioteca</span><kbd>F11</kbd><span>Pantalla completa</span><kbd>Ctrl clic</kbd><span>Seleccionar varios juegos</span><kbd>View + Menú</kbd><span>Pantalla completa desde el mando</span></div></div>
-  <p style="color:var(--dim);padding:0 4px">Vitrina ${esc(S.version)}</p></div>`;
+  <div class="panel"><h2>Acerca de Vitrina</h2><p>Versión ${esc(S.version)}. Copyright © 2026 los autores de Vitrina.<br>Software libre con licencia GPL-3.0: puedes usarlo, estudiarlo, modificarlo y compartirlo, siempre con la misma licencia. Se ofrece sin ninguna garantía.</p><p>Es un proyecto independiente, sin relación con Valve ni con las demás tiendas. Las marcas y carátulas pertenecen a sus propietarios.</p><div class="chips">${Object.entries(LEGAL).map(([k, t]) => `<button class="btn" data-legal="${k}">${t}</button>`).join('')}</div></div></div>`;
 }
 $('#view').addEventListener('sw', async e => {
   const { k, on } = e.detail;
@@ -199,4 +201,28 @@ function emuDialog(e) {
   });
   d.el.addEventListener('change', v => { if (v.target.name !== 'pre') return; const n = v.target.value, p = EMUS[n], q = d.el.elements; q.name.value = n === 'Otro' ? '' : n; [q.platform.value, q.args.value, q.extensions.value] = p; });
   $('[data-rm]', d.el)?.addEventListener('click', () => confirmBox('¿Quitar ' + e.name + '?', 'También se quitan sus juegos de Vitrina. Tus archivos no se tocan.', 'Quitar', async () => { const l = await act('deleteEmulator', { id: e.id }); if (l) { S.emulators = Array.isArray(l) ? l : []; d.close(); keepScroll(render); } }));
+}
+
+/* ---------- bienvenida y textos legales ---------- */
+const LEGAL = { licencia: 'Licencia GPL-3.0', privacidad: 'Privacidad', avisos: 'Avisos de terceros' };
+async function legal(name) {
+  const t = await act('legal', { name }); if (typeof t !== 'string') return;
+  dialog({ title: LEGAL[name], w: 820, body: name === 'privacidad'
+    ? `<div class="legal">${t.split(/\r?\n/).slice(1).map(l => l.startsWith('## ') ? `<h3>${esc(l.slice(3))}</h3>` : l.startsWith('- ') ? `<p class="li">${esc(l.slice(2))}</p>` : l.trim() ? `<p>${esc(l)}</p>` : '').join('')}</div>`
+    : `<pre class="legal" tabindex="0">${esc(t)}</pre>` });
+}
+document.addEventListener('click', e => { const n = e.target.closest('[data-legal]')?.dataset.legal; if (n) legal(n); });
+function welcome() {
+  dialog({
+    title: 'Te damos la bienvenida a Vitrina', w: 580, okText: 'Empezar', cancel: 'Ahora no',
+    body: `<p>Vitrina reunirá los juegos de las tiendas instaladas en este equipo. Tu biblioteca y tu tiempo de juego se guardan solo aquí.</p>
+      <div style="margin:12px 0">${sw('online', S.settings.autoMetadata, 'Consultar datos de juegos en internet', 'Envía a Steam los nombres de tus juegos para traer descripciones e imágenes. De Epic e itch.io solo descarga carátulas.')}</div>
+      <p>Puedes cambiarlo cuando quieras en Ajustes. Vitrina es software libre con licencia GPL-3.0 y se ofrece sin garantía.</p>
+      <div class="chips" style="margin-top:14px"><button type="button" class="chip" data-legal="privacidad">Privacidad</button><button type="button" class="chip" data-legal="licencia">Licencia</button></div>`,
+    async ok(f) {
+      const p = { welcomeDone: true, autoMetadata: isOn(f, 'online') };
+      if (!await act('saveSettings', p)) return false;
+      Object.assign(S.settings, p); act('scan'); if (ui.route === 'settings') keepScroll(render);
+    },
+  });
 }

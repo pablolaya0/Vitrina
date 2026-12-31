@@ -1,3 +1,6 @@
+// Vitrina - Copyright (C) 2026 los autores de Vitrina
+// SPDX-License-Identifier: GPL-3.0-only
+
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
@@ -18,7 +21,7 @@ public class Found
     public int Metacritic;
 }
 
-public record ScanOptions(HashSet<string> Disabled, bool Uninstalled, string SteamKey);
+public record ScanOptions(HashSet<string> Disabled, bool Uninstalled, string SteamKey, bool Online = false);
 public record ScanOutcome(string Source, List<Found> Games, string Error);
 
 public static partial class Importers
@@ -185,7 +188,7 @@ public static partial class Importers
         // 4. Nombres y tipos desde la caché local de Steam
         var info = SteamAppInfo.Load(Path.Combine(root, @"appcache\appinfo.vdf"), [.. games.Keys]);
         // Las versiones recientes de Steam ya no guardan ese archivo: se pregunta a la tienda pública
-        await AddStoreInfo(info, [.. games.Keys.Where(k => !info.ContainsKey(k))]);
+        if (o.Online) await AddStoreInfo(info, [.. games.Keys.Where(k => !info.ContainsKey(k))]);
         var result = new List<Found>();
         foreach (var (id, g) in games)
         {

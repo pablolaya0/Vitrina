@@ -47,3 +47,14 @@ Si añades un campo a `Game` que influya en qué se ejecuta, inclúyelo en `Back
 Todo se guarda en `%APPDATA%\Vitrina`. Con un archivo vacío `portable.txt` junto al `.exe`, se guarda en `Datos`, a su lado.
 La app solo se conecta a Steam (nombres, fichas e imágenes) y a Epic (carátulas de sus juegos), además de los enlaces de imagen que pegues tú.
 La clave opcional de la API de Steam se cifra con tu cuenta de Windows.
+
+## Licencia
+
+Copyright (C) 2026 los autores de Vitrina.
+
+Vitrina es software libre: puedes redistribuirla y modificarla según los términos de la [GNU General Public License, versión 3](LICENSE) (`GPL-3.0-only`). Se ofrece **sin ninguna garantía**. Quien reparta el programa, modificado o no, tiene que ofrecer también el código fuente correspondiente con esta misma licencia.
+
+- [Privacidad](legal/PRIVACIDAD.md): qué se guarda y con quién se conecta.
+- [Avisos de terceros](legal/AVISOS-DE-TERCEROS.txt): componentes incluidos y sus licencias. Hay que revisarlo al actualizar .NET o WebView2.
+
+Vitrina es un proyecto independiente, sin relación con Valve ni con las demás tiendas.

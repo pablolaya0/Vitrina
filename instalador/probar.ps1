@@ -1,3 +1,5 @@
+# Vitrina - Copyright (C) 2026 los autores de Vitrina
+# SPDX-License-Identifier: GPL-3.0-only
 # Prueba el ciclo completo con la variante "Vitrina Prueba", que no comparte nada con una Vitrina real.
 # Antes: instalador\crear.ps1 -Prueba
 $ErrorActionPreference = 'Stop'
@@ -23,6 +25,7 @@ function Open-App { Start-Process $exe -ArgumentList '--tray'; for ($i = 0; $i -
 "Instalar"
 Test-Paso 'termina sin errores' ((Start-Instalar '/SINWEBVIEW=1') -eq 0)
 Test-Paso 'copia el programa' (Test-Path $exe)
+Test-Paso 'incluye licencia, privacidad y avisos' ((Test-Path "$app\LICENCIA.txt") -and (Test-Path "$app\PRIVACIDAD.txt") -and (Test-Path "$app\AVISOS-DE-TERCEROS.txt"))
 Test-Paso 'crea el acceso del menu Inicio' (Test-Path $menu)
 $k = Get-ItemProperty $clave -ErrorAction SilentlyContinue
 Test-Paso "aparece en Aplicaciones instaladas ($($k.DisplayName) $($k.DisplayVersion))" ($k.DisplayName -eq 'Vitrina Prueba' -and $k.DisplayVersion)

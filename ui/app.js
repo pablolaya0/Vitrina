@@ -1,3 +1,5 @@
+/* Vitrina - Copyright (C) 2026 los autores de Vitrina
+   SPDX-License-Identifier: GPL-3.0-only */
 'use strict';
 /* ---------- puente con la app ---------- */
 const wv = window.chrome.webview, pending = new Map();

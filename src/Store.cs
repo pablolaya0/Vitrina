@@ -1,3 +1,6 @@
+// Vitrina - Copyright (C) 2026 los autores de Vitrina
+// SPDX-License-Identifier: GPL-3.0-only
+
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Encodings.Web;
@@ -100,6 +103,8 @@ public class Settings
     public bool MinimizeOnLaunch { get; set; } = true;
     public bool ScanOnStart { get; set; } = true;
     public bool AutoMetadata { get; set; } = true;
+    /// El usuario ha visto qué se consulta en internet y ha pulsado Empezar.
+    public bool WelcomeDone { get; set; }
     public bool ImportUninstalled { get; set; } = true;
     public List<string> DisabledSources { get; set; } = [];
     public string SteamKeyProtected { get; set; }
@@ -211,6 +216,9 @@ public class Store
         File.Move(tmp, file, true);
     }
 
+    /// Permiso para conexiones que no pide el usuario en ese momento.
+    public bool Online => Settings.WelcomeDone && Settings.AutoMetadata;
+
     public Game Find(string id) => Data.Games.FirstOrDefault(g => g.Id == id);
 
     public void Export(string zipPath) => Backup.Write(zipPath, Data, Settings, MediaDir);
@@ -222,6 +230,7 @@ public class Store
         if (File.Exists(LibFile)) File.Copy(LibFile, LibFile + ".antes-de-restaurar", true);
         settings.SteamKeyProtected = Settings.SteamKeyProtected;
         settings.Window = Settings.Window;
+        settings.WelcomeDone = Settings.WelcomeDone;
         (Data, Settings) = (data, settings);
         Flush();
     }

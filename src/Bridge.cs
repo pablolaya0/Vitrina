@@ -1,3 +1,6 @@
+// Vitrina - Copyright (C) 2026 los autores de Vitrina
+// SPDX-License-Identifier: GPL-3.0-only
+
 using System.Diagnostics;
 using System.Reflection;
 using System.Text.Json;
@@ -76,7 +79,7 @@ public class Bridge
         {
             case "init":
                 _ready = true;
-                if (_store.Settings.ScanOnStart) _ = Later(async () => await Scan());
+                if (_store.Settings.ScanOnStart && _store.Settings.WelcomeDone) _ = Later(async () => await Scan());
                 else QueueMissingMeta();
                 return State();
             case "scan": return await Scan();
@@ -169,6 +172,8 @@ public class Bridge
                 return State();
             }
 
+            case "legal": return Legal(Str(a, "name"));
+
             case "minimize": _form.WindowState = FormWindowState.Minimized; return null;
             case "maximize": _form.WindowState = _form.WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized; return null;
             case "close": _form.BeginInvoke(_form.Close); return null;
@@ -176,6 +181,13 @@ public class Bridge
             case "resizeTop": _form.BeginInvoke(_form.ResizeTop); return null;
             default: throw new InvalidOperationException("Método desconocido: " + m);
         }
+    }
+
+    static string Legal(string name)
+    {
+        if (name is not ("licencia" or "privacidad" or "avisos")) throw new UserError("Ese documento no existe.");
+        using var r = new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("legal/" + name));
+        return r.ReadToEnd();
     }
 
     object State() => new
@@ -234,7 +246,7 @@ public class Bridge
         AddIcon(g);
         _store.Save();
         Emit("game", g);
-        if (_store.Settings.AutoMetadata) QueueMeta(g);
+        if (_store.Online) QueueMeta(g);
         return g;
     }
 
@@ -370,7 +382,7 @@ public class Bridge
         var errors = new List<string>();
         try
         {
-            var outcomes = await Importers.Scan(new([.. _store.Settings.DisabledSources], _store.Settings.ImportUninstalled, _store.SteamKey));
+            var outcomes = await Importers.Scan(new([.. _store.Settings.DisabledSources], _store.Settings.ImportUninstalled, _store.Settings.WelcomeDone ? _store.SteamKey : null, _store.Online));
             foreach (var o in outcomes)
                 if (o.Error != null) errors.Add($"{Importers.All.First(s => s.id == o.Source).name}: {o.Error}");
                 else added += Merge(o.Games, o.Source, null);
@@ -392,13 +404,15 @@ public class Bridge
 
     async Task SaveArt(List<(Game g, Found f)> list)
     {
+        // Sin permiso para conectarse solo se copian las imágenes que ya están en el disco
+        string Allowed(string src) => _store.Online || src == null || Path.IsPathFullyQualified(src) ? src : null;
         foreach (var (g, f) in list)
         {
             var dir = _store.MediaDir;
             var r = await Task.Run(async () => (
-                cover: await MetadataService.SaveImage(dir, g.Id, "cover", f.Cover),
-                hero: await MetadataService.SaveImage(dir, g.Id, "hero", f.Hero),
-                logo: await MetadataService.SaveImage(dir, g.Id, "logo", f.Logo)));
+                cover: await MetadataService.SaveImage(dir, g.Id, "cover", Allowed(f.Cover)),
+                hero: await MetadataService.SaveImage(dir, g.Id, "hero", Allowed(f.Hero)),
+                logo: await MetadataService.SaveImage(dir, g.Id, "logo", Allowed(f.Logo))));
             if (_store.Find(g.Id) == null) continue;
             g.Cover ??= r.cover; g.Hero ??= r.hero; g.Logo ??= r.logo;
             if (g.Cover == null) AddIcon(g);
@@ -410,7 +424,7 @@ public class Bridge
     // ---------- metadatos en segundo plano ----------
     void QueueMissingMeta()
     {
-        if (!_store.Settings.AutoMetadata) return;
+        if (!_store.Online) return;
         foreach (var g in _store.Data.Games.Where(g => !g.MetaFetched).OrderByDescending(g => g.Installed).ThenByDescending(g => g.LastPlayed)) QueueMeta(g);
     }
 
@@ -427,7 +441,7 @@ public class Bridge
         int fails = 0;
         try
         {
-            while (_metaQueue.TryDequeue(out var id))
+            while (_store.Online && _metaQueue.TryDequeue(out var id))
             {
                 var g = _store.Find(id);
                 if (g == null || g.MetaFetched) continue;

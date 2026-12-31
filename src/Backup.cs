@@ -1,3 +1,6 @@
+// Vitrina - Copyright (C) 2026 los autores de Vitrina
+// SPDX-License-Identifier: GPL-3.0-only
+
 using System.IO.Compression;
 using System.Text.Json;
 using System.Text.RegularExpressions;

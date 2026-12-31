@@ -1,3 +1,5 @@
+/* Vitrina - Copyright (C) 2026 los autores de Vitrina
+   SPDX-License-Identifier: GPL-3.0-only */
 'use strict';
 /* Modo a pantalla completa, manejable con mando, teclado o ratón. */
 const big = {
@@ -72,7 +74,7 @@ pad();
 
 /* ---------- arranque ---------- */
 (async () => {
-  S = await call('init'); ui.scanning = S.settings.scanOnStart;
+  S = await call('init'); ui.scanning = S.settings.scanOnStart && S.settings.welcomeDone;
   applyLook(); side(); top_(); render(); dock(); Glass.scan();
-  if (S.settings.startFullscreen) big.open();
+  if (!S.settings.welcomeDone) welcome(); else if (S.settings.startFullscreen) big.open();
 })().catch(e => { document.body.textContent = 'Vitrina no pudo arrancar: ' + e.message; });

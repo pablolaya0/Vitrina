@@ -1,3 +1,6 @@
+// Vitrina - Copyright (C) 2026 los autores de Vitrina
+// SPDX-License-Identifier: GPL-3.0-only
+
 namespace Vitrina.Tests;
 
 /// Lanza procesos reales: una copia de ping.exe hace de juego.

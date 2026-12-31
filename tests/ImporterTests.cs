@@ -1,3 +1,6 @@
+// Vitrina - Copyright (C) 2026 los autores de Vitrina
+// SPDX-License-Identifier: GPL-3.0-only
+
 using System.IO.Compression;
 using System.Text;
 
@@ -59,6 +62,15 @@ static class ImporterTests
             Check.Equal("Jugado y borrado", r["40"].Name); Check.False(r["40"].Installed);
             Check.Equal(2, (await Importers.Steam(OnlyInstalled, t.Path("steam"))).Count);
         }
+    }
+
+    [Test] static async Task Sin_permiso_Steam_no_se_conecta()
+    {
+        using var t = new Temp();
+        t.Write(@"steam\steamapps\appmanifest_10.acf", "\"AppState\" { \"appid\" \"10\" \"name\" \"Uno\" \"StateFlags\" \"4\" \"installdir\" \"Uno\" }");
+        int before = Net.Requests; // sin appinfo.vdf, con permiso preguntaría los nombres a la tienda
+        Check.Equal("Uno", (await Importers.Steam(All, t.Path("steam"))).Single().Name);
+        Check.Equal(before, Net.Requests);
     }
 
     [Test] static void Epic_instalados_y_catalogo()

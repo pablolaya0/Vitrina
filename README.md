@@ -9,6 +9,15 @@ C# (.NET 10, WinForms) para la parte nativa y WebView2 para la interfaz, sin fra
 & "$env:USERPROFILE\.dotnet\dotnet.exe" publish Vitrina.csproj -c Release --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o dist
 ```
 
+## Pruebas
+
+```powershell
+& "$env:USERPROFILE\.dotnet\dotnet.exe" run --project tests
+```
+
+Sin dependencias externas. Cubren copias de seguridad, biblioteca, lanzamiento con procesos reales e importadores de Steam, Epic, Xbox, Riot, itch.io, carpetas y ROMs.
+No cubren la interfaz ni las tiendas que se leen del registro de Windows: GOG, Ubisoft, EA y Battle.net.
+
 ## Estructura
 
 | Archivo | Contenido |
@@ -19,11 +28,19 @@ C# (.NET 10, WinForms) para la parte nativa y WebView2 para la interfaz, sin fra
 | `src/Importers.cs`, `src/SteamFiles.cs` | Steam, Epic, GOG, Xbox, Ubisoft, EA, Battle.net, Riot, itch.io, carpetas y ROMs |
 | `src/Launcher.cs` | Lanzamiento y tiempo jugado, observando los procesos de la carpeta del juego |
 | `src/Metadata.cs` | Fichas e imágenes desde la tienda pública de Steam |
-| `src/Store.cs` | Datos en JSON con escritura atómica, copia diaria y exportación |
+| `src/Library.cs` | Reglas de la biblioteca: fusión con las tiendas y elementos pendientes de revisión |
+| `src/Backup.cs` | Copias de seguridad y su validación |
+| `src/Store.cs` | Datos en JSON con escritura atómica y copia diaria |
 | `ui/glass.js` | Motor de cristal: mapas de desplazamiento SVG por superficie |
 | `ui/app.js`, `ui/pages.js`, `ui/big.js` | Biblioteca; ficha, ajustes y estadísticas; modo mando |
 
 Para añadir una tienda basta con una función que devuelva `List<Found>` y una línea en `Importers.All`.
+
+## Seguridad de las copias
+
+Una copia puede venir de otra persona. Al restaurarla se validan identificadores, rutas e imágenes, y todo lo que pueda ejecutar algo
+queda bloqueado hasta que el usuario lo revisa, salvo que ya estuviera idéntico en ese equipo o sea un enlace estándar de Steam, Epic o Ubisoft.
+Si añades un campo a `Game` que influya en qué se ejecuta, inclúyelo en `Backup.Signature`.
 
 ## Datos y privacidad
 

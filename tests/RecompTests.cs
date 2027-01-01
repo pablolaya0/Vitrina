@@ -81,6 +81,22 @@ static class RecompTests
         Check.Equal(null, M("""{"description":"video game","original":{"source":"https://otro.example/x.jpg"}}""", out _).Cover);
     }
 
+    [Test] static void Las_cajas_apaisadas_se_ven_enteras()
+    {
+        static byte[] Png(int w, int h)
+        {
+            using var b = new System.Drawing.Bitmap(w, h); using var g = System.Drawing.Graphics.FromImage(b);
+            g.Clear(System.Drawing.Color.Blue); g.FillRectangle(System.Drawing.Brushes.Red, 0, 0, 40, h); g.FillRectangle(System.Drawing.Brushes.Lime, w - 40, 0, 40, h);
+            using var ms = new MemoryStream(); b.Save(ms, System.Drawing.Imaging.ImageFormat.Png); return ms.ToArray();
+        }
+        using var r = new System.Drawing.Bitmap(new MemoryStream(MetadataService.Portrait(Png(387, 270))));
+        Check.Equal(600, r.Width); Check.Equal(900, r.Height);
+        var a = r.GetPixel(30, 450); var z = r.GetPixel(569, 450);
+        Check.True(a.R > 200 && a.G < 60); Check.True(z.G > 200 && z.R < 60); // se ven los dos extremos de la caja
+        var alta = Png(267, 373); Check.True(ReferenceEquals(alta, MetadataService.Portrait(alta)));
+        var rara = new byte[32]; Check.True(ReferenceEquals(rara, MetadataService.Portrait(rara)));
+    }
+
     [Test] static void Carpetas_donde_se_busca()
     {
         var l = Recomps.Folders([new Game { InstallDir = @"D:\Cosas\Juego A", Exe = @"D:\Cosas\Juego A\a.exe" }, new Game { Exe = @"E:\x.exe" }, new Game { InstallDir = @"\\servidor\x\y" }, new Game { Source = "steam", InstallDir = @"D:\Steam\z" }]);

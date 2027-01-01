@@ -526,7 +526,7 @@ public class Bridge
         {
             if (cur != null && !force) return cur;
             foreach (var u in urls)
-                if (await Task.Run(() => MetadataService.SaveImage(dir, g.Id, kind, u)) is { } r) return r;
+                if (await Task.Run(() => MetadataService.SaveImage(dir, g.Id, kind, u, kind == "cover" && g.Source == "recomp")) is { } r) return r;
             return cur;
         }
         g.Cover = await Img("cover", g.Cover, m.Cover, m.Header);

@@ -141,18 +141,67 @@ public static class MetadataService
         : b[4] == 'f' && b[5] == 't' && b[6] == 'y' && b[7] == 'p' && b[8] == 'a' && b[9] == 'v' ? ".avif"
         : null;
 
+    /// Si el servidor pide esperar unos segundos entre descargas, se espera y se repite.
+    static async Task<byte[]> Download(Uri u)
+    {
+        for (var i = 0; ; i++)
+        {
+            using var r = await Net.Http.GetAsync(u);
+            if (r.StatusCode == System.Net.HttpStatusCode.TooManyRequests && i < 3 && (r.Headers.RetryAfter?.Delta ?? TimeSpan.FromSeconds(2)) is var wait && wait <= TimeSpan.FromSeconds(10))
+            {
+                await Task.Delay(wait + TimeSpan.FromSeconds(1));
+                continue;
+            }
+            r.EnsureSuccessStatusCode();
+            return await r.Content.ReadAsByteArrayAsync();
+        }
+    }
+
     /// Guarda una imagen (URL https o archivo local) en media/<juego>/ y devuelve su ruta relativa.
-    public static async Task<string> SaveImage(string mediaDir, string gameId, string kind, string src)
+    public static async Task<string> SaveImage(string mediaDir, string gameId, string kind, string src, bool portrait = false)
     {
         if (string.IsNullOrEmpty(src)) return null;
         try
         {
             byte[] data;
-            if (Uri.TryCreate(src, UriKind.Absolute, out var u) && u.Scheme is ("https" or "http")) data = await Net.Http.GetByteArrayAsync(u);
+            if (Uri.TryCreate(src, UriKind.Absolute, out var u) && u.Scheme is ("https" or "http")) data = await Download(u);
             else data = await File.ReadAllBytesAsync(src);
-            return SaveBytes(mediaDir, gameId, kind, data);
+            return SaveBytes(mediaDir, gameId, kind, portrait ? Portrait(data) : data);
         }
         catch (Exception ex) { Log.Write($"Imagen {kind}: {ex.Message}"); return null; }
+    }
+
+    /// Las cajas de algunas consolas son apaisadas: se ponen enteras sobre un fondo vertical hecho con la misma imagen desenfocada.
+    public static byte[] Portrait(byte[] data)
+    {
+        try
+        {
+            using var src = new Bitmap(new MemoryStream(data));
+            if (src.Width <= src.Height) return data;
+            const int w = 600, h = 900, margin = 20;
+            using var tiny = new Bitmap(10, 15);
+            using (var g = Graphics.FromImage(tiny))
+            {
+                g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                var cut = src.Height * 2f / 3;
+                g.DrawImage(src, new RectangleF(0, 0, 10, 15), new RectangleF((src.Width - cut) / 2, 0, cut, src.Height), GraphicsUnit.Pixel);
+            }
+            using var art = new Bitmap(w, h);
+            using (var g = Graphics.FromImage(art))
+            {
+                g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
+                // Un poco mayor que el lienzo, para que no se vean los bordes al ampliar
+                g.DrawImage(tiny, new Rectangle(-60, -90, w + 120, h + 180));
+                using (var shade = new SolidBrush(Color.FromArgb(70, 0, 0, 0))) g.FillRectangle(shade, 0, 0, w, h);
+                var bw = w - 2 * margin; var bh = bw * src.Height / src.Width;
+                g.DrawImage(src, new Rectangle(margin, (h - bh) / 2, bw, bh));
+            }
+            using var ms = new MemoryStream();
+            art.Save(ms, System.Drawing.Imaging.ImageFormat.Png);
+            return ms.ToArray();
+        }
+        catch (Exception ex) when (ex is ArgumentException or System.Runtime.InteropServices.ExternalException) { return data; } // formato que Windows no lee: se deja como está
     }
 
     public static string SaveBytes(string mediaDir, string gameId, string kind, byte[] data)

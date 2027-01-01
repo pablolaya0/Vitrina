@@ -56,7 +56,7 @@ La clave opcional de la API de Steam se cifra con tu cuenta de Windows.
 
 ## Beta
 
-- [Notas de la versión 0.9.0](docs/notas/0.9.0.es.md)
+- [Notas de la versión 0.9.1](docs/notas/0.9.1.es.md)
 - [Lista de pruebas](docs/PRUEBAS-BETA.md), para quien quiera ayudar a probarla
 
 ## Licencia

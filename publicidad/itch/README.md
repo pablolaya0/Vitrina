@@ -11,7 +11,7 @@ Qué poner en **Dashboard > Create new project**. Los nombres de los campos pued
 | Kind of project | Downloadable |
 | Release status | In development |
 | Pricing | No payments, o «$0 or donate» si quieres aceptar donaciones |
-| Uploads | `dist/Vitrina-Setup-0.9.0.exe`, marcado para **Windows** |
+| Uploads | `dist/Vitrina-Setup-0.9.1.exe`, marcado para **Windows** |
 | Description | El contenido de `descripcion.html`: ábrelo en el navegador, cópialo todo y pégalo |
 | Tags | `launcher`, `game-launcher`, `library`, `windows`, `open-source` |
 | AI generation disclosure | Yes: gráficos (logo), código y textos |

@@ -58,7 +58,7 @@ The optional Steam API key is encrypted with your Windows account.
 
 ## Beta
 
-- [Release notes for 0.9.0](docs/notas/0.9.0.md)
+- [Release notes for 0.9.1](docs/notas/0.9.1.md)
 - [Testing checklist](docs/BETA-TESTING.md), for anyone who wants to help test it
 
 ## License

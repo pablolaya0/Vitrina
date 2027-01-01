@@ -20,6 +20,7 @@ Vitrina no se conecta por su cuenta a internet hasta que pulsas «Empezar» en l
 
 - Steam (Valve): envía los nombres de tus juegos o su número en Steam, y recibe nombres, fichas e imágenes. Se consulta en el idioma de Vitrina: en español para la región de España y en inglés para la de Estados Unidos.
 - Epic Games e itch.io: descarga las carátulas de los juegos que tengas de esas tiendas, desde la dirección que indica la propia tienda.
+- Wikipedia: si tienes recomps, envía el nombre del juego original de cada uno y recibe su descripción y su carátula.
 - GitHub: si tienes recomps, pregunta por la última versión publicada de cada uno. Envía el nombre de su repositorio, que es público.
 
 Con esa opción desactivada, o si eliges «Ahora no», solo hay conexiones cuando tú las provocas:

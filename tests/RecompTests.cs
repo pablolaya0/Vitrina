@@ -17,9 +17,9 @@ static class RecompTests
         t.Write(@"j\normal\juego.exe", ""); t.Write(@"j\falso\starship.exe", ""); t.Write(@"j\roto\recomplauncher.json", "{"); t.Write(@"j\roto\juego.exe", "");
         var r = Recomps.Scan([t.Path("j"), t.Path("no-existe")]).ToDictionary(f => Path.GetFileName(f.Dir));
         Check.Equal("DKB,Dusklight-v2.0.3-win32-x86_64,sw", string.Join(",", r.Keys.Order()));
-        Check.Equal("Viento", r["sw"].Name); Check.Equal("savagewind.exe", Path.GetFileName(r["sw"].Exe)); Check.Equal("0.7.2-beta.1", r["sw"].Version);
+        Check.Equal("Viento", r["sw"].Recomp); Check.Equal("The Legend of Zelda: Breath of the Wild", r["sw"].Name); Check.Equal("savagewind.exe", Path.GetFileName(r["sw"].Exe)); Check.Equal("0.7.2-beta.1", r["sw"].Version);
         Check.Equal("0.6.0", r["DKB"].Version); Check.Equal("2.0.3", r["Dusklight-v2.0.3-win32-x86_64"].Version); Check.Equal("twilitrealm/dusklight", r["Dusklight-v2.0.3-win32-x86_64"].Id);
-        Check.True(Importers.ScanFolder(t.Path("j")).Any(f => f.Name == "Viento" && f.Exe.EndsWith("savagewind.exe")), "también al añadir una carpeta");
+        Check.True(Importers.ScanFolder(t.Path("j")).Any(f => f.Name.EndsWith("Breath of the Wild") && f.Exe.EndsWith("savagewind.exe")), "también al añadir una carpeta");
     }
 
     [Test] static void El_archivo_no_puede_salirse_de_su_carpeta_ni_colar_direcciones()
@@ -59,7 +59,7 @@ static class RecompTests
         void Scan() => Library.Merge(d, Recomps.Scan([t.Path("j")]), "recomp", null);
         Scan(); Scan();
         Check.Equal(2, d.Games.Count); var g = d.Games[0];
-        Check.Equal("recomp", g.Source); Check.Equal("Mario Kart World Recompiled", g.Name); Check.Equal(t.Path(@"j\mkw-recomp\mkw.exe"), g.Exe); Check.Equal(500L, g.PlaytimeSec); Check.Equal("nota", g.Notes);
+        Check.Equal("recomp", g.Source); Check.Equal("Mario Kart World", g.Name); Check.Equal("Mario Kart World Recompiled", g.Recomp); Check.Equal(t.Path(@"j\mkw-recomp\mkw.exe"), g.Exe); Check.Equal(500L, g.PlaytimeSec); Check.Equal("nota", g.Notes);
         Check.Equal("https://github.com/adriadam10/mkw-recomp", g.Website); Check.Equal("manual", d.Games[1].Source);
 
         // Al actualizar el juego se olvida el aviso y se vuelve a preguntar
@@ -68,6 +68,17 @@ static class RecompTests
 
         long now = 1_000_000; Check.True(Recomps.ShouldAsk(g, now)); g.UpdateChecked = now - 60; Check.False(Recomps.ShouldAsk(g, now)); g.UpdateChecked = 0; g.Repo = "x"; Check.False(Recomps.ShouldAsk(g, now));
         d.Games.RemoveAt(0); d.Ignored.Add("recomp:adriadam10/mkw-recomp"); Scan(); Check.Equal(1, d.Games.Count);
+    }
+
+    [Test] static void Ficha_del_juego_original()
+    {
+        foreach (var (a, b) in new[] { ("Sonic Unleashed Recompiled", "Sonic Unleashed"), ("Zelda 64: Recompiled", "Zelda 64"), ("LAS Recomp", "LAS"), ("Juego (PC Port)", "Juego"), ("Recomp", "Recomp"), ("Recompense", "Recompense") }) Check.Equal(b, Recomps.OriginalName(a));
+        static Meta M(string page, out string es) => Recomps.ReadArticle(JsonDocument.Parse("{\"query\":{\"pages\":[" + page + "]}}").RootElement, out es);
+        var m = M("""{"title":"X","description":"2006 video game","extract":"Una descripción suficientemente larga para servir de ficha.","langlinks":[{"lang":"es","title":"X (es)"}],"original":{"source":"https://upload.wikimedia.org/x.jpg"}}""", out var es);
+        Check.Equal("2006", m.Released); Check.Equal("X (es)", es); Check.Equal("https://upload.wikimedia.org/x.jpg", m.Cover); Check.True(m.Description.StartsWith("Una"));
+        Check.Equal(null, M("""{"title":"Starship","description":"SpaceX rocket","extract":"x"}""", out _)); Check.Equal(null, M("""{"title":"X","missing":true}""", out _));
+        Check.Equal("Zelda es un juego (bueno).", Recomps.Tidy("Zelda (ゼルダの伝説（でんせつ）, Zeruda (no Densetsu)?) es un juego (bueno).\u200b")); Check.Equal("Uno (2006) es", Recomps.Tidy("Uno (2006) es")); Check.Equal("Uno (ゼ", Recomps.Tidy("Uno (ゼ"));
+        Check.Equal(null, M("""{"description":"video game","original":{"source":"https://otro.example/x.jpg"}}""", out _).Cover);
     }
 
     [Test] static void Carpetas_donde_se_busca()

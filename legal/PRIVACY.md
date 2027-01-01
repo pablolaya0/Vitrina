@@ -20,6 +20,7 @@ Vitrina doesn't connect to the internet on its own until you select "Get started
 
 - Steam (Valve): it sends your games' names or their Steam number, and receives names, details and images. Requests are made in Vitrina's language: for the United States region in English and for the Spain region in Spanish.
 - Epic Games and itch.io: it downloads the covers of the games you have from those stores, from the address the store itself provides.
+- Wikipedia: if you have recomps, it sends the name of each one's original game and receives its description and cover.
 - GitHub: if you have recomps, it asks for the latest published version of each one. It sends the name of its repository, which is public.
 
 With that option off, or if you choose "Not now", connections only happen when you cause them:

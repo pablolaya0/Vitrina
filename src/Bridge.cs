@@ -456,8 +456,7 @@ public class Bridge
     void QueueMissingMeta()
     {
         if (!_store.Online) return;
-        // Los recomps no están en Steam: buscarlos por nombre traería la ficha de otro juego
-        foreach (var g in _store.Data.Games.Where(g => !g.MetaFetched && g.Source != "recomp").OrderByDescending(g => g.Installed).ThenByDescending(g => g.LastPlayed)) QueueMeta(g);
+        foreach (var g in _store.Data.Games.Where(g => !g.MetaFetched).OrderByDescending(g => g.Installed).ThenByDescending(g => g.LastPlayed)) QueueMeta(g);
     }
 
     void QueueMeta(Game g)
@@ -471,6 +470,7 @@ public class Bridge
         if (_metaRunning) return;
         _metaRunning = true;
         int fails = 0;
+        var retried = new HashSet<string>();
         try
         {
             while (_store.Online && _metaQueue.TryDequeue(out var id))
@@ -480,14 +480,26 @@ public class Bridge
                 Emit("meta", new { left = _metaQueue.Count + 1, name = g.Name });
                 try
                 {
-                    var app = g.SteamAppId ?? await MetadataService.Match(g.Name);
-                    if (app != null) await ApplyMeta(g, await MetadataService.Fetch(app), false);
+                    // Los recomps son de juegos que no están en Steam: buscarlos allí traería la ficha de otro
+                    var app = g.SteamAppId ?? (g.Source == "recomp" ? null : await MetadataService.Match(g.Name));
+                    if (app == null && g.Source == "recomp")
+                    {
+                        if (await Recomps.Original(g.Name) is { } original)
+                        {
+                            await ApplyMeta(g, original, false);
+                            g.MetaFetched = original.Cover == null || g.Cover != null;
+                            if (!g.MetaFetched) throw new HttpRequestException("sin carátula"); // se reintenta otro día
+                        }
+                    }
+                    else if (app != null) await ApplyMeta(g, await MetadataService.Fetch(app), false);
                     g.MetaFetched = true;
                     fails = 0;
                 }
                 catch (Exception ex)
                 {
                     Log.Write($"Metadatos de {g.Name}: {ex.Message}");
+                    // Wikipedia admite 10 consultas por minuto y cada juego usa dos: al llegar al tope se espera y se sigue
+                    if (g.Source == "recomp" && retried.Add(g.Id)) { _metaQueue.Enqueue(g.Id); await Task.Delay(ex is HttpRequestException { StatusCode: System.Net.HttpStatusCode.TooManyRequests } ? 61000 : 15000); continue; }
                     // Sin conexión o límite de peticiones: se reintenta en el próximo arranque.
                     if (++fails >= 3) { _metaQueue.Clear(); break; }
                 }

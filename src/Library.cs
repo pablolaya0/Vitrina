@@ -41,6 +41,7 @@ public static class Library
                 g.LaunchUri = f.Uri; g.Exe = f.Exe; g.Args = f.Args; g.WorkDir = f.WorkDir;
                 if (!g.RunAsAdmin && string.IsNullOrWhiteSpace(g.PreCommand) && string.IsNullOrWhiteSpace(g.PostCommand)) g.NeedsReview = false;
             }
+            if (f.Recomp != null) g.Recomp = f.Recomp;
             if (f.Repo != null) g.Website ??= "https://github.com/" + f.Repo;
             if (g.Repo != f.Repo || g.Version != f.Version || g.Built != f.Built) { (g.Repo, g.Version, g.Built) = (f.Repo, f.Version, f.Built); g.Update = null; g.UpdateChecked = 0; }
             g.PlaytimeSec = Math.Max(g.PlaytimeSec, f.PlaySec);

@@ -13,22 +13,22 @@ namespace Vitrina;
 public static partial class Recomps
 {
     /// Marker: archivo que tiene que acompañar al ejecutable cuando su nombre no basta. VersionFile y VersionPattern: dónde apunta su versión.
-    record Known(string Exe, string Name, string Repo, string[] Marker = null, string VersionFile = null, string VersionPattern = null);
+    record Known(string Exe, string Name, string Game, string Repo, string[] Marker = null, string VersionFile = null, string VersionPattern = null);
 
     static readonly Known[] List =
     [
-        new("dkb.exe", "Donkey Kong Bananza Recompiled", "Lucas-blip-png/dkb-pc-recomp", ["dkb_xlate.exe", "dkb-install.json"], "dkb-install.json", @"""release""\s*:\s*""(\d[\w.\-]*)"),
-        new("totk.exe", "Tears of the Kingdom Recompiled", "valentderah/totk-pc-recomp", ["totk_xlate.exe", "totk-install.json"], "totk-install.json", @"""release""\s*:\s*""(\d[\w.\-]*)"),
-        new("mkw.exe", "Mario Kart World Recompiled", "adriadam10/mkw-recomp", ["mkwgame.dll", "mkw.ini"], "recomplauncher.json", @"""--port""\s*,\s*""(\d[\w.\-]*)"),
-        new("savagewind.exe", "Savage Wind", "Revivedx/SavageWindRecomp", null, "sw-manifest.txt", @"(?m)^version (\d[\w.\-]*)"),
-        new("dusklight.exe", "Dusklight", "TwilitRealm/dusklight"),
-        new("ghostship.exe", "Ghostship", "HarbourMasters/Ghostship", ["ghostship.o2r"]),
-        new("soh.exe", "Ship of Harkinian", "HarbourMasters/Shipwright"),
-        new("2ship.exe", "2 Ship 2 Harkinian", "2ship2harkinian/2ship2harkinian"),
-        new("starship.exe", "Starship", "HarbourMasters/Starship", ["starship.o2r", "starship.otr"]),
-        new("spaghettify.exe", "SpaghettiKart", "HarbourMasters/SpaghettiKart"),
-        new("zelda64recompiled.exe", "Zelda 64: Recompiled", "Zelda64Recomp/Zelda64Recomp"),
-        new("unleashedrecomp.exe", "Unleashed Recompiled", "hedge-dev/UnleashedRecomp"),
+        new("dkb.exe", "DKB Recomp", "Donkey Kong Bananza", "Lucas-blip-png/dkb-pc-recomp", ["dkb_xlate.exe", "dkb-install.json"], "dkb-install.json", @"""release""\s*:\s*""(\d[\w.\-]*)"),
+        new("totk.exe", "TotK Recomp", "The Legend of Zelda: Tears of the Kingdom", "valentderah/totk-pc-recomp", ["totk_xlate.exe", "totk-install.json"], "totk-install.json", @"""release""\s*:\s*""(\d[\w.\-]*)"),
+        new("mkw.exe", "Mario Kart World Recompiled", "Mario Kart World", "adriadam10/mkw-recomp", ["mkwgame.dll", "mkw.ini"], "recomplauncher.json", @"""--port""\s*,\s*""(\d[\w.\-]*)"),
+        new("savagewind.exe", "Savage Wind", "The Legend of Zelda: Breath of the Wild", "Revivedx/SavageWindRecomp", null, "sw-manifest.txt", @"(?m)^version (\d[\w.\-]*)"),
+        new("dusklight.exe", "Dusklight", "The Legend of Zelda: Twilight Princess", "TwilitRealm/dusklight"),
+        new("ghostship.exe", "Ghostship", "Super Mario 64", "HarbourMasters/Ghostship", ["ghostship.o2r"]),
+        new("soh.exe", "Ship of Harkinian", "The Legend of Zelda: Ocarina of Time", "HarbourMasters/Shipwright"),
+        new("2ship.exe", "2 Ship 2 Harkinian", "The Legend of Zelda: Majora's Mask", "2ship2harkinian/2ship2harkinian"),
+        new("starship.exe", "Starship", "Star Fox 64", "HarbourMasters/Starship", ["starship.o2r", "starship.otr"]),
+        new("spaghettify.exe", "SpaghettiKart", "Mario Kart 64", "HarbourMasters/SpaghettiKart"),
+        new("zelda64recompiled.exe", "Zelda 64: Recompiled", "The Legend of Zelda: Majora's Mask", "Zelda64Recomp/Zelda64Recomp"),
+        new("unleashedrecomp.exe", "Unleashed Recompiled", "Sonic Unleashed", "hedge-dev/UnleashedRecomp"),
     ];
 
     [GeneratedRegex(@"\A[A-Za-z0-9][\w\-]{0,60}/[\w.\-]{1,100}\z", RegexOptions.ECMAScript)] private static partial Regex RepoName();
@@ -89,13 +89,61 @@ public static partial class Recomps
 
         if (!ValidRepo(repo)) repo = known?.Repo;
         if (string.IsNullOrEmpty(name) || name.Length > 120) name = known?.Name ?? Path.GetFileName(dir);
+        // En la biblioteca se ve el juego original; el nombre del recomp queda para su ficha
+        var game = known?.Game ?? OriginalName(name);
         string Art(string n) => Path.Combine(dir, "steam-art", n) is var f && File.Exists(f) ? f : null;
         return new Found
         {
-            Source = "recomp", Id = (repo ?? "carpeta:" + Path.GetFileName(dir)).ToLowerInvariant(), Name = name, Dir = dir, Exe = exe, Repo = repo,
+            Source = "recomp", Id = (repo ?? "carpeta:" + Path.GetFileName(dir)).ToLowerInvariant(), Name = game, Recomp = name, Dir = dir, Exe = exe, Repo = repo,
             Version = VersionOf(dir, exe, repo != null && repo.Equals(known?.Repo, StringComparison.OrdinalIgnoreCase) ? known : null),
             Built = new DateTimeOffset(File.GetLastWriteTimeUtc(exe)).ToUnixTimeSeconds(),
-            Cover = Art("portrait.png"), Hero = Art("hero.png"), Logo = Art("logo.png"),
+            Cover = known == null ? Art("portrait.png") : null, Hero = Art("hero.png"), Logo = Art("logo.png"),
+        };
+    }
+
+    [GeneratedRegex(@"[\s:\-–(]*\b(?:static\s+)?(?:recompiled|recompilation|recomp|(?:native\s+)?pc\s+port)\b[\s)]*\z", RegexOptions.IgnoreCase)] private static partial Regex Suffix();
+    public static string OriginalName(string recomp) => Suffix().Replace(recomp, "") is { Length: > 1 } n ? n.Trim() : recomp;
+
+    // ---------- ficha del juego original ----------
+
+    /// Los juegos de consola no están en Steam. Wikipedia tiene su carátula y una descripción, y no pide cuenta.
+    public static async Task<Meta> Original(string game)
+    {
+        const string query = "action=query&redirects=1&format=json&formatversion=2&exintro=1&explaintext=1&titles=";
+        using var en = JsonDocument.Parse(await Net.Http.GetStringAsync("https://en.wikipedia.org/w/api.php?prop=pageimages|langlinks|description|extracts&piprop=original&pilicense=any&lllang=es&" + query + Uri.EscapeDataString(game)));
+        var m = ReadArticle(en.RootElement, out var spanish);
+        if (m == null) return null;
+        if (Lang.Current == "es" && spanish != null)
+        {
+            using var es = JsonDocument.Parse(await Net.Http.GetStringAsync("https://es.wikipedia.org/w/api.php?prop=extracts&" + query + Uri.EscapeDataString(spanish)));
+            if (Article(es.RootElement) is { } a && Str(a, "extract") is { Length: > 40 } text) m.Description = Tidy(text);
+        }
+        if (m.Description != null) m.Description += "\n\n" + Lang.T("Source: Wikipedia (CC BY-SA 4.0).");
+        return m;
+    }
+
+    /// Quita el título en japonés y su pronunciación, que van entre paréntesis en la primera frase.
+    public static string Tidy(string text)
+    {
+        var m = Regex.Match(text, @"\A([^(\n]{1,120}?)\s*\((?>[^()]+|\((?<n>)|\)(?<-n>))*(?(n)(?!))\)");
+        if (m.Success && Regex.IsMatch(m.Value, @"[\u3040-\u30ff\u4e00-\u9fff]")) text = m.Groups[1].Value + text[m.Length..];
+        return text.Replace("\u200b", "").Trim();
+    }
+
+    static JsonElement? Article(JsonElement root) =>
+        root.ValueKind == JsonValueKind.Object && root.TryGetProperty("query", out var q) && q.TryGetProperty("pages", out var p) && p.ValueKind == JsonValueKind.Array && p.GetArrayLength() == 1 && !p[0].TryGetProperty("missing", out _) ? p[0] : null;
+
+    /// Solo vale si el artículo es de un videojuego: un nombre puede coincidir con cualquier otra cosa.
+    public static Meta ReadArticle(JsonElement root, out string spanish)
+    {
+        spanish = null;
+        if (Article(root) is not { } a || Str(a, "description") is not { } about || !about.Contains("video game", StringComparison.OrdinalIgnoreCase)) return null;
+        if (a.TryGetProperty("langlinks", out var l) && l.ValueKind == JsonValueKind.Array && l.GetArrayLength() > 0) spanish = Str(l[0], "title");
+        return new Meta
+        {
+            Description = Str(a, "extract") is { Length: > 40 } t ? Tidy(t) : null,
+            Released = Regex.Match(about, @"\b(19|20)\d\d\b") is { Success: true } y ? y.Value : null,
+            Cover = a.TryGetProperty("original", out var o) && Str(o, "source") is { } u && u.StartsWith("https://upload.wikimedia.org/", StringComparison.Ordinal) ? u : null,
         };
     }
 

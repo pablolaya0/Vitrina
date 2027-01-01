@@ -46,7 +46,8 @@ public class Game
     public string Platform { get; set; }
     public string Website { get; set; }
     public string SteamAppId { get; set; }
-    // Recomps: repositorio en GitHub, versión instalada, fecha de su ejecutable y versión nueva, si la hay
+    // Recomps (Name es el juego original): nombre del recomp, repositorio en GitHub, versión instalada, fecha de su ejecutable y versión nueva, si la hay
+    public string Recomp { get; set; }
     public string Repo { get; set; }
     public string Version { get; set; }
     public long Built { get; set; }

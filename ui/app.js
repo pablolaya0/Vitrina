@@ -112,7 +112,7 @@ function visible() {
   const list = S.games.filter(g =>
     (f.hidden ? g.hidden : !g.hidden) && (!f.fav || g.favorite) && (!f.source || g.source === f.source) && (!f.cat || g.categories.includes(f.cat)) &&
     (f.install === 'all' || g.installed === (f.install === 'yes')) && (!f.status || g.status === f.status) && (!f.genre || g.genres.includes(f.genre)) && (!f.platform || g.platform === f.platform) &&
-    (!q || fold([g.name, ...g.developers, ...g.genres, ...g.categories].join(' ')).includes(q)));
+    (!q || fold([g.name, g.recomp || '', ...g.developers, ...g.genres, ...g.categories].join(' ')).includes(q)));
   const by = { name: () => 0, releaseDate: (a, b) => (b.releaseDate || '').localeCompare(a.releaseDate || '') }[s] ?? ((a, b) => (b[s] || 0) - (a[s] || 0));
   return list.sort((a, b) => by(a, b) || cmp(a.name, b.name));
 }

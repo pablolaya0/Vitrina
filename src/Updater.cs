@@ -163,7 +163,7 @@ public static partial class Updater
 
     static void Space(string at, long bytes)
     {
-        if (new DriveInfo(Path.GetPathRoot(Path.GetFullPath(at))).AvailableFreeSpace < bytes + (300L << 20)) throw new UserError(Lang.T("There isn’t enough free space on the drive to update."));
+        if (new DriveInfo(Path.GetPathRoot(Path.GetFullPath(at))).AvailableFreeSpace < bytes + (300L << 20)) throw new UserError(Lang.T("There isn’t enough free space on the drive."));
     }
 
     // ---------- partidas ----------
@@ -207,6 +207,18 @@ public static partial class Updater
     }
 
     // ---------- instalar y deshacer ----------
+
+    /// Reserva una carpeta nueva para instalar. Si ya tiene algo que no sea una instalación a medias, no se toca.
+    public static void Claim(string dir)
+    {
+        if (Directory.Exists(dir))
+        {
+            Recover(dir);
+            if (Directory.EnumerateFileSystemEntries(dir).Any(e => !Path.GetFileName(e).Equals(Folder, StringComparison.OrdinalIgnoreCase)))
+                throw new UserError(Lang.T("There’s already a folder with files at {0}. If it’s this recomp, add it by choosing its folder.", dir));
+        }
+        Directory.CreateDirectory(dir);
+    }
 
     /// Deja lista la carpeta de trabajo, sin restos de un intento anterior.
     public static string Prepare(string dir)

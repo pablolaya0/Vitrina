@@ -84,7 +84,7 @@ const events = {
   games(d) { S.games = d; for (const id of ui.sel) if (!game(id)) ui.sel.delete(id); if (ui.route === 'game' && !game(ui.gameId)) ui.route = 'library'; side(); keepScroll(render); big.on && big.render(); },
   sessions(d) { S.sessions = d; if (ui.route === 'stats') render(); },
   scan(d) { ui.scanning = d.active; side(); if (!d.active) { if (d.added) toast(d.added === 1 ? tx('1 game added') : tx('{0} games added', d.added)); d.errors?.forEach(e => toast(tx('Couldn’t read {0}', e))); } if (!S.games.length) render(); },
-  recomp(d) { ui.recomp = d.step ? d : null; recompPanel(); },
+  recomp(d) { ui.recomp = d.step ? d : null; recompPanel(); recompRows(); },
   meta(d) { ui.meta = d.left ? d : null; metaLine(); },
 };
 const keepScroll = f => { const v = $('#view'), y = v.scrollTop; f(); v.scrollTop = y; };
@@ -182,7 +182,7 @@ $('#top').addEventListener('click', e => {
   if (k === 'sort') return menu(b, [{ h: tx('Sort by') }, ...Object.entries(SORTS).map(([v, t]) => ({ t, on: S.settings.sort === v, f() { setting({ sort: v }); top_(); render(); } })),
     { h: tx('Group by') }, ...Object.entries(GROUPS).map(([v, t]) => ({ t, on: S.settings.group === v, f() { setting({ group: v }); render(); } }))]);
   if (k === 'filter') return filterMenu(b);
-  if (k === 'add') return menu(b, [{ t: tx('Add a game'), i: 'plus', f: addGame }, { t: tx('Search a folder'), i: 'folder', f: folderDialog }, { t: tx('Set up emulators'), i: 'chip', f: () => go('settings').then(() => $('#emus').scrollIntoView()) }, { t: tx('Refresh library'), i: 'sync', f: () => act('scan') }]);
+  if (k === 'add') return menu(b, [{ t: tx('Add a game'), i: 'plus', f: addGame }, { t: tx('Add a recomp'), i: 'down', f: addRecomp }, { t: tx('Search a folder'), i: 'folder', f: folderDialog }, { t: tx('Set up emulators'), i: 'chip', f: () => go('settings').then(() => $('#emus').scrollIntoView()) }, { t: tx('Refresh library'), i: 'sync', f: () => act('scan') }]);
   call(k);
 });
 $('#top').addEventListener('input', debounce(e => { if (e.target.id !== 'q') return; ui.q = e.target.value; render(); }, 90));
@@ -264,7 +264,7 @@ function library() {
   if (showF) feature();
 }
 
-const play = async g => { if (running(g.id)) return; if (pending_(g)) return review(g); if (!g.installed) return act('install', { id: g.id }); if (await act('launch', { id: g.id })) toast(tx('Opening {0}', g.name)); };
+const play = async g => { if (running(g.id)) return; if (pending_(g)) return review(g); if (!g.installed) return g.source === 'recomp' ? addRecomp() : act('install', { id: g.id }); if (await act('launch', { id: g.id })) toast(tx('Opening {0}', g.name)); };
 /* Lo que llega en una copia restaurada no se ejecuta hasta que el usuario ve qué es y lo permite. */
 const emuOf = g => S.emulators.find(e => e.id === g.emulatorId);
 const pending_ = g => g.needsReview || emuOf(g)?.needsReview;

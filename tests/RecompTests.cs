@@ -129,6 +129,20 @@ static class RecompTests
         var rara = new byte[32]; Check.True(ReferenceEquals(rara, MetadataService.Portrait(rara)));
     }
 
+    [Test] static void Anadir_un_recomp_suelto()
+    {
+        using var t = new Temp();
+        t.Write(@"a\uno\soh.exe", "x"); t.Write(@"b\dos\2ship.exe", "x");
+        var d = new LibraryData(); Library.Merge(d, Recomps.Scan([t.Path("a")]), "recomp", null);
+        Check.Equal(1, Library.Merge(d, Recomps.Scan([], [t.Path(@"b\dos")]), "recomp", null, true).Count); // añadir uno no da por desinstalados los demás
+        Check.True(d.Games.Count == 2 && d.Games.All(g => g.Installed));
+        Library.Merge(d, Recomps.Scan([t.Path("a")], Recomps.Own(d.Games)), "recomp", null); Check.True(d.Games.All(g => g.Installed)); // y se sigue encontrando aunque esté en otro sitio
+        Directory.Delete(t.Path(@"b\dos"), true); Library.Merge(d, Recomps.Scan([t.Path("a")], Recomps.Own(d.Games)), "recomp", null); Check.Equal(1, d.Games.Count(g => g.Installed));
+        Check.Equal(t.Path("a"), Recomps.Home(d.Games)); Check.True(Recomps.Home([]).EndsWith(@"\Games"));
+        Check.True(Recomps.Catalog.All(k => Recomps.ValidRepo(k.Repo) && k.Folder.Length > 0 && k.Folder.IndexOfAny(Path.GetInvalidFileNameChars()) < 0));
+        Check.Equal("DKB Recomp|Mario Kart World Recompiled|Savage Wind|TotK Recomp", string.Join("|", Recomps.Catalog.Where(k => !k.Zip).Select(k => k.Name).Order()));
+    }
+
     [Test] static void Carpetas_donde_se_busca()
     {
         var l = Recomps.Folders([new Game { InstallDir = @"D:\Cosas\Juego A", Exe = @"D:\Cosas\Juego A\a.exe" }, new Game { Exe = @"E:\x.exe" }, new Game { InstallDir = @"\\servidor\x\y" }, new Game { Source = "steam", InstallDir = @"D:\Steam\z" }]);

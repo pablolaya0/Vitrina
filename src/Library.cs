@@ -9,8 +9,8 @@ public static class Library
     public static string Key(string source, string id) => source + ":" + id;
 
     /// Une lo encontrado en una tienda con la biblioteca, respetando lo que haya editado el usuario.
-    /// Devuelve los juegos nuevos.
-    public static List<(Game game, Found found)> Merge(LibraryData data, List<Found> found, string source, Emulator emu)
+    /// Devuelve los juegos nuevos. Partial: "found" no es todo lo que hay, así que lo que falte sigue como está.
+    public static List<(Game game, Found found)> Merge(LibraryData data, List<Found> found, string source, Emulator emu, bool partial = false)
     {
         var added = new List<(Game, Found)>();
         if (source == "recomp") Adopt(data, found);
@@ -48,7 +48,7 @@ public static class Library
             g.PlaytimeSec = Math.Max(g.PlaytimeSec, f.PlaySec);
             g.LastPlayed = Math.Max(g.LastPlayed, f.LastPlayed);
         }
-        foreach (var gone in byKey.Values) gone.Installed = false;
+        if (!partial) foreach (var gone in byKey.Values) gone.Installed = false;
         return added;
     }
 

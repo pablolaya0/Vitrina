@@ -23,7 +23,7 @@ public class Found
     public long Built;
 }
 
-public record ScanOptions(HashSet<string> Disabled, bool Uninstalled, string SteamKey, bool Online = false, List<string> Folders = null);
+public record ScanOptions(HashSet<string> Disabled, bool Uninstalled, string SteamKey, bool Online = false, List<string> Folders = null, List<string> Recomps = null);
 public record ScanOutcome(string Source, List<Found> Games, string Error);
 
 public static partial class Importers
@@ -39,7 +39,7 @@ public static partial class Importers
         ("battlenet", "Battle.net", _ => Task.FromResult(BattleNet())),
         ("riot", "Riot Games", _ => Task.FromResult(Riot())),
         ("itch", "itch.io", _ => Task.FromResult(Itch())),
-        ("recomp", "Recomps", o => Task.FromResult(Recomps.Scan(o.Folders ?? []))),
+        ("recomp", "Recomps", o => Task.FromResult(Recomps.Scan(o.Folders ?? [], o.Recomps))),
     ];
 
     public static async Task<List<ScanOutcome>> Scan(ScanOptions o)

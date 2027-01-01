@@ -114,6 +114,43 @@ async function folderDialog() {
     async ok(f) { const games = $$('[name=g]:checked', f).map(c => l[c.value]); if (games.length && !await act('add', { games })) return false; },
   });
 }
+/* Añadir recomps: instalar uno de los conocidos o elegir la carpeta de uno que ya se tiene */
+const recompStep = w => { const pct = w.total ? Math.floor(w.done / w.total * 100) : 0; return `<p style="margin-bottom:10px">${{ check: tx('Checking the new version…'), download: tx('Downloading… {0}% of {1}', pct, size(w.total) || '0 MB'), install: tx('Installing…') }[w.step]}</p><div class="prog" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${tx('Install')}"><i style="width:${w.step === 'install' ? 100 : pct}%"></i></div>`; };
+function recompRow(k) {
+  const w = ui.recomp?.id === k.repo ? ui.recomp : null, b = (a, t, pri) => `<button type="button" class="btn sm ${pri ? 'pri' : ''}" data-r="${a}">${t}</button>`;
+  return `<div class="res" data-repo="${esc(k.repo)}"><span><b>${esc(k.game)}</b><br><small style="color:var(--dim)">${esc(k.name)} · ${tx('by {0}', esc(k.repo.split('/')[0]))}</small>${w ? `<div style="margin-top:8px">${recompStep(w)}</div>` : ''}</span>${w ? (w.step === 'download' ? b('cancel', tx('Cancel')) : '') : k.id ? b('open', tx('In your library')) : (k.zip ? b('get', tx('Install'), 1) : '') + b('web', tx('View on GitHub'))}</div>`;
+}
+let recompAdd = null; // diálogo abierto: { form, list }
+function recompRows() { if (!recompAdd?.form.isConnected) return; for (const k of recompAdd.list) { const r = $(`[data-repo="${k.repo}"]`, recompAdd.form); if (r && (r._w || ui.recomp?.id === k.repo)) { r.outerHTML = recompRow(k); $(`[data-repo="${k.repo}"]`, recompAdd.form)._w = ui.recomp?.id === k.repo; } } }
+async function addRecomp() {
+  const c = await act('recompCatalog'); if (!c) return;
+  const d = dialog({
+    title: tx('Add a recomp'), w: 660, closed: () => recompAdd = null,
+    body: `<p>${tx('Recomps are console games turned into PC programs by fans. They don’t include the original game: you need your own copy, and the program will ask you for it.')}</p>
+      <div class="res" style="margin:12px 0"><span><b>${tx('I already have one')}</b><br><small style="color:var(--dim)">${tx('Choose its folder and Vitrina will add it.')}</small></span><button type="button" class="btn" data-r="folder">${ic('folder')}${tx('Choose folder')}</button></div>
+      ${field('folder', tx('Install new ones in'), c.folder, { pick: 'folder' })}<div id="rlist">${c.list.map(recompRow).join('')}</div>
+      <p style="color:var(--dim);margin-top:12px">${tx('The ones without an Install button are set up from their own page. Once you’ve done it, add them by choosing their folder.')}</p>`,
+  });
+  recompAdd = { form: d.el, list: c.list }; recompRows();
+  d.el.addEventListener('click', async e => {
+    const b = e.target.closest('[data-r]'); if (!b) return;
+    const k = c.list.find(x => x.repo === b.closest('[data-repo]')?.dataset.repo), a = b.dataset.r;
+    if (a === 'cancel') return act('recompCancel');
+    if (a === 'web') return act('openWeb', { url: `https://github.com/${k.repo}/releases` });
+    if (a === 'open') { d.close(); return openGame(k.id); }
+    if (a === 'folder') {
+      const path = await act('pickFolder'); if (typeof path !== 'string') return;
+      const r = await act('recompAdd', { path }); if (!r) return;
+      d.close(); return r.count === 1 ? openGame(r.id) : toast(tx('{0} recomps added', r.count));
+    }
+    if (a === 'get') installRecomp(k, d.el.elements.folder.value.trim(), d);
+  });
+}
+const installRecomp = (k, folder, parent) => dialog({
+  title: tx('Install {0}', k.name), w: 480, okText: tx('Install'),
+  body: `<p>${tx('Vitrina downloads the file published by {0} on GitHub, checks that it arrived intact and installs it in {1}.', esc(k.repo.split('/')[0]), `<b style="overflow-wrap:anywhere">${esc(folder.replace(/\\+$/, '') + '\\' + k.folder)}</b>`)}</p><p style="margin-top:12px">${tx('To play you need your own copy of {0}. Vitrina doesn’t provide it.', esc(k.game))}</p><p style="color:var(--dim);margin-top:12px">${tx('It’s a program made by fans, not by Vitrina. Install it only if you trust them.')}</p>`,
+  ok: () => { act('recompInstall', { repo: k.repo, folder }).then(r => { if (!r?.id) return; k.id = r.id; toast(tx('{0} is installed.', k.name)); if (recompAdd?.form === parent.el) { parent.close(); openGame(r.id); } }); },
+});
 function catDialog(list) {
   const all = [...new Set(S.games.flatMap(g => g.categories))].sort(cmp);
   dialog({

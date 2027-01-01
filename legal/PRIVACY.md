@@ -23,7 +23,7 @@ Vitrina doesn't connect to the internet on its own until you select "Get started
 - Wikipedia: if you have recomps, it sends the name of each one's original game and receives its description and cover.
 - Wikimedia Commons and Libretro: if you have known recomps, it downloads the original game's logo and a screenshot from them. The address requested includes the name of the game.
 - SteamGridDB: only if you add your key. It sends the key and the name of each recomp's original game, and receives backgrounds, logos and covers.
-- GitHub: if you have recomps, it asks for the latest published version of each one. It sends the name of its repository, which is public. If you press Update, it downloads the new version from there.
+- GitHub: if you have recomps, it asks for the latest published version of each one. It sends the name of its repository, which is public. If you press Update or Install, it downloads the program from there.
 
 With that option off, or if you choose "Not now", connections only happen when you cause them:
 

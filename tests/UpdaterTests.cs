@@ -95,6 +95,20 @@ static class UpdaterTests
         Check.Equal(null, P(h, "a-windows.zip", "b-windows.zip")); Check.Equal(null, P(h, "a-darwin.zip")); Check.Equal(null, P(h, "!a-windows.zip")); Check.Equal(null, P(null, "a-windows.zip")); Check.Equal(null, P("md5:aa", "a-windows.zip")); Check.Equal(null, P(h));
     }
 
+    [Test] static void Instalar_en_una_carpeta_nueva()
+    {
+        using var t = new Temp();
+        var dir = t.Path(@"juegos\Ship of Harkinian"); var zip = Zip(t, "a.zip", ("soh.exe", "MZ uno"), ("soh.o2r", "datos"));
+        void Poner() { Updater.Claim(dir); Updater.Extract(zip, Path.Combine(Updater.Prepare(dir), "new"), "soh.exe", default); Updater.Apply(dir, "soh.exe", null, "9.3.3"); Updater.Clean(dir); }
+        Poner();
+        Check.Equal("soh.exe=MZ uno|soh.o2r=datos", Foto(dir).Replace("\n", "|"));
+        var f = Recomps.Detect(dir); Check.Equal("9.3.3", f.Version); Check.Equal(null, f.Previous); Check.Equal("harbourmasters/shipwright", f.Id);
+        Fails(() => Updater.Claim(dir), "ya hay un juego"); Check.Equal("soh.exe=MZ uno|soh.o2r=datos", Foto(dir).Replace("\n", "|"));
+        // Una instalación que se cortó a medias se retoma desde cero
+        var j = Path.Combine(dir, @".vitrina\update.json"); File.WriteAllText(j, File.ReadAllText(j).Replace("done", "applying"));
+        Poner(); Check.Equal("9.3.3", Recomps.Detect(dir).Version);
+    }
+
     [Test] static void Las_partidas_se_copian_y_se_guardan_las_ultimas()
     {
         using var t = new Temp();

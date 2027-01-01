@@ -62,16 +62,36 @@ public static partial class Recomps
         return [.. list];
     }
 
-    public static List<Found> Scan(IEnumerable<string> folders)
+    /// Own: carpetas de los recomps que ya están en la biblioteca, que pueden estar en cualquier sitio.
+    public static List<Found> Scan(IEnumerable<string> folders, IEnumerable<string> own = null)
     {
         var list = new List<Found>();
-        foreach (var root in folders.Where(Directory.Exists))
-            foreach (var d in Directory.EnumerateDirectories(root, "*", new EnumerationOptions { IgnoreInaccessible = true }).Take(1000))
-                try { if (Detect(d) is { } f) list.Add(f); }
-                catch (Exception ex) { Log.Write($"Recomp {d}: {ex.Message}"); }
+        var dirs = folders.Where(Directory.Exists).SelectMany(root => Directory.EnumerateDirectories(root, "*", new EnumerationOptions { IgnoreInaccessible = true }).Take(1000));
+        foreach (var d in dirs.Concat((own ?? []).Where(Directory.Exists)).Distinct(StringComparer.OrdinalIgnoreCase))
+            try { if (Detect(d) is { } f) list.Add(f); }
+            catch (Exception ex) { Log.Write($"Recomp {d}: {ex.Message}"); }
         // Con varias copias del mismo, la más reciente
         return [.. list.OrderByDescending(f => f.Built).GroupBy(f => f.Id).Select(g => g.First())];
     }
+
+    /// Los recomps de las carpetas que ya están en la biblioteca.
+    public static List<string> Own(IEnumerable<Game> games) => [.. games.Where(g => g.Source == "recomp" && !g.NeedsReview && Path.IsPathFullyQualified(g.InstallDir ?? "") && !g.InstallDir.StartsWith(@"\\")).Select(g => Path.TrimEndingDirectorySeparator(g.InstallDir))];
+
+    // ---------- añadir ----------
+
+    /// Zip: se publica entero, así que Vitrina puede instalarlo. Ninguno trae el juego original: lo pone cada uno.
+    public record Entry(string Repo, string Name, string Game, string Exe, bool Zip)
+    {
+        /// Nombre de la carpeta donde se instala.
+        public string Folder => string.Concat(Name.Where(c => !Path.GetInvalidFileNameChars().Contains(c)));
+    }
+
+    public static List<Entry> Catalog => [.. List.Select(k => new Entry(k.Repo, k.Name, k.Game, k.Exe, k.How == "zip")).OrderBy(k => k.Game, StringComparer.OrdinalIgnoreCase)];
+
+    /// Donde el usuario ya tiene más recomps o, si no tiene ninguno, su carpeta Games.
+    public static string Home(IEnumerable<Game> games) =>
+        Own(games).Select(Path.GetDirectoryName).Where(Directory.Exists).GroupBy(d => d, StringComparer.OrdinalIgnoreCase).OrderByDescending(g => g.Count()).FirstOrDefault()?.Key
+        ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Games");
 
     public static Found Detect(string dir)
     {

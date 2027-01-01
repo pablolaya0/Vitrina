@@ -97,6 +97,9 @@ public class Bridge
 
             case "launch": await Launcher.Launch(G(a)); return null;
             case "approve": { var g = G(a); Library.Approve(_store.Data, g); _store.Save(); Emit("game", g); return _store.Data.Emulators; }
+            case "recompCatalog": return new { folder = Recomps.Home(_store.Data.Games), list = Recomps.Catalog.Select(k => new { k.Repo, k.Name, k.Game, k.Zip, k.Folder, id = _store.Data.Games.FirstOrDefault(g => g.Installed && k.Repo.Equals(g.Repo, StringComparison.OrdinalIgnoreCase))?.Id }) };
+            case "recompInstall": return await InstallRecomp(Str(a, "repo"), Str(a, "folder"));
+            case "recompAdd": return await AddRecomp(Str(a, "path"));
             case "recompUpdate": return await UpdateRecomp(Reviewed(a));
             case "recompCancel": _updating?.stop.Cancel(); return null;
             case "recompUndo": return await UndoRecomp(Reviewed(a));
@@ -396,10 +399,10 @@ public class Bridge
         try
         {
             // Una actualización que se quedó a medias se deshace antes de mirar las carpetas
-            foreach (var g in _store.Data.Games.Where(g => g.Source == "recomp" && !g.NeedsReview && g.Id != _updating?.id && Directory.Exists(g.InstallDir)).ToList())
+            foreach (var g in _store.Data.Games.Where(g => g.Source == "recomp" && !g.NeedsReview && g.Id != _updating?.id && g.Repo != _updating?.id && Directory.Exists(g.InstallDir)).ToList())
                 try { if (await Task.Run(() => Updater.Recover(g.InstallDir))) Log.Write($"{g.Recomp}: se ha deshecho una actualización a medias"); }
                 catch (Exception ex) { Log.Write($"{g.Recomp}: {ex.Message}"); }
-            var outcomes = await Importers.Scan(new([.. _store.Settings.DisabledSources], _store.Settings.ImportUninstalled, _store.Settings.WelcomeDone ? _store.SteamKey : null, _store.Online, Recomps.Folders(_store.Data.Games)));
+            var outcomes = await Importers.Scan(new([.. _store.Settings.DisabledSources], _store.Settings.ImportUninstalled, _store.Settings.WelcomeDone ? _store.SteamKey : null, _store.Online, Recomps.Folders(_store.Data.Games), Recomps.Own(_store.Data.Games)));
             foreach (var o in outcomes)
                 if (o.Error != null) errors.Add($"{Importers.All.First(s => s.id == o.Source).name}: {o.Error}");
                 else added += Merge(o.Games, o.Source, null);
@@ -486,13 +489,7 @@ public class Bridge
             var work = await Task.Run(() => Updater.Prepare(dir));
             try
             {
-                long shown = 0;
-                var progress = new Progress<long>(n => { if (n - shown > asset.Size / 100 || n == asset.Size) { shown = n; Step("download", n, asset.Size); } });
-                Step("download", 0, asset.Size);
-                var zip = Path.Combine(work, "download.zip");
-                await Task.Run(() => Updater.Download(asset, zip, ((IProgress<long>)progress).Report, stop), stop);
-                Step("install");
-                await Task.Run(() => Updater.Extract(zip, Path.Combine(work, "new"), exe, stop), stop);
+                await Fetch(asset, work, exe, Step, stop);
                 await Task.Run(() => Updater.CopySaves(dir, Recomps.Outside(g), NewCopy(g)), stop);
                 // A partir de aquí ya no se cancela: o termina o se deshace
                 await Task.Run(() => Updater.Apply(dir, exe, now.Version, latest.tag), stop);
@@ -503,6 +500,73 @@ public class Bridge
             g.UpdateChecked = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             return new { version = g.Version };
         });
+    }
+
+    static async Task Fetch(Updater.Asset asset, string work, string exe, Action<string, long, long> step, CancellationToken stop)
+    {
+        long shown = 0;
+        var progress = new Progress<long>(n => { if (n - shown > asset.Size / 100 || n == asset.Size) { shown = n; step("download", n, asset.Size); } });
+        step("download", 0, asset.Size);
+        var zip = Path.Combine(work, "download.zip");
+        await Task.Run(() => Updater.Download(asset, zip, ((IProgress<long>)progress).Report, stop), stop);
+        step("install", 0, 0);
+        await Task.Run(() => Updater.Extract(zip, Path.Combine(work, "new"), exe, stop), stop);
+    }
+
+    // ---------- añadir recomps ----------
+
+    /// Instala en una carpeta nueva uno de los que Vitrina conoce. Si algo falla o se cancela, la carpeta se quita.
+    async Task<object> InstallRecomp(string repo, string folder)
+    {
+        if (Recomps.Catalog.FirstOrDefault(k => k.Zip && k.Repo == repo) is not { } k) throw new UserError(Lang.T("Vitrina can’t install this recomp. Download it from GitHub."));
+        if (!Path.IsPathFullyQualified(folder ?? "") || folder.StartsWith(@"\\")) throw new UserError(Lang.T("Choose a folder on this PC."));
+        if (_updating != null) throw new UserError(Lang.T("Another recomp is being updated. Wait for it to finish."));
+        void Step(string step, long done = 0, long total = 0) => Emit("recomp", new { id = k.Repo, step, done, total });
+        using var stop = new CancellationTokenSource();
+        _updating = (k.Repo, stop);
+        var (dir, ours) = (Path.Combine(folder, k.Folder), false);
+        try
+        {
+            Step("check");
+            using var releases = await Recomps.Releases(k.Repo);
+            if (Recomps.Latest(releases.RootElement) is not { } latest) throw new UserError(Lang.T("Vitrina can’t install this recomp. Download it from GitHub."));
+            var asset = Updater.Pick(releases.RootElement, k.Repo, latest.tag);
+            await Task.Run(() => Updater.Claim(dir));
+            ours = true;
+            await Fetch(asset, await Task.Run(() => Updater.Prepare(dir)), k.Exe, Step, stop.Token);
+            await Task.Run(() => { Updater.Apply(dir, k.Exe, null, latest.tag); Updater.Clean(dir); });
+            var found = await Task.Run(() => Recomps.Detect(dir)) ?? throw new UserError(Lang.T("The downloaded file isn’t laid out as expected. Nothing has been changed."));
+            ours = false;
+            Log.Write($"{k.Name}: instalado {latest.tag}");
+            return new { id = Keep([found]) };
+        }
+        catch (OperationCanceledException) when (stop.IsCancellationRequested) { return new { id = (string)null }; }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException) { Log.Write($"{k.Name}: {ex}"); throw new UserError(Lang.T("Windows won’t let Vitrina write in that folder. Choose another one.")); }
+        finally
+        {
+            if (ours) try { await Task.Run(() => Directory.Delete(dir, true)); } catch (Exception ex) { Log.Write($"Limpieza de {dir}: {ex.Message}"); }
+            _updating = null;
+            Emit("recomp", new { id = k.Repo, step = (string)null });
+        }
+    }
+
+    /// Añade el recomp de esa carpeta o, si no lo es, los que tenga dentro.
+    async Task<object> AddRecomp(string path)
+    {
+        var found = await Task.Run(() => Recomps.Scan([], [path]) is { Count: > 0 } one ? one : Recomps.Scan([path]));
+        if (found.Count == 0) throw new UserError(Lang.T("Vitrina doesn’t recognize any recomp in that folder. You can add it with “Add a game”."));
+        return new { id = Keep(found), count = found.Count };
+    }
+
+    /// Guarda en la biblioteca lo que el usuario ha pedido añadir, aunque antes lo hubiera quitado. Devuelve el primero.
+    string Keep(List<Found> found)
+    {
+        foreach (var f in found) _store.Data.Ignored.Remove(Library.Key("recomp", f.Id));
+        Merge(found, "recomp", null, true);
+        _store.Save();
+        EmitGames();
+        QueueMissingMeta();
+        return _store.Data.Games.First(g => g.Source == "recomp" && g.SourceId == found[0].Id).Id;
     }
 
     async Task<object> UndoRecomp(Game g) => await Exclusive<object>(g, async _ =>
@@ -533,9 +597,9 @@ public class Bridge
         ShellOpen("explorer.exe", $"\"{SavesDir(g)}\"");
     }
 
-    int Merge(List<Found> found, string source, Emulator emu)
+    int Merge(List<Found> found, string source, Emulator emu, bool partial = false)
     {
-        var added = Library.Merge(_store.Data, found, source, emu);
+        var added = Library.Merge(_store.Data, found, source, emu, partial);
         if (added.Count > 0) _ = Later(() => SaveArt(added));
         return added.Count;
     }

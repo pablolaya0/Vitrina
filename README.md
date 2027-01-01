@@ -34,7 +34,7 @@ Code comments are in Spanish.
 | `src/Recomps.cs` | Recomp detection, details of the original game and new-version notices |
 | `src/GridDb.cs` | Backgrounds, logos and covers from SteamGridDB |
 | `src/FreeArt.cs` | Logos and screenshots from Wikimedia Commons and Libretro, no key needed |
-| `src/Updater.cs` | Recomp updates from GitHub, save copies and rollback |
+| `src/Updater.cs` | Recomp installs and updates from GitHub, save copies and rollback |
 | `src/Launcher.cs` | Launching and play time, by watching the processes in the game's folder |
 | `src/Metadata.cs` | Details and images from Steam's public store |
 | `src/Library.cs` | Library rules: merging with stores and items pending review |

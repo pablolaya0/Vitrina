@@ -225,7 +225,12 @@ public class Store
     static void WriteAtomic(string file, string text)
     {
         var tmp = file + ".tmp";
-        File.WriteAllText(tmp, text);
+        // Sin llevarlo al disco antes de cambiar el nombre, un apagón puede dejar el archivo lleno de ceros.
+        using (var f = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None))
+        {
+            f.Write(System.Text.Encoding.UTF8.GetBytes(text));
+            f.Flush(true);
+        }
         File.Move(tmp, file, true);
     }
 

@@ -8,7 +8,7 @@ Vitrina runs on your computer. It has no accounts, advertising or usage statisti
 
 Your library, notes, categories, play time, images, settings, daily backups and an error log, which may contain game names and paths from your PC, are stored in %APPDATA%\Vitrina (or in the Datos folder if you use the portable version). That log isn't sent to anyone.
 
-If you add your Steam API key, it is encrypted with your Windows account and isn't included in backups.
+If you add your Steam or SteamGridDB API key, it is encrypted with your Windows account and isn't included in backups.
 
 ## What it reads
 
@@ -21,7 +21,8 @@ Vitrina doesn't connect to the internet on its own until you select "Get started
 - Steam (Valve): it sends your games' names or their Steam number, and receives names, details and images. Requests are made in Vitrina's language: for the United States region in English and for the Spain region in Spanish.
 - Epic Games and itch.io: it downloads the covers of the games you have from those stores, from the address the store itself provides.
 - Wikipedia: if you have recomps, it sends the name of each one's original game and receives its description and cover.
-- GitHub: if you have recomps, it asks for the latest published version of each one. It sends the name of its repository, which is public.
+- SteamGridDB: only if you add your key. It sends the key and the name of each recomp's original game, and receives backgrounds, logos and covers.
+- GitHub: if you have recomps, it asks for the latest published version of each one. It sends the name of its repository, which is public. If you press Update, it downloads the new version from there.
 
 With that option off, or if you choose "Not now", connections only happen when you cause them:
 

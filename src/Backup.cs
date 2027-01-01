@@ -31,9 +31,9 @@ public static partial class Backup
         {
             void Json(string name, object o) { using var s = zip.CreateEntry(name).Open(); JsonSerializer.Serialize(s, o, Store.Json); }
             Json("library.json", data);
-            // La clave de Steam no viaja en la copia: solo sirve en este equipo.
+            // Las claves no viajan en la copia: solo sirven en este equipo.
             var clean = JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(settings, Store.Json), Store.Json);
-            clean.SteamKeyProtected = null;
+            clean.SteamKeyProtected = clean.GridKeyProtected = null;
             Json("settings.json", clean);
             foreach (var f in Directory.EnumerateFiles(mediaDir, "*", SearchOption.AllDirectories))
                 zip.CreateEntryFromFile(f, "media/" + Path.GetRelativePath(mediaDir, f).Replace('\\', '/'), CompressionLevel.NoCompression);
@@ -129,7 +129,7 @@ public static partial class Backup
     static void Clean(Settings s)
     {
         var def = new Settings();
-        s.SteamKeyProtected = null;
+        s.SteamKeyProtected = s.GridKeyProtected = null;
         if (s.Accent == null || !Color().IsMatch(s.Accent)) s.Accent = def.Accent;
         s.Theme = s.Theme == "light" ? "light" : "dark";
         s.View = s.View == "list" ? "list" : "grid";

@@ -81,6 +81,23 @@ static class RecompTests
         Check.Equal(null, M("""{"description":"video game","original":{"source":"https://otro.example/x.jpg"}}""", out _).Cover);
     }
 
+    [Test] static void Imagenes_de_SteamGridDB()
+    {
+        var pedido = new List<string>();
+        Func<string, Task<JsonDocument>> Api(string buscar, string fondos) => p =>
+        {
+            pedido.Add(p);
+            return Task.FromResult(p.StartsWith("search/") ? JsonDocument.Parse(buscar) : p.StartsWith("heroes/") ? JsonDocument.Parse(fondos)
+                : p.Contains("styles=official") ? null : JsonDocument.Parse($$"""{"success":true,"data":[{"id":1,"url":"https://cdn2.steamgriddb.com/{{p.Split('/')[0]}}/a.png"}]}"""));
+        };
+        const string hay = """{"data":[{"id":5,"name":"The Legend of Zelda: Twilight Princess HD"},{"id":7,"name":"The Legend of Zelda - Twilight Princess"}]}""";
+        var a = GridDb.Find("The Legend of Zelda: Twilight Princess", Api(hay, """{"data":[{"url":"https://malo.example/x.png"},{"url":"http://cdn2.steamgriddb.com/x.png"},{"url":"https://cdn2.steamgriddb.com/hero/b.png"}]}""")).Result;
+        Check.Equal("https://cdn2.steamgriddb.com/hero/b.png", a.Hero); Check.Equal("https://cdn2.steamgriddb.com/grids/a.png", a.Cover); Check.Equal("https://cdn2.steamgriddb.com/logos/a.png", a.Logo);
+        Check.True(pedido.Skip(1).All(p => p.Contains("/game/7?") && p.Contains("nsfw=false")));
+        pedido.Clear(); Check.Equal(null, GridDb.Find("Mario Kart 64", Api(hay, "{}")).Result); Check.Equal(1, pedido.Count);
+        Check.Equal(null, GridDb.Find("X", Api("""{"data":null}""", "{}")).Result);
+    }
+
     [Test] static void Las_cajas_apaisadas_se_ven_enteras()
     {
         static byte[] Png(int w, int h)

@@ -47,16 +47,16 @@ static class BackupTests
         Check.Equal(1, new Store(b.Dir).Data.Games.Count);
     }
 
-    [Test] static void La_clave_de_Steam_no_viaja_y_la_local_se_conserva()
+    [Test] static void Las_claves_no_viajan_y_las_locales_se_conservan()
     {
         using var t = new Temp();
-        var s = new Store(t.Path("a\\x")[..^2]) { SteamKey = "local" };
+        var s = new Store(t.Path("a\\x")[..^2]) { SteamKey = "local", GridKey = "otra" };
         s.Data.Games.Add(Steam());
         s.Export(t.Path("c.zip"));
         using (var zip = ZipFile.OpenRead(t.Path("c.zip")))
-        using (var r = new StreamReader(zip.GetEntry("settings.json").Open())) Check.False(r.ReadToEnd().Contains("steamKey", StringComparison.OrdinalIgnoreCase));
+        using (var r = new StreamReader(zip.GetEntry("settings.json").Open())) { var x = r.ReadToEnd(); Check.False(x.Contains("steamKey", StringComparison.OrdinalIgnoreCase) || x.Contains("gridKey", StringComparison.OrdinalIgnoreCase)); }
         s.Import(t.Path("c.zip"));
-        Check.Equal("local", s.SteamKey);
+        Check.Equal("local", s.SteamKey); Check.Equal("otra", s.GridKey); Check.False(s.Settings.GridKeyProtected.Contains("otra"));
     }
 
     [Test] static void Lo_que_ya_estaba_igual_en_este_equipo_no_se_revisa()

@@ -22,6 +22,7 @@ public class Running
 public class Launcher(Store store)
 {
     public readonly List<Running> Active = [];
+    public Func<Game, bool> Busy;
     public event Action Changed;
     public event Action<Game> Started, Ended;
 
@@ -32,6 +33,7 @@ public class Launcher(Store store)
 
     public async Task Launch(Game g)
     {
+        if (Busy?.Invoke(g) == true) throw new UserError(Lang.T("That game is being updated. Wait for it to finish."));
         if (Active.Any(r => r.GameId == g.Id)) throw new UserError(Lang.T("That game is already running."));
         Library.RequireReviewed(store.Data, g);
         var emu = g.EmulatorId != null ? store.Data.Emulators.FirstOrDefault(e => e.Id == g.EmulatorId) : null;
@@ -202,7 +204,7 @@ public class Launcher(Store store)
         return dir + "\\";
     }
 
-    static HashSet<int> ProcessesIn(string dir)
+    internal static HashSet<int> ProcessesIn(string dir)
     {
         var set = new HashSet<int>();
         if (dir == null) return set;

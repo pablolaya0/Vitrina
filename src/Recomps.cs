@@ -13,22 +13,30 @@ namespace Vitrina;
 public static partial class Recomps
 {
     /// Marker: archivo que tiene que acompañar al ejecutable cuando su nombre no basta. VersionFile y VersionPattern: dónde apunta su versión.
-    record Known(string Exe, string Name, string Game, string Repo, string[] Marker = null, string VersionFile = null, string VersionPattern = null);
+    record Known(string Exe, string Name, string Game, string Repo, string[] Marker = null, string VersionFile = null, string VersionPattern = null)
+    {
+        /// Cómo se actualiza. zip: se publica entero en un ZIP. tool: trae un programa aparte que lo actualiza (Tool). self: se actualiza desde el propio juego.
+        /// setup: hay que repetir su instalador con la copia del juego del usuario, porque el programa se genera en su PC.
+        public string How = "zip", Tool;
+        /// Carpetas de partidas fuera de la del juego.
+        public string[] Outside = [];
+    }
+
 
     static readonly Known[] List =
     [
-        new("dkb.exe", "DKB Recomp", "Donkey Kong Bananza", "Lucas-blip-png/dkb-pc-recomp", ["dkb_xlate.exe", "dkb-install.json"], "dkb-install.json", @"""release""\s*:\s*""(\d[\w.\-]*)"),
-        new("totk.exe", "TotK Recomp", "The Legend of Zelda: Tears of the Kingdom", "valentderah/totk-pc-recomp", ["totk_xlate.exe", "totk-install.json"], "totk-install.json", @"""release""\s*:\s*""(\d[\w.\-]*)"),
-        new("mkw.exe", "Mario Kart World Recompiled", "Mario Kart World", "adriadam10/mkw-recomp", ["mkwgame.dll", "mkw.ini"], "recomplauncher.json", @"""--port""\s*,\s*""(\d[\w.\-]*)"),
-        new("savagewind.exe", "Savage Wind", "The Legend of Zelda: Breath of the Wild", "Revivedx/SavageWindRecomp", null, "sw-manifest.txt", @"(?m)^version (\d[\w.\-]*)"),
-        new("dusklight.exe", "Dusklight", "The Legend of Zelda: Twilight Princess", "TwilitRealm/dusklight"),
+        new("dkb.exe", "DKB Recomp", "Donkey Kong Bananza", "Lucas-blip-png/dkb-pc-recomp", ["dkb_xlate.exe", "dkb-install.json"], "dkb-install.json", @"""release""\s*:\s*""(\d[\w.\-]*)") { How = "setup" },
+        new("totk.exe", "TotK Recomp", "The Legend of Zelda: Tears of the Kingdom", "valentderah/totk-pc-recomp", ["totk_xlate.exe", "totk-install.json"], "totk-install.json", @"""release""\s*:\s*""(\d[\w.\-]*)") { How = "setup" },
+        new("mkw.exe", "Mario Kart World Recompiled", "Mario Kart World", "adriadam10/mkw-recomp", ["mkwgame.dll", "mkw.ini"], "recomplauncher.json", @"""--port""\s*,\s*""(\d[\w.\-]*)") { How = "self" },
+        new("savagewind.exe", "Savage Wind", "The Legend of Zelda: Breath of the Wild", "Revivedx/SavageWindRecomp", null, "sw-manifest.txt", @"(?m)^version (\d[\w.\-]*)") { How = "tool", Tool = "Savage Wind Configuration.exe" },
+        new("dusklight.exe", "Dusklight", "The Legend of Zelda: Twilight Princess", "TwilitRealm/dusklight") { Outside = [@"{roaming}\TwilitRealm\Dusklight"] },
         new("ghostship.exe", "Ghostship", "Super Mario 64", "HarbourMasters/Ghostship", ["ghostship.o2r"]),
         new("soh.exe", "Ship of Harkinian", "The Legend of Zelda: Ocarina of Time", "HarbourMasters/Shipwright"),
         new("2ship.exe", "2 Ship 2 Harkinian", "The Legend of Zelda: Majora's Mask", "2ship2harkinian/2ship2harkinian"),
         new("starship.exe", "Starship", "Star Fox 64", "HarbourMasters/Starship", ["starship.o2r", "starship.otr"]),
         new("spaghettify.exe", "SpaghettiKart", "Mario Kart 64", "HarbourMasters/SpaghettiKart"),
-        new("zelda64recompiled.exe", "Zelda 64: Recompiled", "The Legend of Zelda: Majora's Mask", "Zelda64Recomp/Zelda64Recomp"),
-        new("unleashedrecomp.exe", "Unleashed Recompiled", "Sonic Unleashed", "hedge-dev/UnleashedRecomp"),
+        new("zelda64recompiled.exe", "Zelda 64: Recompiled", "The Legend of Zelda: Majora's Mask", "Zelda64Recomp/Zelda64Recomp") { Outside = [@"{local}\Zelda64Recompiled"] },
+        new("unleashedrecomp.exe", "Unleashed Recompiled", "Sonic Unleashed", "hedge-dev/UnleashedRecomp") { Outside = [@"{local}\UnleashedRecomp\save"] },
     ];
 
     [GeneratedRegex(@"\A[A-Za-z0-9][\w\-]{0,60}/[\w.\-]{1,100}\z", RegexOptions.ECMAScript)] private static partial Regex RepoName();
@@ -92,14 +100,22 @@ public static partial class Recomps
         // En la biblioteca se ve el juego original; el nombre del recomp queda para su ficha
         var game = known?.Game ?? OriginalName(name);
         string Art(string n) => Path.Combine(dir, "steam-art", n) is var f && File.Exists(f) ? f : null;
+        var official = repo != null && repo.Equals(known?.Repo, StringComparison.OrdinalIgnoreCase) ? known : null;
+        var ours = Updater.Installed(dir, exe);
         return new Found
         {
             Source = "recomp", Id = (repo ?? "carpeta:" + Path.GetFileName(dir)).ToLowerInvariant(), Name = game, Recomp = name, Dir = dir, Exe = exe, Repo = repo,
-            Version = VersionOf(dir, exe, repo != null && repo.Equals(known?.Repo, StringComparison.OrdinalIgnoreCase) ? known : null),
+            Version = ours?.version ?? VersionOf(dir, exe, official), Previous = ours?.previous,
+            How = official == null ? null : official.Tool != null && !File.Exists(Path.Combine(dir, official.Tool)) ? "setup" : official.How,
             Built = new DateTimeOffset(File.GetLastWriteTimeUtc(exe)).ToUnixTimeSeconds(),
             Cover = known == null ? Art("portrait.png") : null, Hero = Art("hero.png"), Logo = Art("logo.png"),
         };
     }
+
+    static Known Of(Game g) => List.FirstOrDefault(k => k.Repo.Equals(g.Repo, StringComparison.OrdinalIgnoreCase));
+    public static string Tool(Game g) => Of(g)?.Tool is { } t ? Path.Combine(g.InstallDir, t) : null;
+    public static string[] Outside(Game g) => [.. (Of(g)?.Outside ?? []).Select(p => p
+        .Replace("{roaming}", Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData)).Replace("{local}", Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)))];
 
     [GeneratedRegex(@"[\s:\-–(]*\b(?:static\s+)?(?:recompiled|recompilation|recomp|(?:native\s+)?pc\s+port)\b[\s)]*\z", RegexOptions.IgnoreCase)] private static partial Regex Suffix();
     public static string OriginalName(string recomp) => Suffix().Replace(recomp, "") is { Length: > 1 } n ? n.Trim() : recomp;
@@ -211,9 +227,11 @@ public static partial class Recomps
     public static bool IsNewer((string tag, long at) latest, string version, long built) =>
         Compare(latest.tag, version) is { } c ? c > 0 : built > 0 && latest.at > built + 2 * 86400;
 
+    public static async Task<JsonDocument> Releases(string repo) => JsonDocument.Parse(await Net.Http.GetStringAsync($"https://api.github.com/repos/{repo}/releases?per_page=15"));
+
     public static async Task<(string tag, long at)?> Ask(string repo)
     {
-        using var doc = JsonDocument.Parse(await Net.Http.GetStringAsync($"https://api.github.com/repos/{repo}/releases?per_page=15"));
+        using var doc = await Releases(repo);
         return Latest(doc.RootElement);
     }
 

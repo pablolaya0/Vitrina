@@ -51,9 +51,15 @@ public class Game
     public string Repo { get; set; }
     public string Version { get; set; }
     public long Built { get; set; }
+    /// Cómo se actualiza (zip, tool, self, setup) y versión a la que se puede volver.
+    public string How { get; set; }
+    public string Previous { get; set; }
     public string Update { get; set; }
     public string UpdateSkipped { get; set; }
     public long UpdateChecked { get; set; }
+    /// Ya se buscaron sus imágenes en SteamGridDB. AutoCover: carátula puesta por Vitrina, que se puede mejorar; la que elige el usuario no se toca.
+    public bool ArtFetched { get; set; }
+    public string AutoCover { get; set; }
     public bool MetaFetched { get; set; }
     /// El usuario cambió cómo se lanza: la importación no lo sobrescribe.
     public bool CustomLaunch { get; set; }
@@ -129,6 +135,7 @@ public class Settings
     public bool ImportUninstalled { get; set; } = true;
     public List<string> DisabledSources { get; set; } = [];
     public string SteamKeyProtected { get; set; }
+    public string GridKeyProtected { get; set; }
     public int[] Window { get; set; }
     public bool Maximized { get; set; }
 }
@@ -255,6 +262,7 @@ public class Store
         Flush();
         if (File.Exists(LibFile)) File.Copy(LibFile, LibFile + ".antes-de-restaurar", true);
         settings.SteamKeyProtected = Settings.SteamKeyProtected;
+        settings.GridKeyProtected = Settings.GridKeyProtected;
         settings.Window = Settings.Window;
         settings.WelcomeDone = Settings.WelcomeDone;
         settings.Language = Settings.Language;
@@ -262,17 +270,18 @@ public class Store
         Flush();
     }
 
-    public string SteamKey
+    public string SteamKey { get => Open(Settings.SteamKeyProtected); set => Settings.SteamKeyProtected = Seal(value); }
+    public string GridKey { get => Open(Settings.GridKeyProtected); set => Settings.GridKeyProtected = Seal(value); }
+
+    // Cifradas con la cuenta de Windows: en otro equipo o con otro usuario no sirven
+    static string Open(string key)
     {
-        get
-        {
-            if (string.IsNullOrEmpty(Settings.SteamKeyProtected)) return null;
-            try { return Encoding.UTF8.GetString(ProtectedData.Unprotect(Convert.FromBase64String(Settings.SteamKeyProtected), null, DataProtectionScope.CurrentUser)); }
-            catch { return null; }
-        }
-        set => Settings.SteamKeyProtected = string.IsNullOrWhiteSpace(value) ? null
-            : Convert.ToBase64String(ProtectedData.Protect(Encoding.UTF8.GetBytes(value.Trim()), null, DataProtectionScope.CurrentUser));
+        if (string.IsNullOrEmpty(key)) return null;
+        try { return Encoding.UTF8.GetString(ProtectedData.Unprotect(Convert.FromBase64String(key), null, DataProtectionScope.CurrentUser)); }
+        catch { return null; }
     }
+    static string Seal(string key) => string.IsNullOrWhiteSpace(key) ? null
+        : Convert.ToBase64String(ProtectedData.Protect(Encoding.UTF8.GetBytes(key.Trim()), null, DataProtectionScope.CurrentUser));
 }
 
 /// Error con un mensaje pensado para mostrarse tal cual al usuario.

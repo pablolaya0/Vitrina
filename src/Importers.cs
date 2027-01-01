@@ -19,7 +19,7 @@ public class Found
     public long Size, PlaySec, LastPlayed;
     public List<string> Developers = [], Publishers = [], Categories = [];
     public int Metacritic;
-    public string Recomp, Repo, Version;
+    public string Recomp, Repo, Version, Previous, How;
     public long Built;
 }
 

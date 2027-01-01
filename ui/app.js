@@ -84,6 +84,7 @@ const events = {
   games(d) { S.games = d; for (const id of ui.sel) if (!game(id)) ui.sel.delete(id); if (ui.route === 'game' && !game(ui.gameId)) ui.route = 'library'; side(); keepScroll(render); big.on && big.render(); },
   sessions(d) { S.sessions = d; if (ui.route === 'stats') render(); },
   scan(d) { ui.scanning = d.active; side(); if (!d.active) { if (d.added) toast(d.added === 1 ? tx('1 game added') : tx('{0} games added', d.added)); d.errors?.forEach(e => toast(tx('Couldn’t read {0}', e))); } if (!S.games.length) render(); },
+  recomp(d) { ui.recomp = d.step ? d : null; recompPanel(); },
   meta(d) { ui.meta = d.left ? d : null; metaLine(); },
 };
 const keepScroll = f => { const v = $('#view'), y = v.scrollTop; f(); v.scrollTop = y; };
@@ -304,6 +305,7 @@ function gameMenu(at, g) {
     { t: tx('Change status'), i: 'check', f: () => menu(at, Object.entries(STATUS).map(([v, t]) => ({ t, on: g.status === v, f: () => patch(g, { status: v }) }))) },
     { t: tx('Categories'), i: 'tag', f: () => catDialog([g]) }, { t: tx('Edit'), i: 'edit', f: () => editGame(g) }, { hr: 1 },
     g.installed && { t: tx('Open folder'), i: 'folder', f: () => act('openFolder', { id: g.id }) },
+    g.recomp && { t: tx('Open save copies'), i: 'folder', f: () => act('recompSaves', { id: g.id }) },
     { t: tx('Create shortcut'), i: 'link', f: async () => await act('shortcut', { id: g.id }) && toast(tx('Shortcut created on the desktop')) },
     ui.route === 'library' && { t: tx('Select'), i: 'check', f: () => toggleSel(g.id) },
     { t: g.hidden ? tx('Unhide') : tx('Hide'), i: 'hide', f: () => patch(g, { hidden: !g.hidden }).then(render) },

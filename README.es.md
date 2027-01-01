@@ -30,6 +30,8 @@ No cubren la interfaz ni las tiendas que se leen del registro de Windows: GOG, U
 | `src/Bridge.cs` | Métodos que llama la interfaz, fusión de la biblioteca, cola de metadatos |
 | `src/Importers.cs`, `src/SteamFiles.cs` | Steam, Epic, GOG, Xbox, Ubisoft, EA, Battle.net, Riot, itch.io, carpetas y ROMs |
 | `src/Recomps.cs` | Detección de recomps, ficha del juego original y aviso de versiones nuevas |
+| `src/GridDb.cs` | Fondos, logotipos y carátulas de SteamGridDB |
+| `src/Updater.cs` | Actualización de recomps desde GitHub, copia de partidas y vuelta atrás |
 | `src/Launcher.cs` | Lanzamiento y tiempo jugado, observando los procesos de la carpeta del juego |
 | `src/Metadata.cs` | Fichas e imágenes desde la tienda pública de Steam |
 | `src/Library.cs` | Reglas de la biblioteca: fusión con las tiendas y elementos pendientes de revisión |
@@ -53,11 +55,11 @@ Si añades un campo a `Game` que influya en qué se ejecuta, inclúyelo en `Back
 
 Todo se guarda en `%APPDATA%\Vitrina`. Con un archivo vacío `portable.txt` junto al `.exe`, se guarda en `Datos`, a su lado.
 La app no se conecta por su cuenta hasta que se acepta la bienvenida. Después consulta Steam (nombres, fichas e imágenes) y descarga carátulas de Epic e itch.io, consulta Wikipedia y GitHub para los recomps, salvo que se desactive en Ajustes. Los detalles están en la [política de privacidad](legal/PRIVACIDAD.md).
-La clave opcional de la API de Steam se cifra con tu cuenta de Windows.
+Las claves opcionales de Steam y SteamGridDB se cifran con tu cuenta de Windows.
 
 ## Beta
 
-- [Notas de la versión 0.9.1](docs/notas/0.9.1.es.md)
+- [Notas de la versión 0.10.0](docs/notas/0.10.0.es.md)
 - [Lista de pruebas](docs/PRUEBAS-BETA.md), para quien quiera ayudar a probarla
 
 ## Licencia

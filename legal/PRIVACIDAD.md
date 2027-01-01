@@ -8,7 +8,7 @@ Vitrina funciona en tu ordenador. No tiene cuentas, publicidad ni estadísticas 
 
 En %APPDATA%\Vitrina (o en la carpeta Datos, si usas la versión portátil) se guardan tu biblioteca, tus notas, tus categorías, el tiempo jugado, las imágenes, los ajustes, copias diarias y un registro de errores que puede contener nombres de juegos y rutas de tu equipo. Ese registro no se envía a nadie.
 
-Si añades tu clave de la API de Steam, se guarda cifrada con tu cuenta de Windows y no se incluye en las copias de seguridad.
+Si añades tu clave de la API de Steam o la de SteamGridDB, se guardan cifradas con tu cuenta de Windows y no se incluyen en las copias de seguridad.
 
 ## Qué lee
 
@@ -21,7 +21,8 @@ Vitrina no se conecta por su cuenta a internet hasta que pulsas «Empezar» en l
 - Steam (Valve): envía los nombres de tus juegos o su número en Steam, y recibe nombres, fichas e imágenes. Se consulta en el idioma de Vitrina: en español para la región de España y en inglés para la de Estados Unidos.
 - Epic Games e itch.io: descarga las carátulas de los juegos que tengas de esas tiendas, desde la dirección que indica la propia tienda.
 - Wikipedia: si tienes recomps, envía el nombre del juego original de cada uno y recibe su descripción y su carátula.
-- GitHub: si tienes recomps, pregunta por la última versión publicada de cada uno. Envía el nombre de su repositorio, que es público.
+- SteamGridDB: solo si añades tu clave. Envía la clave y el nombre del juego original de cada recomp, y recibe fondos, logotipos y carátulas.
+- GitHub: si tienes recomps, pregunta por la última versión publicada de cada uno. Envía el nombre de su repositorio, que es público. Si pulsas Actualizar, descarga de ahí la versión nueva.
 
 Con esa opción desactivada, o si eliges «Ahora no», solo hay conexiones cuando tú las provocas:
 

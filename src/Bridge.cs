@@ -15,6 +15,8 @@ public class Bridge
     readonly Store _store;
     readonly MainForm _form;
     public readonly Launcher Launcher;
+    (string id, CancellationTokenSource stop)? _updating;
+    bool _gridOk = true;
     bool _ready, _scanning, _metaRunning, _checking;
     readonly Queue<string> _metaQueue = new();
 
@@ -23,6 +25,7 @@ public class Bridge
         _store = store;
         _form = form;
         Launcher = new Launcher(store);
+        Launcher.Busy = g => _updating?.id == g.Id;
         Launcher.Changed += () => Emit("running", Launcher.Active);
         Launcher.Started += g =>
         {
@@ -88,10 +91,16 @@ public class Bridge
 
             case "saveSettings": Patch(_store.Settings, a, null); _store.Save(); Lang.Set(_store.Settings.Language); _form.ApplyFrameTheme(); return null;
             case "setSteamKey": _store.SteamKey = Str(a, "key"); _store.Save(); return _store.SteamKey != null;
+            case "setGridKey": return await SetGridKey(Str(a, "key")?.Trim());
             case "setAutostart": Native.Autostart = Bool(a, "on"); return Native.Autostart;
 
             case "launch": await Launcher.Launch(G(a)); return null;
             case "approve": { var g = G(a); Library.Approve(_store.Data, g); _store.Save(); Emit("game", g); return _store.Data.Emulators; }
+            case "recompUpdate": return await UpdateRecomp(Reviewed(a));
+            case "recompCancel": _updating?.stop.Cancel(); return null;
+            case "recompUndo": return await UndoRecomp(Reviewed(a));
+            case "recompOpen": await OpenRecomp(Reviewed(a)); return null;
+            case "recompSaves": OpenSaves(G(a)); return null;
             case "stop": await Launcher.Stop(Str(a, "id")); return null;
             case "install": StoreAction(Reviewed(a), true); return null;
             case "uninstall": StoreAction(Reviewed(a), false); return null;
@@ -197,7 +206,7 @@ public class Bridge
         version = Assembly.GetExecutingAssembly().GetName().Version.ToString(3),
         settings = _store.Settings, games = _store.Data.Games, sessions = _store.Data.Sessions, emulators = _store.Data.Emulators,
         sources = Importers.All.Select(s => new { s.id, s.name }), running = Launcher.Active, ignored = _store.Data.Ignored.Count,
-        systemLanguage = Lang.System, scanning = scanning || _scanning, steamKeySet = _store.SteamKey != null, autostart = Native.Autostart, dataDir = _store.Dir,
+        systemLanguage = Lang.System, scanning = scanning || _scanning, steamKeySet = _store.SteamKey != null, gridKeySet = _store.GridKey != null, autostart = Native.Autostart, dataDir = _store.Dir,
         maximized = _form.WindowState == FormWindowState.Maximized, fullscreen = _form.Fullscreen,
     };
 
@@ -223,7 +232,7 @@ public class Bridge
         foreach (var p in patch.EnumerateObject())
         {
             if (allowed != null && !allowed.Contains(p.Name)) continue;
-            if (p.Name == "steamKeyProtected") continue;
+            if (p.Name is "steamKeyProtected" or "gridKeyProtected") continue;
             var prop = target.GetType().GetProperty(p.Name, BindingFlags.IgnoreCase | BindingFlags.Public | BindingFlags.Instance);
             prop?.SetValue(target, p.Value.Deserialize(prop.PropertyType, Store.Json));
         }
@@ -385,6 +394,10 @@ public class Bridge
         var errors = new List<string>();
         try
         {
+            // Una actualización que se quedó a medias se deshace antes de mirar las carpetas
+            foreach (var g in _store.Data.Games.Where(g => g.Source == "recomp" && !g.NeedsReview && g.Id != _updating?.id && Directory.Exists(g.InstallDir)).ToList())
+                try { if (await Task.Run(() => Updater.Recover(g.InstallDir))) Log.Write($"{g.Recomp}: se ha deshecho una actualización a medias"); }
+                catch (Exception ex) { Log.Write($"{g.Recomp}: {ex.Message}"); }
             var outcomes = await Importers.Scan(new([.. _store.Settings.DisabledSources], _store.Settings.ImportUninstalled, _store.Settings.WelcomeDone ? _store.SteamKey : null, _store.Online, Recomps.Folders(_store.Data.Games)));
             foreach (var o in outcomes)
                 if (o.Error != null) errors.Add($"{Importers.All.First(s => s.id == o.Source).name}: {o.Error}");
@@ -426,6 +439,99 @@ public class Bridge
         finally { _checking = false; }
     }
 
+    // ---------- actualizar recomps ----------
+
+    /// Reserva el juego mientras dura el trabajo: ni se abre ni se actualiza dos veces.
+    async Task<T> Exclusive<T>(Game g, Func<CancellationToken, Task<T>> work)
+    {
+        if (_updating != null) throw new UserError(Lang.T("Another recomp is being updated. Wait for it to finish."));
+        if (!Directory.Exists(g.InstallDir) || !File.Exists(g.Exe)) throw new UserError(Lang.T("The game’s folder no longer exists."));
+        using var stop = new CancellationTokenSource();
+        _updating = (g.Id, stop);
+        try
+        {
+            var dir = Path.TrimEndingDirectorySeparator(Path.GetFullPath(g.InstallDir)) + "\\";
+            if (Launcher.Active.Any(r => r.GameId == g.Id) || (await Task.Run(() => Launcher.ProcessesIn(dir))).Count > 0) throw new UserError(Lang.T("Close the game first."));
+            return await work(stop.Token);
+        }
+        catch (OperationCanceledException) when (stop.IsCancellationRequested) { return default; }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException) { Log.Write($"{g.Recomp}: {ex}"); throw new UserError(Lang.T("Windows won’t let Vitrina change the files in that folder. The version you had is still there.")); }
+        finally { _updating = null; Emit("recomp", new { id = g.Id, step = (string)null }); }
+    }
+
+    string SavesDir(Game g) => Path.Combine(_store.Dir, "recomp-saves", g.Id);
+    string NewCopy(Game g) => Path.Combine(SavesDir(g), $"{DateTime.Now:yyyyMMdd-HHmmss} {string.Concat((g.Version ?? "").Where(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '-'))}".TrimEnd(' ', '.'));
+
+    void Reread(Game g)
+    {
+        if (Recomps.Detect(g.InstallDir) is { } f) (g.Version, g.Built, g.Previous, g.How, g.Update) = (f.Version, f.Built, f.Previous, f.How, null);
+        _store.Save();
+        Emit("game", g);
+    }
+
+    async Task<object> UpdateRecomp(Game g)
+    {
+        if (g.How != "zip" || !Recomps.ValidRepo(g.Repo)) throw new UserError(Lang.T("Vitrina can’t update this recomp. Download it from GitHub."));
+        return await Exclusive<object>(g, async stop =>
+        {
+            void Step(string step, long done = 0, long total = 0) => Emit("recomp", new { id = g.Id, step, done, total });
+            Step("check");
+            // Otra vez desde cero: lo que se instala depende de lo que hay en la carpeta, no de lo apuntado en la biblioteca
+            if (await Task.Run(() => Recomps.Detect(g.InstallDir)) is not { How: "zip" } now || !now.Repo.Equals(g.Repo, StringComparison.OrdinalIgnoreCase)) throw new UserError(Lang.T("Vitrina can’t update this recomp. Download it from GitHub."));
+            using var releases = await Recomps.Releases(now.Repo);
+            if (Recomps.Latest(releases.RootElement) is not { } latest || !Recomps.IsNewer(latest, now.Version, now.Built)) { Reread(g); throw new UserError(Lang.T("You already have the latest version.")); }
+            var asset = Updater.Pick(releases.RootElement, now.Repo, latest.tag);
+            var (dir, exe) = (now.Dir, Path.GetFileName(now.Exe));
+            var work = await Task.Run(() => Updater.Prepare(dir));
+            try
+            {
+                long shown = 0;
+                var progress = new Progress<long>(n => { if (n - shown > asset.Size / 100 || n == asset.Size) { shown = n; Step("download", n, asset.Size); } });
+                Step("download", 0, asset.Size);
+                var zip = Path.Combine(work, "download.zip");
+                await Task.Run(() => Updater.Download(asset, zip, ((IProgress<long>)progress).Report, stop), stop);
+                Step("install");
+                await Task.Run(() => Updater.Extract(zip, Path.Combine(work, "new"), exe, stop), stop);
+                await Task.Run(() => Updater.CopySaves(dir, Recomps.Outside(g), NewCopy(g)), stop);
+                // A partir de aquí ya no se cancela: o termina o se deshace
+                await Task.Run(() => Updater.Apply(dir, exe, now.Version, latest.tag), stop);
+            }
+            finally { try { await Task.Run(() => Updater.Clean(dir)); } catch (Exception ex) { Log.Write($"Limpieza de {dir}: {ex.Message}"); } }
+            Log.Write($"{g.Recomp}: de {now.Version} a {latest.tag}");
+            Reread(g);
+            g.UpdateChecked = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            return new { version = g.Version };
+        });
+    }
+
+    async Task<object> UndoRecomp(Game g) => await Exclusive<object>(g, async _ =>
+    {
+        await Task.Run(() => Updater.CopySaves(g.InstallDir, Recomps.Outside(g), NewCopy(g)));
+        var tag = await Task.Run(() => Updater.Undo(g.InstallDir, g.Exe));
+        Reread(g);
+        (g.Update, g.UpdateSkipped) = (tag, tag); // si la ha quitado, no se le vuelve a ofrecer
+        _store.Save();
+        Emit("game", g);
+        return new { version = g.Version };
+    });
+
+    /// Para los que se actualizan solos: se copian sus partidas y se abre su actualizador.
+    async Task OpenRecomp(Game g)
+    {
+        if (g.How is not ("tool" or "self")) throw new UserError(Lang.T("Vitrina can’t update this recomp. Download it from GitHub."));
+        await Exclusive<object>(g, async _ => { await Task.Run(() => Updater.CopySaves(g.InstallDir, Recomps.Outside(g), NewCopy(g))); return true; });
+        if (g.How == "self") { await Launcher.Launch(g); return; }
+        var tool = Recomps.Tool(g);
+        if (tool == null || !File.Exists(tool)) throw new UserError(Lang.T("Executable not found: {0}", tool));
+        using var p = Process.Start(new ProcessStartInfo(tool) { UseShellExecute = true, WorkingDirectory = g.InstallDir });
+    }
+
+    void OpenSaves(Game g)
+    {
+        if (!Directory.Exists(SavesDir(g))) throw new UserError(Lang.T("There are no copies of its saves yet."));
+        ShellOpen("explorer.exe", $"\"{SavesDir(g)}\"");
+    }
+
     int Merge(List<Found> found, string source, Emulator emu)
     {
         var added = Library.Merge(_store.Data, found, source, emu);
@@ -456,7 +562,41 @@ public class Bridge
     void QueueMissingMeta()
     {
         if (!_store.Online) return;
-        foreach (var g in _store.Data.Games.Where(g => !g.MetaFetched).OrderByDescending(g => g.Installed).ThenByDescending(g => g.LastPlayed)) QueueMeta(g);
+        foreach (var g in _store.Data.Games.Where(g => !g.MetaFetched || NeedsArt(g)).OrderByDescending(g => g.Installed).ThenByDescending(g => g.LastPlayed)) QueueMeta(g);
+    }
+
+    bool NeedsArt(Game g) => g.Source == "recomp" && !g.ArtFetched && _gridOk && _store.GridKey != null;
+
+    /// Se prueba antes de guardarla, para avisar en el momento si está mal copiada.
+    async Task<object> SetGridKey(string key)
+    {
+        if (!string.IsNullOrEmpty(key)) await GridDb.Find("Super Mario 64", GridDb.With(key));
+        _store.GridKey = key;
+        _gridOk = true;
+        _store.Save();
+        if (_store.GridKey != null) QueueMissingMeta();
+        return _store.GridKey != null;
+    }
+
+    async Task FetchArt(Game g)
+    {
+        try
+        {
+            if (await GridDb.Find(g.Name, GridDb.With(_store.GridKey)) is { } art)
+            {
+                var dir = _store.MediaDir;
+                Task<string> Img(string kind, string url) => url == null ? Task.FromResult<string>(null) : Task.Run(() => MetadataService.SaveImage(dir, g.Id, kind, url));
+                if (g.Cover == null || g.Cover == g.AutoCover) if (await Img("cover", art.Cover) is { } c) g.Cover = g.AutoCover = c;
+                if (g.Hero == null) g.Hero = await Img("hero", art.Hero);
+                if (g.Logo == null) g.Logo = await Img("logo", art.Logo);
+            }
+            g.ArtFetched = true;
+            _store.Save();
+            Emit("game", g);
+        }
+        catch (GridDb.BadKey) { _gridOk = false; Log.Write("SteamGridDB no acepta la clave"); }
+        catch (Exception ex) { _gridOk = false; Log.Write($"SteamGridDB, {g.Name}: {ex.Message}"); } // sin conexión o límite: otro día
+        await Task.Delay(500);
     }
 
     void QueueMeta(Game g)
@@ -476,8 +616,10 @@ public class Bridge
             while (_store.Online && _metaQueue.TryDequeue(out var id))
             {
                 var g = _store.Find(id);
-                if (g == null || g.MetaFetched) continue;
+                if (g == null || g.MetaFetched && !NeedsArt(g)) continue;
                 Emit("meta", new { left = _metaQueue.Count + 1, name = g.Name });
+                if (NeedsArt(g)) await FetchArt(g);
+                if (g.MetaFetched) continue;
                 try
                 {
                     // Los recomps son de juegos que no están en Steam: buscarlos allí traería la ficha de otro
@@ -529,7 +671,9 @@ public class Bridge
                 if (await Task.Run(() => MetadataService.SaveImage(dir, g.Id, kind, u, kind == "cover" && g.Source == "recomp")) is { } r) return r;
             return cur;
         }
+        var had = g.Cover;
         g.Cover = await Img("cover", g.Cover, m.Cover, m.Header);
+        if (g.Source == "recomp" && g.Cover != had) g.AutoCover = g.Cover;
         g.Hero = await Img("hero", g.Hero, m.Hero, m.Screenshots.FirstOrDefault());
         g.Logo = await Img("logo", g.Logo, m.Logo);
         g.MetaFetched = true;

@@ -10,6 +10,28 @@ function actionsHtml(g) {
     <button class="ib" data-a="edit" data-tip="${tx('Edit')}" aria-label="${tx('Edit')}">${ic('edit')}</button><button class="ib" data-a="more" data-tip="${tx('More options')}" aria-label="${tx('More options')}">${ic('more')}</button>`;
 }
 function actions() { const g = game(ui.gameId), a = $('.acts'); if (a && g) a.innerHTML = actionsHtml(g); }
+/* Recomps: qué es, qué versión hay y cómo se actualiza */
+function recompHtml(g) {
+  if (!g.recomp) return '';
+  const w = ui.recomp?.id === g.id ? ui.recomp : null, up = hasUpdate(g), owner = esc(g.repo?.split('/')[0] ?? ''), b = (a, t, pri) => `<button class="btn sm ${pri ? 'pri' : ''}" data-a="${a}">${t}</button>`;
+  const how = { zip: tx('Vitrina can update it for you. Your saves are copied first and you can go back.'), tool: tx('It comes with its own updater. Vitrina copies your saves and opens it.'), self: tx('It updates itself from its start screen. Vitrina copies your saves and opens it.'), setup: tx('It’s built on your PC from your copy of the game, so you have to run its new installer.') };
+  const pct = w?.total ? Math.floor(w.done / w.total * 100) : 0;
+  const body = w ? `<p style="margin-bottom:10px">${{ check: tx('Checking the new version…'), download: tx('Downloading… {0}% of {1}', pct, size(w.total) || '0 MB'), install: tx('Copying your saves and installing…') }[w.step]}</p><div class="prog" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${tx('Update')}"><i style="width:${w.step === 'install' ? 100 : pct}%"></i></div>${w.step === 'download' ? `<div class="chips" style="margin-top:12px">${b('upcancel', tx('Cancel'))}</div>` : ''}`
+    : `${up ? `<p style="margin-bottom:12px"><b>${tx('There’s a new version: {0}', esc(g.update))}</b><br>${how[g.how] ?? tx('Download it from its official page and follow its instructions to update it.')}</p>` : ''}
+      <div class="chips">${up && g.how === 'zip' ? b('upgo', tx('Update'), 1) : up && (g.how === 'tool' || g.how === 'self') ? b('upopen', tx('Open its updater'), 1) : ''}${g.repo ? b('release', tx('View on GitHub'), up && !['zip', 'tool', 'self'].includes(g.how)) : ''}${up ? b('skip', tx('Skip this version')) : ''}${g.previous != null ? b('undo', g.previous ? tx('Go back to {0}', esc(g.previous)) : tx('Go back to the previous version')) : ''}</div>`;
+  return `<section class="panel" id="recomp" style="margin-top:0"><h2>${esc(g.recomp)}</h2><p style="color:var(--dim);margin-bottom:12px">${[tx('PC recompilation of this game'), owner && tx('by {0}', owner), g.version && tx('version {0}', esc(g.version))].filter(Boolean).join(' · ')}</p>${body}</section>`;
+}
+function recompPanel() { const g = game(ui.gameId), p = $('#recomp'); if (ui.route === 'game' && g && p) p.outerHTML = recompHtml(g); }
+const updateRecomp = g => dialog({
+  title: tx('Update {0}', g.recomp), w: 480, okText: tx('Update'),
+  body: `<p>${tx('Vitrina downloads the file published by {0} on GitHub and checks that it arrived intact. Before changing anything it copies your saves, and it keeps version {1} in case you want to go back.', esc(g.repo.split('/')[0]), esc(g.version || '—'))}</p><p style="color:var(--dim);margin-top:12px">${tx('It’s a program made by fans, not by Vitrina. Update it only if you trust them.')}</p>`,
+  ok: () => { ui.recomp = { id: g.id, step: 'check' }; recompPanel(); act('recompUpdate', { id: g.id }).then(r => r?.version && toast(tx('{0} is now on version {1}.', g.recomp, r.version))); },
+});
+const undoRecomp = g => dialog({
+  title: tx('Go back to the previous version'), w: 460, okText: tx('Go back'),
+  body: `<p>${tx('The program goes back to how it was before updating. Your saves stay as they are now, and Vitrina copies them first.')}</p><p style="color:var(--dim);margin-top:12px">${tx('If the older version can’t read them, you’ll find the earlier ones in the copies folder.')}</p>`,
+  ok: async () => { const r = await act('recompUndo', { id: g.id }); if (r?.version) toast(tx('{0} is now on version {1}.', g.recomp, r.version)); return !!r; },
+});
 function gamePage() {
   const g = game(ui.gameId), v = $('#view'); ambient(g);
   const open = $('#desc') && !$('#desc').classList.contains('cut') && v.dataset.g === g.id; v.dataset.g = g.id;
@@ -17,7 +39,7 @@ function gamePage() {
   const ses = S.sessions.filter(s => s.gameId === g.id).sort((a, b) => b.start - a.start);
   v.innerHTML = `<div class="hero">${g.hero || g.cover ? `<img class="bg ${!g.hero && g.source === 'recomp' ? 'soft' : ''}" decoding="async" src="${media(g.hero || g.cover)}" alt="">` : ''}<div class="in">${g.logo ? `<img class="logo" src="${media(g.logo)}" alt="${esc(g.name)}">` : `<h1>${esc(g.name)}</h1>`}<div class="bar acts glass" data-glass="34" data-blur="5">${actionsHtml(g)}</div></div></div>
   <div class="sheet"><div>
-    ${g.recomp ? `<section class="panel" style="margin-top:0"><h2>${esc(g.recomp)}</h2><p style="color:var(--dim);margin-bottom:12px">${[tx('PC recompilation of this game'), g.repo && tx('by {0}', esc(g.repo.split('/')[0])), g.version && tx('version {0}', esc(g.version))].filter(Boolean).join(' · ')}</p>${hasUpdate(g) ? `<p style="margin-bottom:12px"><b>${tx('There’s a new version: {0}', esc(g.update))}</b><br>${tx('Download it from its official page and follow its instructions to update it.')}</p>` : ''}${g.repo ? `<div class="chips"><button class="btn sm ${hasUpdate(g) ? 'pri' : ''}" data-a="release">${tx('View on GitHub')}</button>${hasUpdate(g) ? `<button class="btn sm" data-a="skip">${tx('Skip this version')}</button>` : ''}</div>` : ''}</section>` : ''}
+    ${recompHtml(g)}
     ${g.screenshots.length ? `<section><h2>${tx('Screenshots')}</h2><div class="shots">${g.screenshots.map((s, i) => `<button data-shot="${i}" aria-label="${tx('Enlarge screenshot {0}', i + 1)}"><img loading="lazy" src="${esc(s)}" alt=""></button>`).join('')}</div></section>` : ''}
     <section><h2>${tx('Description')}</h2>${g.description ? `<div class="desc ${g.description.length > 650 && !open ? 'cut' : ''}" id="desc">${esc(g.description)}</div>${g.description.length > 650 && !open ? '<button class="btn sm" data-a="full" style="margin-top:12px">' + tx('Read more') + '</button>' : ''}` : `<p style="color:var(--dim);margin-bottom:12px">${tx('This game has no details yet.')}</p><button class="btn sm" data-a="meta">${ic('wand')}${tx('Find info')}</button>`}</section>
     <section><h2>${tx('Notes')}</h2><textarea id="notes" placeholder="${tx('Codes, tips, where you left off…')}" aria-label="${tx('Notes')}">${esc(g.notes)}</textarea></section>
@@ -45,7 +67,7 @@ $('#view').addEventListener('click', e => {
   ({
     play: () => play(g), stop: () => running(g.id)?.state === 'running' ? stopGame(g) : act('stop', { id: g.id }), fav: () => patch(g, { favorite: !g.favorite }), edit: () => editGame(g),
     more: () => gameMenu(btn, g), full: () => { $('#desc').classList.remove('cut'); btn.remove(); }, meta: () => metaDialog(g), cat: () => catDialog([g]),
-    release: () => act('openWeb', { url: `https://github.com/${g.repo}/releases` }), skip: () => patch(g, { updateSkipped: g.update }),
+    release: () => act('openWeb', { url: `https://github.com/${g.repo}/releases` }), upgo: () => updateRecomp(g), upcancel: () => act('recompCancel'), upopen: () => act('recompOpen', { id: g.id }), undo: () => undoRecomp(g), skip: () => patch(g, { updateSkipped: g.update }),
     web: () => act('openWeb', { url: g.website }), steam: () => act('openWeb', { url: 'https://store.steampowered.com/app/' + g.steamAppId }),
   })[a]?.();
 });
@@ -166,6 +188,8 @@ function settingsPage() {
   <div class="panel"><h2>${tx('Library')}</h2>${sw('scanOnStart', s.scanOnStart, tx('Look for games when Vitrina opens'))}${sw('importUninstalled', s.importUninstalled, tx('Include games that aren’t installed'), tx('The Steam and Epic ones this PC knows about.'))}${sw('autoMetadata', s.autoMetadata, tx('Look up game info online'), tx('Sends your games’ names to Steam to complete their details. Downloads covers from Epic and itch.io, and looks up your recomps on Wikipedia and GitHub.'))}</div>
   <div class="panel"><h2>${tx('Stores')}</h2>${S.sources.map(x => sw('src:' + x.id, !s.disabledSources.includes(x.id), esc(x.name))).join('')}
     <form id="skey" class="f" style="margin-top:14px"><span>${tx('Steam API key (optional)')}</span><div class="with"><input class="in1" type="password" name="k" autocomplete="off" placeholder="${S.steamKeySet ? tx('Saved and encrypted on this PC') : tx('Paste it here')}"><button class="btn">${tx('Save')}</button>${S.steamKeySet ? '<button type="button" class="btn" data-set="delkey">' + tx('Delete') + '</button>' : ''}</div><small>${tx('Also adds the Steam games you’ve never opened. Get it at steamcommunity.com/dev/apikey.')}</small></form></div>
+  <div class="panel"><h2>${tx('Recomp artwork')}</h2><p>${tx('With your own SteamGridDB key, which is free, your recomps get backgrounds, logos and vertical covers.')}</p>
+    <form id="gkey" class="f"><span>${tx('SteamGridDB API key (optional)')}</span><div class="with"><input class="in1" type="password" name="k" autocomplete="off" placeholder="${S.gridKeySet ? tx('Saved and encrypted on this PC') : tx('Paste it here')}"><button class="btn">${tx('Save')}</button>${S.gridKeySet ? '<button type="button" class="btn" data-set="delgrid">' + tx('Delete') + '</button>' : ''}</div><small>${tx('Sign in to SteamGridDB, open Preferences and then API, and copy your key.')}</small></form><button class="btn sm" data-set="getgrid">${tx('Open SteamGridDB')}</button></div>
   <div class="panel" id="emus"><h2>${tx('Emulators')}</h2><p>${tx('Choose the emulator and the folder with your games, and they’ll show up in the library.')}</p>${S.emulators.map(e => `<div class="res"><span><b>${esc(e.name)}</b><br><small style="color:var(--dim)">${e.needsReview ? tx('Needs review.') + ' ' : ''}${esc(e.platform)} ${esc(e.romDir)}</small></span><button class="btn sm" data-emu-scan="${e.id}">${tx('Find games')}</button><button class="btn sm" data-emu="${e.id}">${tx('Edit')}</button></div>`).join('')}<button class="btn" data-emu="" style="margin-top:8px">${ic('plus')}${tx('Add emulator')}</button></div>
   <div class="panel"><h2>${tx('Behavior')}</h2>${sw('minimizeOnLaunch', s.minimizeOnLaunch, tx('Minimize while playing'), tx('The window comes back when you close the game.'))}${sw('closeToTray', s.closeToTray, tx('Keep running in the tray when closed'))}${sw('autostart', S.autostart, tx('Start with Windows'), tx('Starts in the tray.'))}${sw('startFullscreen', s.startFullscreen, tx('Open in full screen'), tx('The mode made for controllers and TVs.'))}</div>
   <div class="panel"><h2>${tx('Controller')}</h2><div class="f"><span>${tx('Buttons shown')}</span><div class="seg" style="max-width:520px">${[['auto', tx('Automatic')], ...Object.entries(PADS).map(([k, l]) => [k, l.name])].map(([k, n]) => `<button data-pad="${k}" class="${pads.choice === k ? 'on' : ''}" aria-pressed="${pads.choice === k}">${n}</button>`).join('')}</div><small>${tx('On automatic they match the last controller you used. Choose them yourself if your controller poses as another one, as can happen with Steam Input or DS4Windows.')}</small></div><div id="padinfo">${pads.panel()}</div></div>
@@ -181,7 +205,9 @@ $('#view').addEventListener('sw', async e => {
 });
 const saveRange = debounce(p => setting(p), 120);
 $('#view').addEventListener('input', e => { const k = e.target.dataset.range; if (k) saveRange({ [k]: +e.target.value }); });
-$('#view').addEventListener('submit', async e => { e.preventDefault(); if (e.target.id !== 'skey') return; const key = e.target.elements.k.value.trim(); if (!key) return; if (await act('setSteamKey', { key })) { S.steamKeySet = true; keepScroll(render); toast(tx('Key saved. Refresh the library to use it.')); } });
+$('#view').addEventListener('submit', async e => { e.preventDefault(); if (!['skey', 'gkey'].includes(e.target.id)) return; const key = e.target.elements.k.value.trim(); if (!key) return;
+  if (e.target.id === 'gkey') { if (await act('setGridKey', { key })) { S.gridKeySet = true; keepScroll(render); toast(tx('Key saved. Looking for your recomps’ images…')); } return; }
+  if (await act('setSteamKey', { key })) { S.steamKeySet = true; keepScroll(render); toast(tx('Key saved. Refresh the library to use it.')); } });
 $('#view').addEventListener('click', async e => {
   if (ui.route !== 'settings') return;
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
@@ -192,6 +218,8 @@ $('#view').addEventListener('click', async e => {
   if ('emu' in d) emuDialog(S.emulators.find(x => x.id === d.emu));
   if (d.emuScan) scanEmu(d.emuScan);
   if (d.set === 'delkey') { await act('setSteamKey', { key: '' }); S.steamKeySet = false; keepScroll(render); }
+  if (d.set === 'delgrid') { await act('setGridKey', { key: '' }); S.gridKeySet = false; keepScroll(render); }
+  if (d.set === 'getgrid') act('openWeb', { url: 'https://www.steamgriddb.com/profile/preferences/api' });
   if (d.set === 'export') { const f = await act('export'); if (typeof f === 'string') toast(tx('Backup saved to {0}', f)); }
   if (d.set === 'restore') confirmBox(tx('Restore a backup?'), tx('It replaces your current library and settings with the ones in the backup.'), tx('Choose backup'), async () => { const n = await act('restore'); if (n?.games) { S = n; applyLook(); go('library'); const k = S.games.filter(pending_).length; toast(!k ? tx('Backup restored') : k === 1 ? tx('Backup restored. For your safety, you’ll review 1 game the first time you open it.') : tx('Backup restored. For your safety, you’ll review {0} games the first time you open them.', k)); act('scan'); } });
   if (d.set === 'ignored') { await act('restoreIgnored'); S.ignored = 0; keepScroll(render); act('scan'); }

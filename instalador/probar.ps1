@@ -15,7 +15,8 @@ $registro = "$raiz\artifacts\prueba\instalar.log"
 $script:mal = 0
 function Test-Paso($texto, $ok) { if ($ok) { "  bien   $texto" } else { $script:mal++; "  FALLO  $texto" } }
 function Get-Abierta { Get-Process Vitrina -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe } }
-function Start-Instalar($extra) { $p = Start-Process $inst.FullName -ArgumentList (@('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$registro`"") + $extra) -PassThru -Wait; $p.ExitCode }
+# No se usa -Wait: esperaria tambien a la Vitrina que el instalador vuelve a abrir
+function Start-Instalar($extra) { $p = Start-Process $inst.FullName -ArgumentList (@('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$registro`"") + $extra) -PassThru; $null = $p.Handle; if (!$p.WaitForExit(120000)) { return -1 }; $p.ExitCode }
 function Start-Desinstalar($extra) {
   Start-Process "$app\unins000.exe" -ArgumentList (@('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART') + $extra) -Wait
   for ($i = 0; $i -lt 40 -and (Test-Path "$app\unins000.exe"); $i++) { Start-Sleep -Milliseconds 250 }

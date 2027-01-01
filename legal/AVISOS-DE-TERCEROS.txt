@@ -8,6 +8,9 @@ below in its original language.
   2. .NET Runtime
   3. Windows Desktop Runtime (Windows Forms)
 
+The music in the initial setup is "Bossa Nova" ("8bit Bossa"), by Joth, published at
+https://opengameart.org/content/bossa-nova under CC0 1.0 (public domain).
+
 The installer also includes the Microsoft Edge WebView2 Runtime setup program, owned by Microsoft
 and subject to its terms, and is made with Inno Setup,
 Copyright (C) 1997-2026 Jordan Russell, Copyright (C) 2000-2026 Martijn Laan.
@@ -27,6 +30,9 @@ reproduce íntegra más abajo en su idioma original.
   1. Microsoft.Web.WebView2 (SDK)
   2. .NET Runtime
   3. Windows Desktop Runtime (Windows Forms)
+
+La música de la configuración inicial es «Bossa Nova» («8bit Bossa»), de Joth, publicada en
+https://opengameart.org/content/bossa-nova con CC0 1.0 (dominio público).
 
 El instalador incluye además el programa de instalación de Microsoft Edge WebView2 Runtime,
 propiedad de Microsoft y sujeto a sus condiciones, y está creado con Inno Setup,

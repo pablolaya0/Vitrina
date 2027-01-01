@@ -67,7 +67,9 @@ public class MainForm : Form
     {
         try
         {
-            var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(_store.Dir, "webview"));
+            var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(_store.Dir, "webview"),
+                // La configuración inicial tiene música desde el principio, antes de la primera pulsación
+                new CoreWebView2EnvironmentOptions { AdditionalBrowserArguments = "--autoplay-policy=no-user-gesture-required" });
             await _web.EnsureCoreWebView2Async(env);
         }
         catch (Exception ex)
@@ -106,7 +108,7 @@ public class MainForm : Form
         var path = new Uri(e.Request.Uri).AbsolutePath.TrimStart('/');
         var stream = path == "lang.js" ? new MemoryStream(System.Text.Encoding.UTF8.GetBytes(Lang.Script())) : Assembly.GetExecutingAssembly().GetManifestResourceStream("ui/" + path);
         var mime = Path.GetExtension(path) switch
-        { ".html" => "text/html", ".css" => "text/css", ".js" => "text/javascript", ".svg" => "image/svg+xml", ".png" => "image/png", _ => "application/octet-stream" };
+        { ".html" => "text/html", ".css" => "text/css", ".js" => "text/javascript", ".svg" => "image/svg+xml", ".png" => "image/png", ".mp3" => "audio/mpeg", _ => "application/octet-stream" };
         e.Response = stream == null
             ? Web.Environment.CreateWebResourceResponse(null, 404, "Not Found", "")
             : Web.Environment.CreateWebResourceResponse(stream, 200, "OK", $"Content-Type: {mime}; charset=utf-8\nCache-Control: no-store");

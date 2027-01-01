@@ -16,7 +16,7 @@ To find your games, Vitrina reads the files and Windows registry entries left by
 
 ## Who it connects to
 
-Vitrina doesn't connect to the internet on its own until you select "Get started" on the welcome screen. After that, if "Look up game info online" is on:
+Vitrina doesn't connect to the internet on its own until you select "Get started" near the end of the initial setup. After that, if "Look up game info online" is on:
 
 - Steam (Valve): it sends your games' names or their Steam number, and receives names, details and images. Requests are made in Vitrina's language: for the United States region in English and for the Spain region in Spanish.
 - Epic Games and itch.io: it downloads the covers of the games you have from those stores, from the address the store itself provides.

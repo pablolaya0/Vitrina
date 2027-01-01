@@ -160,5 +160,5 @@ const motion = (() => {
   }, { passive: true });
   document.addEventListener('pointerleave', flat);
 
-  return { run, rise, pop, before, after, slide, leave, pick, busy, warm, get calm() { return calm.matches; } };
+  return { run, rise, pop, SOFT, POP, before, after, slide, leave, pick, busy, warm, get calm() { return calm.matches; } };
 })();

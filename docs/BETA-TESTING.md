@@ -15,7 +15,8 @@ If something doesn't work as described, open a report in the Issues tab. If ever
 
 - [ ] The installer opens, is easy to follow and finishes without errors.
 - [ ] The first time you open Vitrina you can choose a language, and everything appears in the one you choose.
-- [ ] The welcome screen appears next. If it's your first time, the library stays empty until you select **Get started**.
+- [ ] You can complete the whole initial setup, with music, and the mute button works. If it's your first time, the library stays empty until you select **Get started**.
+- [ ] If you have a controller, you can do the whole setup with it.
 - [ ] The games from your stores appear, with the right names and no duplicates.
 - [ ] A game opens when you select **Play**.
 - [ ] When you close the game, Vitrina comes back and adds roughly the time you played.

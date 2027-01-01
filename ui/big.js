@@ -64,6 +64,7 @@ pad();
   S = await call('init'); ui.scanning = S.scanning;
   if (sessionStorage.route) { ui.route = sessionStorage.route; sessionStorage.route = ''; }
   applyLook(); side(); top_(); render(); dock(); Glass.scan();
+  if (!S.settings.welcomeDone || sessionStorage.setup) return setup.open();
   if (!S.settings.language) await chooseLanguage();
-  if (!S.settings.welcomeDone) welcome(); else if (S.settings.startFullscreen) big.open();
+  if (S.settings.startFullscreen) big.open();
 })().catch(e => { document.body.textContent = tx('Vitrina couldn’t start: {0}', e.message); });

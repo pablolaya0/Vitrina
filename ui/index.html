@@ -5,8 +5,9 @@
 <meta charset="utf-8">
 <title>Vitrina</title>
 <meta name="viewport" content="width=device-width">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://media.vitrina.example https://*.steamstatic.com https://*.akamaihd.net; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data: https://media.vitrina.example https://*.steamstatic.com https://*.akamaihd.net; base-uri 'none'; form-action 'none'">
 <link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="setup.css">
 </head>
 <body>
 <svg id="defs" width="0" height="0" aria-hidden="true"></svg>
@@ -17,6 +18,7 @@
 <header id="top"></header>
 <div id="dock"></div>
 <div id="big" hidden></div>
+<div id="setup" role="dialog" aria-modal="true" aria-label="Vitrina" hidden></div>
 <div id="modal"></div>
 <div id="ghosts" aria-hidden="true"></div>
 <div id="pop"></div>
@@ -28,6 +30,7 @@
 <script src="motion.js"></script>
 <script src="pages.js"></script>
 <script src="pad.js"></script>
+<script src="setup.js"></script>
 <script src="big.js"></script>
 </body>
 </html>

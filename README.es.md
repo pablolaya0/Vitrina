@@ -56,7 +56,7 @@ Si añades un campo a `Game` que influya en qué se ejecuta, inclúyelo en `Back
 ## Datos y privacidad
 
 Todo se guarda en `%APPDATA%\Vitrina`. Con un archivo vacío `portable.txt` junto al `.exe`, se guarda en `Datos`, a su lado.
-La app no se conecta por su cuenta hasta que se acepta la bienvenida. Después consulta Steam (nombres, fichas e imágenes) y descarga carátulas de Epic e itch.io, consulta Wikipedia, Wikimedia Commons, Libretro y GitHub para los recomps, salvo que se desactive en Ajustes. Los detalles están en la [política de privacidad](legal/PRIVACIDAD.md).
+La app no se conecta por su cuenta hasta que se acepta en la configuración inicial. Después consulta Steam (nombres, fichas e imágenes) y descarga carátulas de Epic e itch.io, consulta Wikipedia, Wikimedia Commons, Libretro y GitHub para los recomps, salvo que se desactive en Ajustes. Los detalles están en la [política de privacidad](legal/PRIVACIDAD.md).
 Las claves opcionales de Steam y SteamGridDB se cifran con tu cuenta de Windows.
 
 ## Beta

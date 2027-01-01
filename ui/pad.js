@@ -39,7 +39,7 @@ const pads = {
     this.now = p ? { index: p.index, id: p.id } : null; this.show();
   },
   show() {
-    if (big.on) big.focus();
+    if (big.on) big.focus(); setup.pad();
     const el = $('#padinfo'); if (el) el.innerHTML = this.panel();
     $$('[data-combo]').forEach(k => { k.textContent = this.combo; });
   },
@@ -64,13 +64,16 @@ function pad() {
   const now = performance.now();
   for (const p of navigator.getGamepads()) {
     if (!p) continue;
-    const l = PADS[pads.kindOf(p)], b = i => p.buttons[i]?.pressed, x = p.axes[0] || 0;
-    if (Math.abs(x) > .55 || p.buttons.some(q => q.pressed)) pads.use(p);
-    const k = { ok: b(l.ok), back: b(l.back), fav: b(2), rand: b(3), prev: b(4), next: b(5), left: b(14) || x < -.55, right: b(15) || x > .55, combo: b(8) && b(9) };
+    const l = PADS[pads.kindOf(p)], b = i => p.buttons[i]?.pressed, x = p.axes[0] || 0, y = p.axes[1] || 0;
+    if (Math.abs(x) > .55 || Math.abs(y) > .55 || p.buttons.some(q => q.pressed)) pads.use(p);
+    if (setup.on) for (let n = 0; n < 4; n++) setup.press(n, !!b(n));
+    const k = { ok: b(l.ok), back: b(l.back), fav: b(2), rand: b(3), prev: b(4), next: b(5), left: b(14) || x < -.55, right: b(15) || x > .55, up: b(12) || y < -.55, down: b(13) || y > .55, combo: b(8) && b(9) };
     for (const a in k) {
       const id = p.index + ':' + a;
       if (!k[a]) { held[id] = undefined; continue; }
-      if (held[id] === undefined) held[id] = now + 380; else if ((a === 'left' || a === 'right') && now > held[id]) held[id] = now + 110; else continue;
+      if (held[id] === undefined) held[id] = now + 380; else if (['left', 'right', 'up', 'down'].includes(a) && now > held[id]) held[id] = now + 110; else continue;
+      if (setup.on) { if (a !== 'combo') setup.do(a); continue; }
+      if (a === 'up' || a === 'down') continue;
       if (a === 'combo') { big.padOn = true; if (big.on) big.close(); else big.open(); continue; }
       if (big.on) { big.padOn = true; big.do(a); }
     }

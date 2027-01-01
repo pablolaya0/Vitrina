@@ -232,7 +232,7 @@ function settingsPage() {
   <div class="panel"><h2>${tx('Controller')}</h2><div class="f"><span>${tx('Buttons shown')}</span><div class="seg" style="max-width:520px">${[['auto', tx('Automatic')], ...Object.entries(PADS).map(([k, l]) => [k, l.name])].map(([k, n]) => `<button data-pad="${k}" class="${pads.choice === k ? 'on' : ''}" aria-pressed="${pads.choice === k}">${n}</button>`).join('')}</div><small>${tx('On automatic they match the last controller you used. Choose them yourself if your controller poses as another one, as can happen with Steam Input or DS4Windows.')}</small></div><div id="padinfo">${pads.panel()}</div></div>
   <div class="panel"><h2>${tx('Your data')}</h2><p>${tx('Everything is stored in {0}', esc(S.dataDir))}</p><div class="chips"><button class="btn" data-set="export">${tx('Save a backup')}</button><button class="btn" data-set="restore">${tx('Restore a backup')}</button>${S.ignored ? '<button class="btn" data-set="ignored">' + tx('Bring back removed games') + '</button>' : ''}</div></div>
   <div class="panel"><h2>${tx('Shortcuts')}</h2><div class="keys"><kbd>Ctrl F</kbd><span>${tx('Search')}</span><kbd>Ctrl N</kbd><span>${tx('Add a game')}</span><kbd>F5</kbd><span>${tx('Refresh library')}</span><kbd>F11</kbd><span>${tx('Full screen')}</span><kbd>${tx('Ctrl click')}</kbd><span>${tx('Select several games')}</span><kbd data-combo>${pads.combo}</kbd><span>${tx('Full screen from the controller')}</span></div></div>
-  <div class="panel"><h2>${tx('About Vitrina')}</h2><div class="about"><img src="logo.png" alt=""><div><b>Vitrina</b>${tx('Version {0}', esc(S.version))}</div></div>${sw('checkUpdates', updatesOn(), tx('Look for new versions of Vitrina'), tx('Asks GitHub when Vitrina opens. Nothing about you or your games is sent.'))}<div class="chips" style="margin:8px 0 14px">${S.news ? `<button class="btn pri" data-set="selfupdate">${tx('Update to {0}', esc(S.news.version))}</button>` : `<button class="btn" data-set="selfcheck">${tx('Look for updates')}</button>`}</div><p>Copyright © 2026 pablolaya_.<br>${tx('Free software under the GPL-3.0 license: you can use, study, modify and share it, always under the same license. It comes with no warranty.')}</p><p>${tx('It’s an independent project, not affiliated with Valve or any other store. Trademarks and covers belong to their owners.')}</p><div class="chips">${Object.entries(LEGAL).map(([k, t]) => `<button class="btn" data-legal="${k}">${t}</button>`).join('')}</div></div></div>`;
+  <div class="panel"><h2>${tx('About Vitrina')}</h2><div class="about"><img src="logo.png" alt=""><div><b>Vitrina</b>${tx('Version {0}', esc(S.version))}</div></div>${sw('checkUpdates', updatesOn(), tx('Look for new versions of Vitrina'), tx('Asks GitHub when Vitrina opens. Nothing about you or your games is sent.'))}<div class="chips" style="margin:8px 0 14px">${S.news ? `<button class="btn pri" data-set="selfupdate">${tx('Update to {0}', esc(S.news.version))}</button>` : `<button class="btn" data-set="selfcheck">${tx('Look for updates')}</button>`}<button class="btn" data-set="setup">${tx('Repeat the initial setup')}</button></div><p>Copyright © 2026 pablolaya_.<br>${tx('Free software under the GPL-3.0 license: you can use, study, modify and share it, always under the same license. It comes with no warranty.')}</p><p>${tx('It’s an independent project, not affiliated with Valve or any other store. Trademarks and covers belong to their owners.')}</p><div class="chips">${Object.entries(LEGAL).map(([k, t]) => `<button class="btn" data-legal="${k}">${t}</button>`).join('')}</div></div></div>`;
 }
 $('#view').addEventListener('sw', async e => {
   const { k, on } = e.detail;
@@ -257,6 +257,7 @@ $('#view').addEventListener('click', async e => {
   if (d.set === 'delkey') { await act('setSteamKey', { key: '' }); S.steamKeySet = false; keepScroll(render); }
   if (d.set === 'delgrid') { await act('setGridKey', { key: '' }); S.gridKeySet = false; keepScroll(render); }
   if (d.set === 'selfupdate') updateSelf();
+  if (d.set === 'setup') setup.open();
   if (d.set === 'selfcheck') { const r = await act('selfCheck'); if (r === true) toast(tx('You already have the latest version.')); else if (r) updateSelf(); }
   if (d.set === 'getgrid') act('openWeb', { url: 'https://www.steamgriddb.com/profile/preferences/api' });
   if (d.set === 'export') { const f = await act('export'); if (typeof f === 'string') toast(tx('Backup saved to {0}', f)); }
@@ -335,17 +336,3 @@ function selfProgress({ done, total }) {
   bar.setAttribute('aria-valuenow', pct); bar.firstChild.style.width = pct + '%';
 }
 
-function welcome() {
-  dialog({
-    title: tx('Welcome to Vitrina'), w: 580, okText: tx('Get started'), cancel: tx('Not now'),
-    body: `<div class="hello"><img src="logo.png" alt=""></div><p>${tx('Vitrina will bring together the games from the stores installed on this PC. Your library and play time are stored only here.')}</p>
-      <div style="margin:12px 0">${sw('online', S.settings.autoMetadata, tx('Look up game info online'), tx('Sends your games’ names to Steam to get descriptions and images. From Epic and itch.io it only downloads covers. For your recomps, it gets the original game’s details and images from Wikipedia, Wikimedia Commons and Libretro, and asks GitHub about new versions.'))}${sw('updates', true, tx('Look for new versions of Vitrina'), tx('Asks GitHub when Vitrina opens. Nothing about you or your games is sent.'))}</div>
-      <p>${tx('You can change this anytime in Settings. Vitrina is free software under the GPL-3.0 license and comes with no warranty.')}</p>
-      <div class="chips" style="margin-top:14px"><button type="button" class="chip" data-legal="privacidad">${tx('Privacy')}</button><button type="button" class="chip" data-legal="licencia">${tx('License')}</button></div>`,
-    async ok(f) {
-      const p = { welcomeDone: true, autoMetadata: isOn(f, 'online'), checkUpdates: isOn(f, 'updates') };
-      if (!await act('saveSettings', p)) return false;
-      Object.assign(S.settings, p); act('scan'); if (ui.route === 'settings') keepScroll(render);
-    },
-  });
-}

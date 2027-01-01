@@ -72,6 +72,7 @@ const srcName = id => S.sources.find(s => s.id === id)?.name ?? { manual: tx('Ad
 const events = {
   running(d) { S.running = d; dock(); big.on && big.render(); ui.route === 'game' && actions(); $$('.card').forEach(c => refreshCard(c.dataset.id)); },
   game(g) {
+    if (setup.on) return setup.news(() => { const i = S.games.findIndex(x => x.id === g.id); i < 0 ? S.games.push(g) : S.games[i] = g; });
     const i = S.games.findIndex(x => x.id === g.id);
     if (i < 0) { S.games.push(g); renderSoon(); return; }
     const liked = g.favorite && !S.games[i].favorite;
@@ -81,9 +82,9 @@ const events = {
     if (ui.route === 'library') { const f = featured(); if (f?.id === g.id) feature(); ambient(f); }
     big.on && big.render();
   },
-  games(d) { S.games = d; for (const id of ui.sel) if (!game(id)) ui.sel.delete(id); if (ui.route === 'game' && !game(ui.gameId)) ui.route = 'library'; side(); keepScroll(render); big.on && big.render(); },
+  games(d) { if (setup.on) return setup.news(() => { S.games = d; }); S.games = d; for (const id of ui.sel) if (!game(id)) ui.sel.delete(id); if (ui.route === 'game' && !game(ui.gameId)) ui.route = 'library'; side(); keepScroll(render); big.on && big.render(); },
   sessions(d) { S.sessions = d; if (ui.route === 'stats') render(); },
-  scan(d) { ui.scanning = d.active; side(); if (!d.active) { if (d.added) toast(d.added === 1 ? tx('1 game added') : tx('{0} games added', d.added)); d.errors?.forEach(e => toast(tx('Couldn’t read {0}', e))); } if (!S.games.length) render(); },
+  scan(d) { ui.scanning = d.active; if (setup.on) { setup.news(() => {}); return void d.errors?.forEach(e => toast(tx('Couldn’t read {0}', e))); } side(); if (!d.active) { if (d.added) toast(d.added === 1 ? tx('1 game added') : tx('{0} games added', d.added)); d.errors?.forEach(e => toast(tx('Couldn’t read {0}', e))); } if (!S.games.length) render(); },
   recomp(d) { ui.recomp = d.step ? d : null; recompPanel(); recompRows(); },
   news(d) { S.news = d; side(); if (ui.route === 'settings') keepScroll(render); },
   selfUpdate(d) { selfProgress(d); },

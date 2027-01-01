@@ -15,7 +15,8 @@ Si algo no va como se describe, abre un informe en la pestaña Issues. Si todo v
 
 - [ ] El instalador se abre, se entiende y termina sin errores.
 - [ ] Al abrir Vitrina por primera vez puedes elegir idioma, y todo sale en el que elijas.
-- [ ] Después aparece la bienvenida. Si es tu primera vez, la biblioteca está vacía hasta que pulsas **Empezar**.
+- [ ] La configuración inicial se puede completar entera, con música, y el botón de silenciar funciona. Si es tu primera vez, la biblioteca está vacía hasta que pulsas **Empezar**.
+- [ ] Si tienes mando, puedes hacer toda la configuración con él.
 - [ ] Aparecen los juegos de tus tiendas, con el nombre correcto y sin repetidos.
 - [ ] Un juego se abre al pulsar **Jugar**.
 - [ ] Al cerrar el juego, Vitrina vuelve y suma un tiempo parecido al que has jugado.

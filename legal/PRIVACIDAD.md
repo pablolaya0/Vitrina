@@ -16,7 +16,7 @@ Para encontrar tus juegos, Vitrina lee los archivos y las entradas del registro 
 
 ## Con quién se conecta
 
-Vitrina no se conecta por su cuenta a internet hasta que pulsas «Empezar» en la pantalla de bienvenida. Después, si «Consultar datos de juegos en internet» está activado:
+Vitrina no se conecta por su cuenta a internet hasta que pulsas «Empezar» casi al final de la configuración inicial. Después, si «Consultar datos de juegos en internet» está activado:
 
 - Steam (Valve): envía los nombres de tus juegos o su número en Steam, y recibe nombres, fichas e imágenes. Se consulta en el idioma de Vitrina: en español para la región de España y en inglés para la de Estados Unidos.
 - Epic Games e itch.io: descarga las carátulas de los juegos que tengas de esas tiendas, desde la dirección que indica la propia tienda.

@@ -237,13 +237,112 @@ public static partial class Importers
     }
 
     // ---------- Epic ----------
-    static List<Found> Epic(ScanOptions o) => Epic(o, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), @"Epic\EpicGamesLauncher\Data"));
+    static List<Found> Epic(ScanOptions o)
+    {
+        var old = Epic(o, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), @"Epic\EpicGamesLauncher\Data"));
+        var apps = SubKeys(RegistryHive.CurrentUser, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall")
+            .Select(k => (id: k.key.S("EpicAppId"), name: k.key.S("DisplayName"), dir: k.key.S("InstallLocation"))).Where(a => a.id != null).ToList();
+        var now = EpicV2(o, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "com.epicgames.eglv2"), apps);
+        // Con los dos lanzadores en el equipo manda el que lo tenga instalado y, si empatan, el nuevo
+        return now.Concat(old).OrderByDescending(g => g.Installed).Unique();
+    }
+
+    static string EpicUri(string ns, string item, string app) => $"com.epicgames.launcher://apps/{ns}%3A{item}%3A{app}?action=launch&silent=true";
+
+    /// Ficha del catálogo: los dos lanzadores guardan los mismos campos.
+    static void EpicDetails(Found g, JsonElement e)
+    {
+        if (e.ValueKind != JsonValueKind.Object) return;
+        g.Description = e.S("description");
+        if (e.S("developer") is { Length: > 0 } dev) g.Developers = [dev];
+        if (e.TryGetProperty("keyImages", out var imgs) && imgs.ValueKind == JsonValueKind.Array)
+            foreach (var im in imgs.EnumerateArray())
+                switch (im.S("type"))
+                {
+                    case "DieselGameBoxTall": g.Cover = im.S("url"); break;
+                    case "DieselGameBox": g.Hero = im.S("url"); break;
+                    case "DieselGameBoxLogo": g.Logo = im.S("url"); break;
+                }
+    }
+
+    /// Lanzador de Epic rehecho a finales de 2026: ya no escribe Manifests ni catcache.bin en ProgramData.
+    internal static List<Found> EpicV2(ScanOptions o, string root, List<(string id, string name, string dir)> registry)
+    {
+        var list = new Dictionary<string, Found>();
+        if (!Directory.Exists(root)) return [];
+
+        // El lanzador puede estar abierto y escribiendo; un archivo ilegible no debe ocultar los demás.
+        static string Text(string file)
+        {
+            if (!File.Exists(file)) return null;
+            using var r = new StreamReader(new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
+            return r.ReadToEnd();
+        }
+        static JsonElement Json(string file)
+        {
+            try { if (Text(file) is { } s) { using var d = JsonDocument.Parse(s); return d.RootElement.Clone(); } }
+            catch (Exception ex) { Log.Write($"Epic, {Path.GetFileName(file)}: {ex.Message}"); }
+            return default;
+        }
+        static JsonElement At(JsonElement e, string name) => e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) ? v : default;
+        static IEnumerable<JsonElement> Each(JsonElement e) => e.ValueKind == JsonValueKind.Array ? e.EnumerateArray() : [];
+
+        var catalog = At(Json(Path.Combine(root, @"cache\prod\catalog-cache.json")), "items");
+        JsonElement Item(string id) => id == null ? default : At(At(catalog, id), "item");
+        static bool IsGame(JsonElement e) => At(e, "mainGameItem").ValueKind != JsonValueKind.Object
+            && Each(At(e, "categories")).Select(c => c.S("path")).ToList() is var p && p.Contains("games") && !p.Any(x => x is "addons" or "digitalextras");
+
+        void Installed(string ns, string item, string app, string name, string dir, string exe)
+        {
+            if (string.IsNullOrEmpty(ns) || string.IsNullOrEmpty(item) || string.IsNullOrEmpty(app) || string.IsNullOrEmpty(dir)) return;
+            var e = Item(item); // sin ficha no se puede saber qué es: mejor enseñarlo que esconder un juego
+            if (e.ValueKind == JsonValueKind.Object && !IsGame(e)) return;
+            exe = string.IsNullOrEmpty(exe) ? null : Path.Combine(dir, exe.Replace('/', '\\'));
+            if (exe != null ? !File.Exists(exe) : !Directory.Exists(dir)) return;
+            list[app] = new Found { Installed = true, Name = e.S("title") ?? name ?? app, Dir = dir, Exe = exe, Uri = EpicUri(ns, item, app) };
+            EpicDetails(list[app], e);
+        }
+
+        // Es un diario: cada cambio añade una línea y la última de cada instalación es la buena.
+        var last = new Dictionary<string, JsonElement>();
+        try
+        {
+            foreach (var line in (Text(Path.Combine(root, "installations.jsonl")) ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                try { using var d = JsonDocument.Parse(line); if (d.RootElement.S("installationId") is { } id) last[id] = d.RootElement.Clone(); }
+                catch (JsonException) { } // línea a medio escribir
+        }
+        catch (Exception ex) { Log.Write("Instalaciones de Epic: " + ex.Message); }
+        foreach (var e in last.Values)
+            if (At(e, "complete").ValueKind == JsonValueKind.True)
+                Installed(e.S("namespace"), e.S("itemId"), e.S("artifactId"), null, e.S("dir"), e.S("launchExecutable"));
+
+        // Windows también apunta cada juego, por si el diario falta o cambia de formato
+        foreach (var (id, name, dir) in registry)
+            if (id.Split(':') is [var ns, var item, var app] && !list.ContainsKey(app) && !last.Values.Any(e => e.S("artifactId") == app))
+                Installed(ns, item, app, name, dir, null);
+
+        foreach (var e in Each(At(Json(Path.Combine(root, @"cache\disk-size-cache.json")), "entries")))
+            if (At(e, "app_id").S("appName") is { } app && list.TryGetValue(app, out var g) && At(e, "bytes") is { ValueKind: JsonValueKind.Number } n) g.Size = (long)n.GetDouble();
+
+        var accounts = Path.Combine(root, @"cache\prod\account");
+        if (o.Uninstalled && Directory.Exists(accounts))
+            foreach (var account in Directory.EnumerateDirectories(accounts))
+                foreach (var own in Each(At(Json(Path.Combine(account, "library-cache.json")), "items")))
+                {
+                    var id = At(own, "appId"); var e = Item(id.S("itemId"));
+                    // La biblioteca incluye complementos, programas y las versiones de móvil
+                    if (id.S("appName") is not { } app || id.S("namespaceId") is not { } ns || list.ContainsKey(app) || At(own, "owned").ValueKind == JsonValueKind.False || !IsGame(e)
+                        || !Each(At(e, "releaseInfo")).Any(r => Each(At(r, "platform")).Any(p => p.ValueKind == JsonValueKind.String && p.GetString() is "Windows" or "Win32"))) continue;
+                    list[app] = new Found { Installed = false, Name = e.S("title") ?? own.S("title") ?? app, Uri = EpicUri(ns, id.S("itemId"), app) };
+                    EpicDetails(list[app], e);
+                }
+        foreach (var (k, g) in list) { g.Source = "epic"; g.Id = k; }
+        return [.. list.Values];
+    }
 
     internal static List<Found> Epic(ScanOptions o, string data)
     {
         var list = new Dictionary<string, Found>();
-        static string Uri(string ns, string item, string app, string action) =>
-            $"com.epicgames.launcher://apps/{ns}%3A{item}%3A{app}?action={action}&silent=true";
 
         var manifests = Path.Combine(data, "Manifests");
         if (Directory.Exists(manifests))
@@ -260,7 +359,7 @@ public static partial class Importers
                     Name = e.S("DisplayName") ?? app, Dir = dir,
                     Exe = dir != null && e.S("LaunchExecutable") is { Length: > 0 } x ? Path.Combine(dir, x) : null,
                     Size = e.TryGetProperty("InstallSize", out var sz) && sz.TryGetInt64(out var n) ? n : 0,
-                    Uri = Uri(e.S("CatalogNamespace"), e.S("CatalogItemId"), app, "launch"),
+                    Uri = EpicUri(e.S("CatalogNamespace"), e.S("CatalogItemId"), app),
                     Installed = !(e.TryGetProperty("bIsIncompleteInstall", out var inc) && inc.ValueKind == JsonValueKind.True),
                 };
             }
@@ -280,18 +379,9 @@ public static partial class Importers
                     if (!list.TryGetValue(app, out var g))
                     {
                         if (!o.Uninstalled || !paths.Contains("games") || paths.Any(p => p is "addons" or "digitalextras") || e.TryGetProperty("mainGameItem", out _)) continue;
-                        list[app] = g = new Found { Installed = false, Name = e.S("title") ?? app, Uri = Uri(e.S("namespace"), e.S("id"), app, "launch") };
+                        list[app] = g = new Found { Installed = false, Name = e.S("title") ?? app, Uri = EpicUri(e.S("namespace"), e.S("id"), app) };
                     }
-                    g.Description = e.S("description");
-                    if (e.S("developer") is { Length: > 0 } dev) g.Developers = [dev];
-                    if (e.TryGetProperty("keyImages", out var imgs))
-                        foreach (var im in imgs.EnumerateArray())
-                            switch (im.S("type"))
-                            {
-                                case "DieselGameBoxTall": g.Cover = im.S("url"); break;
-                                case "DieselGameBox": g.Hero = im.S("url"); break;
-                                case "DieselGameBoxLogo": g.Logo = im.S("url"); break;
-                            }
+                    EpicDetails(g, e);
                 }
             }
             catch (Exception ex) { Log.Write("Catálogo de Epic: " + ex.Message); }

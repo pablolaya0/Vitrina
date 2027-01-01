@@ -3,6 +3,7 @@
 
 using System.IO.Compression;
 using System.Text;
+using System.Text.Json;
 
 namespace Vitrina.Tests;
 
@@ -87,6 +88,41 @@ static class ImporterTests
         var d = new LibraryData(); Library.Merge(d, [.. r.Values], "epic", null);
         Backup.Clean(d, new()); Check.False(d.Games.Any(g => g.NeedsReview), "lo que genera el importador es estándar");
         t.Write(@"Catalog\catcache.bin", "basura"); Check.Equal(1, Importers.Epic(All, t.Dir).Count);
+    }
+
+    /// Lanzador nuevo (0.139): diario de instalaciones y cachés en AppData\Local.
+    [Test] static void Epic_lanzador_nuevo()
+    {
+        using var t = new Temp();
+        string Dir(string n) { t.Write($@"juegos\{n}\bin\x.exe", ""); return t.Path($@"juegos\{n}"); }
+        string Line(string id, string app, string item, string dir, string done = "true") => $$"""{"installationId":"{{id}}","complete":{{done}},"dir":{{JsonSerializer.Serialize(dir)}},"namespace":"ns","itemId":"{{item}}","artifactId":"{{app}}","launchExecutable":"bin/x.exe"}""";
+        string Item(string id, string title, string cat, string main = "null", string os = "Windows") => $$$"""
+            "{{{id}}}":{"item":{"id":"{{{id}}}","title":"{{{title}}}","description":"Desc","developer":"Dev","categories":[{"path":"{{{cat}}}"},{"path":"applications"}],"mainGameItem":{{{main}}},"releaseInfo":[{"platform":["{{{os}}}"]}],"keyImages":[{"type":"DieselGameBoxTall","url":"https://x/{{{id}}}.jpg"}]}}
+            """;
+        string Own(string app, string item) => $$"""{"appId":{"namespaceId":"ns","itemId":"{{item}}","appName":"{{app}}"},"title":"{{app}}","owned":true}""";
+        t.Write("installations.jsonl", string.Join("\n", """{"version":1,"entries":0}""", Line("1", "Uno", "i1", Dir("uno"), "false"), Line("1", "Uno", "i1", Dir("uno")),
+            Line("2", "Medias", "i2", Dir("medias")), Line("2", "Medias", "i2", Dir("medias"), "false"), Line("3", "Borrado", "i3", t.Path("no-existe")), Line("4", "Extra", "i4", Dir("extra")),
+            Line("5", "SinFicha", "i9", Dir("sinficha")), """{"installationId":"6","compl"""));
+        t.Write(@"cache\prod\catalog-cache.json", "{\"items\":{" + string.Join(",", Item("i1", "Juego uno", "games"), Item("i2", "A medias", "games"), Item("i3", "Borrado", "games"),
+            Item("i4", "Extra", "addons", "{\"id\":\"i1\"}"), Item("i5", "Programa", "software"), Item("i6", "De móvil", "games", os: "Android")) + "}}");
+        t.Write(@"cache\prod\account\abc\library-cache.json", "{\"items\":[" + string.Join(",", Own("Uno", "i1"), Own("Medias", "i2"), Own("Borrado", "i3"), Own("Extra", "i4"), Own("Programa", "i5"), Own("Movil", "i6"), Own("Raro", "i8")) + "]}");
+        t.Write(@"cache\disk-size-cache.json", """{"entries":[{"app_id":{"appName":"Uno"},"bytes":77.0}]}""");
+
+        using var open = new FileStream(t.Path("installations.jsonl"), FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite); // el lanzador lo tiene abierto
+        var r = Importers.EpicV2(All, t.Dir, []).ToDictionary(f => f.Id);
+        Check.Equal("Borrado,Medias,SinFicha,Uno", string.Join(",", r.Keys.Order()));
+        Check.Equal("SinFicha,Uno", string.Join(",", r.Values.Where(g => g.Installed).Select(g => g.Id).Order()));
+        Check.Equal("Juego uno", r["Uno"].Name); Check.Equal(77L, r["Uno"].Size); Check.Equal("https://x/i1.jpg", r["Uno"].Cover); Check.True(File.Exists(r["Uno"].Exe));
+        Check.Equal("com.epicgames.launcher://apps/ns%3Ai1%3AUno?action=launch&silent=true", r["Uno"].Uri);
+        Check.Equal("SinFicha,Uno", string.Join(",", Importers.EpicV2(OnlyInstalled, t.Dir, []).Select(f => f.Id).Order()));
+        var d = new LibraryData(); Library.Merge(d, [.. r.Values], "epic", null);
+        Backup.Clean(d, new()); Check.False(d.Games.Any(g => g.NeedsReview), "lo que genera el importador es estándar");
+
+        // Sin diario ni cachés legibles queda lo que apunta Windows
+        using var t2 = new Temp(); t2.Write(@"cache\prod\catalog-cache.json", "basura");
+        var w = Importers.EpicV2(All, t2.Dir, [("ns:i1:Uno", "Uno de Windows", Dir("uno")), ("raro", "x", t.Dir), ("ns:i3:Borrado", "Borrado", t.Dir + @"\no-existe\nada")]).Single();
+        Check.Equal("Uno de Windows", w.Name); Check.True(w.Installed);
+        Check.Equal(0, Importers.EpicV2(All, t.Dir + @"\nada", []).Count);
     }
 
     [Test] static void Xbox_y_su_identificador_de_paquete()

@@ -32,7 +32,7 @@ const big = {
     $$('.tabs .lr', el).forEach((n, j) => { n.hidden = !this.padOn; n.textContent = j ? L.r : L.l; });
     const h = [[k(L.ok, tx('Enter')), r ? tx('Close game') : g.installed ? tx('Play') : tx('Install')], [k(2, 'F'), g.favorite ? tx('Unfavorite') : tx('Favorite')], [k(3, 'R'), tx('Random')], [k(L.back, 'Esc'), tx('Exit')]];
     $('.hints', el).innerHTML = h.map(([k, t]) => `<span>${k}${t}</span>`).join('');
-    const src = g.hero || g.cover; if (src !== this.src) { this.src = src; const im = $$('.bgs img', el); im[this.bg].classList.remove('on'); this.bg ^= 1; if (src) { im[this.bg].src = media(src); im[this.bg].classList.add('on'); motion.run(im[this.bg], [{ transform: 'scale(1.06)' }, { transform: 'none' }], 1100); } }
+    const src = g.hero || g.cover; if (src !== this.src) { this.src = src; const im = $$('.bgs img', el); im[this.bg].classList.remove('on'); this.bg ^= 1; if (src) { im[this.bg].src = media(src); im[this.bg].classList.toggle('soft', !!softArt(g)); im[this.bg].classList.add('on'); motion.run(im[this.bg], [{ transform: 'scale(1.06)' }, { transform: 'none' }], 1100); } }
   },
   do(a) {
     if ($('#modal').lastChild) { if (a === 'back') $('#modal').lastChild._close(); if (a === 'ok') document.activeElement.closest('#modal') && document.activeElement.click(); if (a === 'left' || a === 'right') { const l = $$('#modal .back:last-child footer .btn'); l[a === 'left' ? 0 : l.length - 1]?.focus(); } return; }

@@ -33,6 +33,7 @@ Code comments are in Spanish.
 | `src/Importers.cs`, `src/SteamFiles.cs` | Steam, Epic, GOG, Xbox, Ubisoft, EA, Battle.net, Riot, itch.io, folders and ROMs |
 | `src/Recomps.cs` | Recomp detection, details of the original game and new-version notices |
 | `src/GridDb.cs` | Backgrounds, logos and covers from SteamGridDB |
+| `src/FreeArt.cs` | Logos and screenshots from Wikimedia Commons and Libretro, no key needed |
 | `src/Updater.cs` | Recomp updates from GitHub, save copies and rollback |
 | `src/Launcher.cs` | Launching and play time, by watching the processes in the game's folder |
 | `src/Metadata.cs` | Details and images from Steam's public store |
@@ -56,7 +57,7 @@ If you add a field to `Game` that affects what gets run, include it in `Backup.S
 ## Data and privacy
 
 Everything is stored in `%APPDATA%\Vitrina`. With an empty `portable.txt` file next to the `.exe`, it is stored in a `Datos` folder beside it.
-The app doesn't connect on its own until the welcome screen is accepted. After that it queries Steam (names, details and images) and downloads covers from Epic and itch.io, and looks up recomps on Wikipedia and GitHub, unless this is turned off in Settings. See the [privacy policy](legal/PRIVACY.md) for details.
+The app doesn't connect on its own until the welcome screen is accepted. After that it queries Steam (names, details and images) and downloads covers from Epic and itch.io, and looks up recomps on Wikipedia, Wikimedia Commons, Libretro and GitHub, unless this is turned off in Settings. See the [privacy policy](legal/PRIVACY.md) for details.
 The optional Steam and SteamGridDB keys are encrypted with your Windows account.
 
 ## Beta

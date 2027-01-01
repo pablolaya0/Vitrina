@@ -17,6 +17,7 @@ public class Bridge
     public readonly Launcher Launcher;
     (string id, CancellationTokenSource stop)? _updating;
     bool _gridOk = true;
+    readonly HashSet<string> _freeTried = [];
     bool _ready, _scanning, _metaRunning, _checking;
     readonly Queue<string> _metaQueue = new();
 
@@ -562,10 +563,11 @@ public class Bridge
     void QueueMissingMeta()
     {
         if (!_store.Online) return;
-        foreach (var g in _store.Data.Games.Where(g => !g.MetaFetched || NeedsArt(g)).OrderByDescending(g => g.Installed).ThenByDescending(g => g.LastPlayed)) QueueMeta(g);
+        foreach (var g in _store.Data.Games.Where(g => !g.MetaFetched || NeedsArt(g) || NeedsFree(g)).OrderByDescending(g => g.Installed).ThenByDescending(g => g.LastPlayed)) QueueMeta(g);
     }
 
     bool NeedsArt(Game g) => g.Source == "recomp" && !g.ArtFetched && _gridOk && _store.GridKey != null;
+    bool NeedsFree(Game g) => g.Source == "recomp" && !g.FreeArtFetched && !_freeTried.Contains(g.Id) && FreeArt.Of(g) != null;
 
     /// Se prueba antes de guardarla, para avisar en el momento si está mal copiada.
     async Task<object> SetGridKey(string key)
@@ -587,8 +589,8 @@ public class Bridge
                 var dir = _store.MediaDir;
                 Task<string> Img(string kind, string url) => url == null ? Task.FromResult<string>(null) : Task.Run(() => MetadataService.SaveImage(dir, g.Id, kind, url));
                 if (g.Cover == null || g.Cover == g.AutoCover) if (await Img("cover", art.Cover) is { } c) g.Cover = g.AutoCover = c;
-                if (g.Hero == null) g.Hero = await Img("hero", art.Hero);
-                if (g.Logo == null) g.Logo = await Img("logo", art.Logo);
+                if (g.Hero == null || g.Hero == g.AutoHero) if (await Img("hero", art.Hero) is { } h) (g.Hero, g.AutoHero) = (h, null);
+                if (g.Logo == null || g.Logo == g.AutoLogo) if (await Img("logo", art.Logo) is { } l) (g.Logo, g.AutoLogo) = (l, null);
             }
             g.ArtFetched = true;
             _store.Save();
@@ -596,6 +598,25 @@ public class Bridge
         }
         catch (GridDb.BadKey) { _gridOk = false; Log.Write("SteamGridDB no acepta la clave"); }
         catch (Exception ex) { _gridOk = false; Log.Write($"SteamGridDB, {g.Name}: {ex.Message}"); } // sin conexión o límite: otro día
+        await Task.Delay(500);
+    }
+
+    /// Logotipo y fondo que no piden clave, solo para lo que aún esté vacío. Si alguno falla, se reintenta en el próximo arranque.
+    async Task FetchFree(Game g)
+    {
+        _freeTried.Add(g.Id);
+        var (art, dir, ok) = (FreeArt.Of(g), _store.MediaDir, true);
+        async Task<string> Img(string kind, string url, bool light)
+        {
+            var r = await Task.Run(() => MetadataService.SaveImage(dir, g.Id, kind, url, light: light));
+            ok &= r != null;
+            return r;
+        }
+        if (g.Logo == null) g.Logo = g.AutoLogo = await Img("logo", art.Logo, art.Dark);
+        if (g.Hero == null && art.Snap != null) g.Hero = g.AutoHero = await Img("hero", art.Snap, false);
+        g.FreeArtFetched = ok;
+        _store.Save();
+        Emit("game", g);
         await Task.Delay(500);
     }
 
@@ -616,9 +637,10 @@ public class Bridge
             while (_store.Online && _metaQueue.TryDequeue(out var id))
             {
                 var g = _store.Find(id);
-                if (g == null || g.MetaFetched && !NeedsArt(g)) continue;
+                if (g == null || g.MetaFetched && !NeedsArt(g) && !NeedsFree(g)) continue;
                 Emit("meta", new { left = _metaQueue.Count + 1, name = g.Name });
                 if (NeedsArt(g)) await FetchArt(g);
+                if (NeedsFree(g)) await FetchFree(g);
                 if (g.MetaFetched) continue;
                 try
                 {

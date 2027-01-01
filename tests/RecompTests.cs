@@ -98,6 +98,21 @@ static class RecompTests
         Check.Equal(null, GridDb.Find("X", Api("""{"data":null}""", "{}")).Result);
     }
 
+    [Test] static void Arte_sin_clave_para_los_recomps_conocidos()
+    {
+        Check.Equal("Donkey Kong Bananza", string.Join("|", Recomps.Games.Distinct().Where(n => !FreeArt.List.ContainsKey(n)))); // el único que no está
+        Check.True(FreeArt.List.Keys.All(Recomps.Games.Contains));
+        foreach (var u in FreeArt.List.Values.SelectMany(a => new[] { a.Logo, a.Snap }).Where(u => u != null)) Check.True(new Uri(u) is { Scheme: "https", Host: "upload.wikimedia.org" or "thumbnails.libretro.com" } x && x.AbsolutePath.EndsWith(".png"));
+        Check.True(FreeArt.Of(new Game { Repo = "twilitrealm/dusklight", Name = "Otro nombre" }).Logo.Contains("Twilight%20Princess")); Check.Equal(null, FreeArt.Of(new Game { Repo = "a/b" })); Check.Equal(null, FreeArt.Of(new Game()));
+        using var b = new System.Drawing.Bitmap(4, 1);
+        b.SetPixel(0, 0, System.Drawing.Color.Black); b.SetPixel(1, 0, System.Drawing.Color.FromArgb(100, 0, 0)); b.SetPixel(2, 0, System.Drawing.Color.Transparent); b.SetPixel(3, 0, System.Drawing.Color.FromArgb(128, 20, 20, 20));
+        using var ms = new MemoryStream(); b.Save(ms, System.Drawing.Imaging.ImageFormat.Png);
+        using var r = new System.Drawing.Bitmap(new MemoryStream(MetadataService.Light(ms.ToArray())));
+        Check.Equal(System.Drawing.Color.FromArgb(255, 255, 255).ToArgb(), r.GetPixel(0, 0).ToArgb()); Check.Equal(System.Drawing.Color.FromArgb(100, 0, 0).ToArgb(), r.GetPixel(1, 0).ToArgb());
+        Check.Equal(0, r.GetPixel(2, 0).A); Check.True(r.GetPixel(3, 0) is { A: 128, R: > 200 });
+        var rara = new byte[32]; Check.True(ReferenceEquals(rara, MetadataService.Light(rara)));
+    }
+
     [Test] static void Las_cajas_apaisadas_se_ven_enteras()
     {
         static byte[] Png(int w, int h)

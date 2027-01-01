@@ -60,6 +60,10 @@ public class Game
     /// Ya se buscaron sus imágenes en SteamGridDB. AutoCover: carátula puesta por Vitrina, que se puede mejorar; la que elige el usuario no se toca.
     public bool ArtFetched { get; set; }
     public string AutoCover { get; set; }
+    /// Lo mismo con el fondo y el logotipo que no piden clave. El fondo es una captura pequeña: mientras sea ese, se ve desenfocado.
+    public bool FreeArtFetched { get; set; }
+    public string AutoHero { get; set; }
+    public string AutoLogo { get; set; }
     public bool MetaFetched { get; set; }
     /// El usuario cambió cómo se lanza: la importación no lo sobrescribe.
     public bool CustomLaunch { get; set; }

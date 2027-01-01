@@ -158,7 +158,7 @@ public static class MetadataService
     }
 
     /// Guarda una imagen (URL https o archivo local) en media/<juego>/ y devuelve su ruta relativa.
-    public static async Task<string> SaveImage(string mediaDir, string gameId, string kind, string src, bool portrait = false)
+    public static async Task<string> SaveImage(string mediaDir, string gameId, string kind, string src, bool portrait = false, bool light = false)
     {
         if (string.IsNullOrEmpty(src)) return null;
         try
@@ -166,7 +166,7 @@ public static class MetadataService
             byte[] data;
             if (Uri.TryCreate(src, UriKind.Absolute, out var u) && u.Scheme is ("https" or "http")) data = await Download(u);
             else data = await File.ReadAllBytesAsync(src);
-            return SaveBytes(mediaDir, gameId, kind, portrait ? Portrait(data) : data);
+            return SaveBytes(mediaDir, gameId, kind, portrait ? Portrait(data) : light ? Light(data) : data);
         }
         catch (Exception ex) { Log.Write($"Imagen {kind}: {ex.Message}"); return null; }
     }
@@ -202,6 +202,30 @@ public static class MetadataService
             return ms.ToArray();
         }
         catch (Exception ex) when (ex is ArgumentException or System.Runtime.InteropServices.ExternalException) { return data; } // formato que Windows no lee: se deja como está
+    }
+
+    /// Pasa a blanco lo negro y lo gris oscuro de un logotipo, para que se lea sobre fondos oscuros. Los colores no cambian.
+    public static byte[] Light(byte[] data)
+    {
+        try
+        {
+            using var src = new Bitmap(new MemoryStream(data));
+            using var art = src.Clone(new Rectangle(0, 0, src.Width, src.Height), System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+            var d = art.LockBits(new Rectangle(0, 0, art.Width, art.Height), System.Drawing.Imaging.ImageLockMode.ReadWrite, art.PixelFormat);
+            var p = new byte[d.Stride * d.Height];
+            System.Runtime.InteropServices.Marshal.Copy(d.Scan0, p, 0, p.Length);
+            for (var i = 0; i < p.Length; i += 4)
+            {
+                int max = Math.Max(p[i], Math.Max(p[i + 1], p[i + 2])), min = Math.Min(p[i], Math.Min(p[i + 1], p[i + 2]));
+                if (p[i + 3] > 0 && max < 110 && max - min < 30) p[i] = p[i + 1] = p[i + 2] = (byte)(255 - max / 2);
+            }
+            System.Runtime.InteropServices.Marshal.Copy(p, 0, d.Scan0, p.Length);
+            art.UnlockBits(d);
+            using var ms = new MemoryStream();
+            art.Save(ms, System.Drawing.Imaging.ImageFormat.Png);
+            return ms.ToArray();
+        }
+        catch (Exception ex) when (ex is ArgumentException or System.Runtime.InteropServices.ExternalException) { return data; }
     }
 
     public static string SaveBytes(string mediaDir, string gameId, string kind, byte[] data)

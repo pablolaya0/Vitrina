@@ -31,6 +31,7 @@ No cubren la interfaz ni las tiendas que se leen del registro de Windows: GOG, U
 | `src/Importers.cs`, `src/SteamFiles.cs` | Steam, Epic, GOG, Xbox, Ubisoft, EA, Battle.net, Riot, itch.io, carpetas y ROMs |
 | `src/Recomps.cs` | Detección de recomps, ficha del juego original y aviso de versiones nuevas |
 | `src/GridDb.cs` | Fondos, logotipos y carátulas de SteamGridDB |
+| `src/FreeArt.cs` | Logotipos y capturas de Wikimedia Commons y Libretro, sin clave |
 | `src/Updater.cs` | Actualización de recomps desde GitHub, copia de partidas y vuelta atrás |
 | `src/Launcher.cs` | Lanzamiento y tiempo jugado, observando los procesos de la carpeta del juego |
 | `src/Metadata.cs` | Fichas e imágenes desde la tienda pública de Steam |
@@ -54,7 +55,7 @@ Si añades un campo a `Game` que influya en qué se ejecuta, inclúyelo en `Back
 ## Datos y privacidad
 
 Todo se guarda en `%APPDATA%\Vitrina`. Con un archivo vacío `portable.txt` junto al `.exe`, se guarda en `Datos`, a su lado.
-La app no se conecta por su cuenta hasta que se acepta la bienvenida. Después consulta Steam (nombres, fichas e imágenes) y descarga carátulas de Epic e itch.io, consulta Wikipedia y GitHub para los recomps, salvo que se desactive en Ajustes. Los detalles están en la [política de privacidad](legal/PRIVACIDAD.md).
+La app no se conecta por su cuenta hasta que se acepta la bienvenida. Después consulta Steam (nombres, fichas e imágenes) y descarga carátulas de Epic e itch.io, consulta Wikipedia, Wikimedia Commons, Libretro y GitHub para los recomps, salvo que se desactive en Ajustes. Los detalles están en la [política de privacidad](legal/PRIVACIDAD.md).
 Las claves opcionales de Steam y SteamGridDB se cifran con tu cuenta de Windows.
 
 ## Beta

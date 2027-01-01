@@ -121,6 +121,8 @@ const groupsOf = g => ({
   source: () => [srcName(g.source)], status: () => [STATUS[g.status] ?? STATUS.none], category: () => g.categories.length ? g.categories : [tx('No category')], genre: () => g.genres.length ? g.genres : [tx('No genre')],
   platform: () => [g.platform || 'PC'], year: () => [(g.releaseDate || '').slice(0, 4) || tx('No date')], letter: () => { const c = fold(g.name)[0]?.toUpperCase(); return [/[A-Z]/.test(c) ? c : '#']; },
 }[S.settings.group] ?? (() => ['']))();
+/* Una carátula o una captura pequeña, ampliada a todo el ancho, solo queda bien desenfocada */
+const softArt = g => g.source === 'recomp' && (!g.hero || g.hero === g.autoHero) ? 'soft' : '';
 const featured = () => S.games.filter(g => g.installed && !g.hidden && (g.hero || g.cover)).sort((a, b) => b.lastPlayed - a.lastPlayed)[0];
 const activeFilters = () => { const f = ui.f; return (f.install !== 'all') + !!f.status + !!f.genre + !!f.platform; };
 const plain = () => !ui.q && JSON.stringify(ui.f) === JSON.stringify(noFilter());
@@ -239,7 +241,7 @@ function refreshCard(id) { const g = game(id); if (g) $$(`#view [data-id="${id}"
 function feature() {
   const el = $('#feature'), g = featured(); if (!el || !g) return;
   const r = running(g.id);
-  el.innerHTML = `<div class="feature" data-id="${g.id}">${g.hero || g.cover ? `<img class="bg" decoding="async" src="${media(g.hero || g.cover)}" alt="">` : ''}${g.logo ? `<img class="logo" src="${media(g.logo)}" alt="${esc(g.name)}">` : `<h1>${esc(g.name)}</h1>`}
+  el.innerHTML = `<div class="feature" data-id="${g.id}">${g.hero || g.cover ? `<img class="bg ${softArt(g)}" decoding="async" src="${media(g.hero || g.cover)}" alt="">` : ''}${g.logo ? `<img class="logo" src="${media(g.logo)}" alt="${esc(g.name)}">` : `<h1>${esc(g.name)}</h1>`}
     <div class="bar glass" data-glass="30" data-blur="5"><button class="btn pri" data-go>${r ? tx('Running') : ic('play') + (g.lastPlayed ? tx('Keep playing') : tx('Play'))}</button><small>${g.lastPlayed ? tx('{0}, {1} in total', ago(g.lastPlayed), dur(g.playtimeSec)) : tx('You haven’t played it yet')}</small></div></div>`;
 }
 function library() {

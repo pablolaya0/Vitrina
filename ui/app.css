@@ -117,7 +117,7 @@ svg.i.fl{fill:currentColor;stroke:none}
 .card{position:relative;display:block;width:100%;content-visibility:auto;contain-intrinsic-size:auto 300px;padding:4px;margin:-4px;border-radius:24px}
 .cover{position:relative;aspect-ratio:2/3;border-radius:20px;overflow:hidden;background:linear-gradient(150deg,#f7f5f3,color-mix(in oklab,var(--accent) 34%,#efeaf0) 45%,#f6e9e0 72%,#e2efee);box-shadow:0 8px 22px var(--shade);transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s}
 .cover img.c{width:100%;height:100%;object-fit:cover;display:block}
-.hero>img.bg.soft{filter:blur(26px) saturate(1.15);transform:scale(1.12)}
+:is(.hero,.feature)>img.bg.soft{filter:blur(26px) saturate(1.15);transform:scale(1.12)}
 .cover:before{content:"";position:absolute;z-index:1;inset:-20% 0;pointer-events:none;opacity:0;transform:translateX(-130%) skewX(-18deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.34) 42%,rgba(222,208,255,.3) 58%,transparent)}
 .card:hover .cover:before{opacity:1;transform:translateX(130%) skewX(-18deg);transition:transform .85s cubic-bezier(.3,.6,.3,1)}
 .cover:after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),inset 0 1px 0 rgba(255,255,255,.4);pointer-events:none}
@@ -232,7 +232,7 @@ kbd{font:12px "Segoe UI";padding:2px 8px;border-radius:7px;background:var(--fiel
 
 /* pantalla completa con mando */
 #big{position:fixed;inset:0;z-index:30;background:#0b0a0f;color:#fff;overflow:hidden;--tint:rgba(17,23,36,.36);--ink:#f4f7fc;--dim:rgba(232,239,250,.78);--hover:rgba(255,255,255,.14);--field:rgba(255,255,255,.1);--hair:rgba(255,255,255,.14);--base:#0c0f16;--rim-a:rgba(255,255,255,.62);--rim-b:rgba(255,255,255,.1)}
-#big .bgs img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 25%;opacity:0;transition:opacity .6s}#big .bgs img.on{opacity:1}
+#big .bgs img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 25%;opacity:0;transition:opacity .6s}#big .bgs img.on{opacity:1}#big .bgs img.soft{inset:-60px;width:calc(100% + 120px);height:calc(100% + 120px);filter:blur(26px) saturate(1.15)}
 #big .sh{position:absolute;inset:0;background:linear-gradient(0deg,rgba(4,6,11,.92) 6%,rgba(4,6,11,.25) 62%,rgba(4,6,11,.4)),linear-gradient(90deg,rgba(4,6,11,.6),transparent 60%)}
 #big .hd{position:absolute;top:3.5vh;left:4vw;right:4vw;display:flex;align-items:center;gap:20px;font-size:2vh}
 #big .tabs{height:auto;border-radius:4vh;padding:.7vh;gap:.4vh}#big .tabs button{padding:1vh 2.4vh;border-radius:3.4vh;color:var(--dim)}#big .tabs .on{background:#fff;color:#0b0f18;font-weight:600}

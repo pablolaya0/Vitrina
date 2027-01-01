@@ -113,6 +113,8 @@ public static partial class Recomps
     }
 
     static Known Of(Game g) => List.FirstOrDefault(k => k.Repo.Equals(g.Repo, StringComparison.OrdinalIgnoreCase));
+    public static string GameOf(Game g) => Of(g)?.Game;
+    internal static IEnumerable<string> Games => List.Select(k => k.Game);
     public static string Tool(Game g) => Of(g)?.Tool is { } t ? Path.Combine(g.InstallDir, t) : null;
     public static string[] Outside(Game g) => [.. (Of(g)?.Outside ?? []).Select(p => p
         .Replace("{roaming}", Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData)).Replace("{local}", Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)))];

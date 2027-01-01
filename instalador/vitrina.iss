@@ -77,11 +77,18 @@ Name: "{autodesktop}\{#Nombre}"; Filename: "{app}\Vitrina.exe"; Tasks: escritori
 
 [Run]
 Filename: "{app}\Vitrina.exe"; Description: "{cm:LaunchProgram,{#Nombre}}"; Flags: nowait postinstall skipifsilent
+; Al actualizarse desde la propia Vitrina
+Filename: "{app}\Vitrina.exe"; Flags: nowait; Check: Reabrir
 
 [Code]
 const
   ClaveInicio = 'Software\Microsoft\Windows\CurrentVersion\Run';
   ClaveWebView = 'Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
+
+function Reabrir: Boolean;
+begin
+  Result := WizardSilent and (ExpandConstant('{param:REABRIR|0}') = '1');
+end;
 
 function CarpetaDatos: String;
 begin

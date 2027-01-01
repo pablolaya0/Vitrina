@@ -1,6 +1,6 @@
 # Vitrina privacy
 
-Last updated: December 31, 2026
+Last updated: January 1, 2027
 
 Vitrina runs on your computer. It has no accounts, advertising or usage statistics, and pablolaya_, who is responsible for the project, receives no data about you.
 
@@ -25,7 +25,9 @@ Vitrina doesn't connect to the internet on its own until you select "Get started
 - SteamGridDB: only if you add your key. It sends the key and the name of each recomp's original game, and receives backgrounds, logos and covers.
 - GitHub: if you have recomps, it asks for the latest published version of each one. It sends the name of its repository, which is public. If you press Update or Install, it downloads the program from there.
 
-With that option off, or if you choose "Not now", connections only happen when you cause them:
+Separately, if "Look for new versions of Vitrina" is on, Vitrina asks GitHub when it opens, and once a day if it stays open, which is its latest published version. It sends nothing about you or your games. If you press Update, it downloads the installer from there.
+
+With both options off, or if you choose "Not now", connections only happen when you cause them:
 
 - You look up a game's details or open a game that already has screenshots (Steam).
 - You use your Steam API key: the key and your account number are sent to Steam to request your list of games.

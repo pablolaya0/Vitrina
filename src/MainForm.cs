@@ -149,6 +149,9 @@ public class MainForm : Form
         m.Add(Lang.T("Exit"), null, (_, _) => { _quit = true; Close(); });
     }
 
+    /// Cierra del todo, aunque esté configurada para quedarse en la bandeja.
+    public void Quit() { _quit = true; Close(); }
+
     public void Notify(string title, string text) => _tray.ShowBalloonTip(4000, title, text, ToolTipIcon.None);
 
     // ---------- ventana ----------

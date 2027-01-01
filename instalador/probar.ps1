@@ -42,6 +42,13 @@ Test-Paso 'cierra la version anterior' (!(Get-Abierta))
 Test-Paso 'la cierra guardando la biblioteca' (Test-Path "$app\Datos\library.json")
 Test-Paso 'no reinstala WebView2 si ya esta' ([bool]((Get-Content $registro) -match 'WebView2 falta=0'))
 
+"Actualizarse desde la propia Vitrina"
+Open-App
+$antes = (Get-Abierta).Id
+Test-Paso 'actualiza sin errores' ((Start-Instalar '/REABRIR=1') -eq 0)
+for ($i = 0; $i -lt 40 -and !(Get-Abierta); $i++) { Start-Sleep -Milliseconds 250 }
+Test-Paso 'la vuelve a abrir' ((Get-Abierta) -and (Get-Abierta).Id -ne $antes)
+
 "Desinstalar conservando datos, con Vitrina abierta"
 New-Item -ItemType Directory -Force $datos | Out-Null; Set-Content "$datos\library.json" '{}'
 $previo = (Get-ItemProperty $inicio).Vitrina

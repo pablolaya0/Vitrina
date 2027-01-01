@@ -18,6 +18,9 @@ public class Bridge
     (string id, CancellationTokenSource stop)? _updating;
     bool _gridOk = true;
     readonly HashSet<string> _freeTried = [];
+    SelfUpdate.News _news;
+    CancellationTokenSource _selfStop;
+    bool _watching;
     bool _ready, _scanning, _metaRunning, _checking;
     readonly Queue<string> _metaQueue = new();
 
@@ -85,12 +88,16 @@ public class Bridge
                 // La interfaz se vuelve a cargar al cambiar de idioma: entonces no hace falta buscar juegos otra vez
                 bool scan = !_ready && _store.Settings.ScanOnStart && _store.Settings.WelcomeDone;
                 _ready = true;
+                if (!_watching) { _watching = true; _ = Later(WatchUpdates); }
                 if (scan) _ = Later(async () => await Scan());
                 else QueueMissingMeta();
                 return State(scan);
             case "scan": return await Scan();
 
             case "saveSettings": Patch(_store.Settings, a, null); _store.Save(); Lang.Set(_store.Settings.Language); _form.ApplyFrameTheme(); return null;
+            case "selfCheck": await CheckSelf(); return News();
+            case "selfUpdate": await UpdateSelf(); return null;
+            case "selfCancel": _selfStop?.Cancel(); return null;
             case "setSteamKey": _store.SteamKey = Str(a, "key"); _store.Save(); return _store.SteamKey != null;
             case "setGridKey": return await SetGridKey(Str(a, "key")?.Trim());
             case "setAutostart": Native.Autostart = Bool(a, "on"); return Native.Autostart;
@@ -207,12 +214,59 @@ public class Bridge
 
     object State(bool scanning = false) => new
     {
-        version = Assembly.GetExecutingAssembly().GetName().Version.ToString(3),
+        version = SelfUpdate.Current, news = News(),
         settings = _store.Settings, games = _store.Data.Games, sessions = _store.Data.Sessions, emulators = _store.Data.Emulators,
         sources = Importers.All.Select(s => new { s.id, s.name }), running = Launcher.Active, ignored = _store.Data.Ignored.Count,
         systemLanguage = Lang.System, scanning = scanning || _scanning, steamKeySet = _store.SteamKey != null, gridKeySet = _store.GridKey != null, autostart = Native.Autostart, dataDir = _store.Dir,
         maximized = _form.WindowState == FormWindowState.Maximized, fullscreen = _form.Fullscreen,
     };
+
+    // ---------- versión nueva de Vitrina ----------
+
+    object News() => _news == null ? null : new { version = _news.Version, page = _news.Page, can = _news.Setup != null && SelfUpdate.Installed };
+
+    async Task CheckSelf() { _news = await SelfUpdate.Ask(); Emit("news", News()); }
+
+    /// Pregunta al abrirse y, si se queda en la bandeja, una vez al día.
+    async Task WatchUpdates()
+    {
+        await Task.Run(() => SelfUpdate.Clean(_store.Dir));
+        while (!_form.IsDisposed)
+        {
+            if (_store.Settings.WelcomeDone && (_store.Settings.CheckUpdates ?? _store.Settings.AutoMetadata))
+                try { await CheckSelf(); }
+                catch (Exception ex) { Log.Write("Versión nueva de Vitrina: " + ex.Message); }
+            await Task.Delay(TimeSpan.FromHours(24));
+        }
+    }
+
+    async Task UpdateSelf()
+    {
+        if (_selfStop != null) return;
+        if (_news?.Setup is not { } setup || !SelfUpdate.Installed) throw new UserError(Lang.T("This copy of Vitrina can’t update itself. Download the new version from GitHub."));
+        void Free()
+        {
+            if (Launcher.Active.Count > 0) throw new UserError(Lang.T("Close the game you’re playing first."));
+            if (_updating != null) throw new UserError(Lang.T("Another recomp is being updated. Wait for it to finish."));
+        }
+        Free();
+        using var stop = _selfStop = new CancellationTokenSource();
+        try
+        {
+            long shown = 0;
+            var progress = new Progress<long>(n => { if (_selfStop != null && (n - shown > setup.Size / 100 || n == setup.Size)) { shown = n; Emit("selfUpdate", new { done = n, total = setup.Size }); } });
+            var file = await Task.Run(() => SelfUpdate.Download(setup, _store.Dir, ((IProgress<long>)progress).Report, stop.Token));
+            Free(); // mientras se descargaba se puede haber abierto un juego
+            stop.Token.ThrowIfCancellationRequested();
+            _store.Flush();
+            Log.Write($"Vitrina: de {SelfUpdate.Current} a {_news.Version}");
+            SelfUpdate.Run(file);
+            _form.Quit();
+        }
+        catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception) { Log.Write("Actualizar Vitrina: " + ex); throw new UserError(Lang.T("The update couldn’t be installed. You still have the version you had.")); }
+        finally { _selfStop = null; }
+    }
 
     public void WindowChanged() => Emit("window", new { maximized = _form.WindowState == FormWindowState.Maximized, fullscreen = _form.Fullscreen, minimized = _form.WindowState == FormWindowState.Minimized });
     void EmitGames() => Emit("games", _store.Data.Games);

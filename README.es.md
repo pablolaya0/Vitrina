@@ -33,6 +33,7 @@ No cubren la interfaz ni las tiendas que se leen del registro de Windows: GOG, U
 | `src/GridDb.cs` | Fondos, logotipos y carátulas de SteamGridDB |
 | `src/FreeArt.cs` | Logotipos y capturas de Wikimedia Commons y Libretro, sin clave |
 | `src/Updater.cs` | Instalación y actualización de recomps desde GitHub, copia de partidas y vuelta atrás |
+| `src/SelfUpdate.cs` | Aviso de versiones nuevas de Vitrina y su actualización |
 | `src/Launcher.cs` | Lanzamiento y tiempo jugado, observando los procesos de la carpeta del juego |
 | `src/Metadata.cs` | Fichas e imágenes desde la tienda pública de Steam |
 | `src/Library.cs` | Reglas de la biblioteca: fusión con las tiendas y elementos pendientes de revisión |

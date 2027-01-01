@@ -1,6 +1,6 @@
 # Privacidad de Vitrina
 
-Última actualización: 31 de diciembre de 2026
+Última actualización: 1 de enero de 2027
 
 Vitrina funciona en tu ordenador. No tiene cuentas, publicidad ni estadísticas de uso, y pablolaya_, responsable del proyecto, no recibe ningún dato tuyo.
 
@@ -25,7 +25,9 @@ Vitrina no se conecta por su cuenta a internet hasta que pulsas «Empezar» en l
 - SteamGridDB: solo si añades tu clave. Envía la clave y el nombre del juego original de cada recomp, y recibe fondos, logotipos y carátulas.
 - GitHub: si tienes recomps, pregunta por la última versión publicada de cada uno. Envía el nombre de su repositorio, que es público. Si pulsas Actualizar o Instalar, descarga el programa de ahí.
 
-Con esa opción desactivada, o si eliges «Ahora no», solo hay conexiones cuando tú las provocas:
+Aparte, si «Buscar versiones nuevas de Vitrina» está activado, Vitrina pregunta a GitHub al abrirse, y una vez al día si sigue abierta, cuál es su última versión publicada. No envía nada sobre ti ni sobre tus juegos. Si pulsas Actualizar, descarga de ahí el instalador.
+
+Con esas dos opciones desactivadas, o si eliges «Ahora no», solo hay conexiones cuando tú las provocas:
 
 - Buscas la ficha de un juego o abres una ficha que ya tiene capturas de pantalla (Steam).
 - Usas tu clave de la API de Steam: se envían a Steam la clave y el número de tu cuenta para pedir tu lista de juegos.

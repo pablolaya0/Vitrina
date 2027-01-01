@@ -134,6 +134,8 @@ public class Settings
     public bool MinimizeOnLaunch { get; set; } = true;
     public bool ScanOnStart { get; set; } = true;
     public bool AutoMetadata { get; set; } = true;
+    /// Preguntar a GitHub si hay una versión nueva de Vitrina. Sin elegir, lo mismo que el resto de consultas.
+    public bool? CheckUpdates { get; set; }
     /// El usuario ha visto qué se consulta en internet y ha pulsado Empezar.
     public bool WelcomeDone { get; set; }
     public bool ImportUninstalled { get; set; } = true;

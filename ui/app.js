@@ -85,6 +85,8 @@ const events = {
   sessions(d) { S.sessions = d; if (ui.route === 'stats') render(); },
   scan(d) { ui.scanning = d.active; side(); if (!d.active) { if (d.added) toast(d.added === 1 ? tx('1 game added') : tx('{0} games added', d.added)); d.errors?.forEach(e => toast(tx('Couldn’t read {0}', e))); } if (!S.games.length) render(); },
   recomp(d) { ui.recomp = d.step ? d : null; recompPanel(); recompRows(); },
+  news(d) { S.news = d; side(); if (ui.route === 'settings') keepScroll(render); },
+  selfUpdate(d) { selfProgress(d); },
   meta(d) { ui.meta = d.left ? d : null; metaLine(); },
 };
 const keepScroll = f => { const v = $('#view'), y = v.scrollTop; f(); v.scrollTop = y; };
@@ -143,6 +145,7 @@ function side() {
     ${all.length ? '<h3>' + tx('Stores') + '</h3>' + cnt(g => g.source).sort((a, b) => b[1] - a[1]).map(([s, c]) => n('src:' + s, s === 'emulator' ? 'chip' : s === 'manual' ? 'folder' : 'store', srcName(s), lib && f.source === s, c)).join('') : ''}
     ${cats.length ? '<h3>' + tx('Categories') + '</h3>' + cats.map(([c, k]) => n('cat:' + c, 'tag', c, lib && f.cat === c, k)).join('') : ''}
     </div><div class="foot"><div id="metaline" class="nav" style="font-size:12.5px;pointer-events:none"></div>
+    ${S.news ? n('news', 'down', tx('Version {0} available', S.news.version)) : ''}
     <button class="nav" data-nav="scan" ${ui.scanning ? 'disabled' : ''}>${ic('sync')}<span>${ui.scanning ? tx('Looking for games…') : tx('Refresh library')}</span></button>
     ${n('stats', 'chart', tx('Statistics'), ui.route === 'stats')}${n('settings', 'gear', tx('Settings'), ui.route === 'settings')}</div>`;
   $('.scroll', el).scrollTop = y; metaLine();
@@ -151,6 +154,7 @@ function side() {
 function metaLine() { const m = $('#metaline'); if (m) { m.hidden = !ui.meta; if (ui.meta) m.innerHTML = `<i class="pulse"></i><span>${tx('Completing game details: {0}', ui.meta.left)}</span>`; } }
 $('#side').addEventListener('click', e => {
   const n = e.target.closest('[data-nav]')?.dataset.nav; if (!n) return;
+  if (n === 'news') return void updateSelf();
   if (n === 'scan') return void act('scan');
   if (n === 'stats' || n === 'settings') return go(n);
   const f = noFilter();

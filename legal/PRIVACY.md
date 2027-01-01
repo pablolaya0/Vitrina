@@ -12,7 +12,7 @@ If you add your Steam API key, it is encrypted with your Windows account and isn
 
 ## What it reads
 
-To find your games, Vitrina reads the files and Windows registry entries left by the stores you have installed. From Steam it also reads which account was used last and its play time. To measure your sessions, it looks at which programs are running from the game's folder.
+To find your games, Vitrina reads the files and Windows registry entries left by the stores you have installed. From Steam it also reads which account was used last and its play time, and from Epic Games, the list of games and play time its app keeps on this PC. To find recomps, it looks in the folders where you already have games and in common ones such as "Games". To measure your sessions, it looks at which programs are running from the game's folder.
 
 ## Who it connects to
 
@@ -20,6 +20,7 @@ Vitrina doesn't connect to the internet on its own until you select "Get started
 
 - Steam (Valve): it sends your games' names or their Steam number, and receives names, details and images. Requests are made in Vitrina's language: for the United States region in English and for the Spain region in Spanish.
 - Epic Games and itch.io: it downloads the covers of the games you have from those stores, from the address the store itself provides.
+- GitHub: if you have recomps, it asks for the latest published version of each one. It sends the name of its repository, which is public.
 
 With that option off, or if you choose "Not now", connections only happen when you cause them:
 

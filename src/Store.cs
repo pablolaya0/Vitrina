@@ -46,6 +46,13 @@ public class Game
     public string Platform { get; set; }
     public string Website { get; set; }
     public string SteamAppId { get; set; }
+    // Recomps: repositorio en GitHub, versión instalada, fecha de su ejecutable y versión nueva, si la hay
+    public string Repo { get; set; }
+    public string Version { get; set; }
+    public long Built { get; set; }
+    public string Update { get; set; }
+    public string UpdateSkipped { get; set; }
+    public long UpdateChecked { get; set; }
     public bool MetaFetched { get; set; }
     /// El usuario cambió cómo se lanza: la importación no lo sobrescribe.
     public bool CustomLaunch { get; set; }

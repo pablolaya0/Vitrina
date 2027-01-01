@@ -15,7 +15,7 @@ public class Bridge
     readonly Store _store;
     readonly MainForm _form;
     public readonly Launcher Launcher;
-    bool _ready, _scanning, _metaRunning;
+    bool _ready, _scanning, _metaRunning, _checking;
     readonly Queue<string> _metaQueue = new();
 
     public Bridge(Store store, MainForm form)
@@ -215,7 +215,7 @@ public class Bridge
     static readonly HashSet<string> Editable =
     [
         .. Launchy, "name", "preCommand", "postCommand", "description", "developers", "publishers", "genres", "features", "releaseDate", "criticScore",
-        "platform", "website", "categories", "status", "userScore", "favorite", "hidden", "notes", "playtimeSec", "cover", "hero", "logo",
+        "platform", "website", "categories", "status", "userScore", "favorite", "hidden", "notes", "playtimeSec", "cover", "hero", "logo", "updateSkipped",
     ];
 
     static void Patch(object target, JsonElement patch, HashSet<string> allowed)
@@ -338,6 +338,7 @@ public class Bridge
             ("steam", false) => "steam://uninstall/" + g.SourceId,
             ("epic", true) => g.LaunchUri?.Replace("action=launch", "action=install"),
             ("epic", false) => "com.epicgames.launcher://apps",
+            ("recomp", true) when Recomps.ValidRepo(g.Repo) => $"https://github.com/{g.Repo}/releases",
             ("ubisoft", true) => "uplay://install/" + g.SourceId,
             (_, false) => "ms-settings:appsfeatures",
             _ => throw new UserError(Lang.T("Install this game from its store, then refresh the library.")),
@@ -384,7 +385,7 @@ public class Bridge
         var errors = new List<string>();
         try
         {
-            var outcomes = await Importers.Scan(new([.. _store.Settings.DisabledSources], _store.Settings.ImportUninstalled, _store.Settings.WelcomeDone ? _store.SteamKey : null, _store.Online));
+            var outcomes = await Importers.Scan(new([.. _store.Settings.DisabledSources], _store.Settings.ImportUninstalled, _store.Settings.WelcomeDone ? _store.SteamKey : null, _store.Online, Recomps.Folders(_store.Data.Games)));
             foreach (var o in outcomes)
                 if (o.Error != null) errors.Add($"{Importers.All.First(s => s.id == o.Source).name}: {o.Error}");
                 else added += Merge(o.Games, o.Source, null);
@@ -392,9 +393,37 @@ public class Bridge
             _store.Save();
             EmitGames();
             QueueMissingMeta();
+            _ = Later(CheckRecomps);
         }
         finally { _scanning = false; Emit("scan", new { active = false, added, errors }); }
         return new { added, errors };
+    }
+
+    /// Pregunta a GitHub por la última versión de cada recomp, como mucho una vez por hora.
+    async Task CheckRecomps()
+    {
+        if (_checking) return;
+        _checking = true;
+        try
+        {
+            foreach (var g in _store.Data.Games.Where(g => Recomps.ShouldAsk(g, DateTimeOffset.UtcNow.ToUnixTimeSeconds())).ToList())
+            {
+                if (!_store.Online) return;
+                try
+                {
+                    var (repo, version, built) = (g.Repo, g.Version, g.Built);
+                    var latest = await Recomps.Ask(repo);
+                    if (_store.Find(g.Id) == null || (repo, version, built) != (g.Repo, g.Version, g.Built)) continue;
+                    g.Update = latest is { } l && Recomps.IsNewer(l, g.Version, g.Built) ? l.tag : null;
+                }
+                catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound) { Log.Write($"{g.Repo} ya no está en GitHub"); }
+                catch (Exception ex) { Log.Write($"Versiones de {g.Repo}: {ex.Message}"); return; } // sin conexión o límite de peticiones
+                g.UpdateChecked = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                _store.Save();
+                Emit("game", g);
+            }
+        }
+        finally { _checking = false; }
     }
 
     int Merge(List<Found> found, string source, Emulator emu)
@@ -427,7 +456,8 @@ public class Bridge
     void QueueMissingMeta()
     {
         if (!_store.Online) return;
-        foreach (var g in _store.Data.Games.Where(g => !g.MetaFetched).OrderByDescending(g => g.Installed).ThenByDescending(g => g.LastPlayed)) QueueMeta(g);
+        // Los recomps no están en Steam: buscarlos por nombre traería la ficha de otro juego
+        foreach (var g in _store.Data.Games.Where(g => !g.MetaFetched && g.Source != "recomp").OrderByDescending(g => g.Installed).ThenByDescending(g => g.LastPlayed)) QueueMeta(g);
     }
 
     void QueueMeta(Game g)

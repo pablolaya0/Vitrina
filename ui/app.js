@@ -221,13 +221,14 @@ function render() {
 }
 
 /* ---------- biblioteca ---------- */
+const hasUpdate = g => g.installed && g.update && g.update !== g.updateSkipped;
 const art = g => g.cover ? `<img class="c" loading="lazy" decoding="async" src="${media(g.cover)}" alt="">` : `<div class="blank">${g.icon ? `<img src="${media(g.icon)}" alt="">` : ''}<span>${esc(g.name)}</span></div>`;
 function card(g) {
   const r = running(g.id);
   return `<div class="card ${g.installed ? '' : 'off'} ${ui.sel.has(g.id) ? 'sel' : ''}" role="button" tabindex="0" data-id="${g.id}" aria-label="${esc(g.name)}">
     <div class="cover">${art(g)}<div class="badge">${g.favorite ? `<i>${ic('heartf')}</i>` : ''}</div>
     <button class="go ${r ? 'live' : ''}" tabindex="-1" data-go aria-label="${r ? tx('Running') : g.installed ? tx('Play {0}', esc(g.name)) : tx('Install {0}', esc(g.name))}">${r ? '<i class="pulse"></i>' : ic(g.installed ? 'play' : 'down')}</button></div>
-    <div class="t">${esc(g.name)}</div><div class="s">${r ? tx('Playing now') : g.playtimeSec ? dur(g.playtimeSec) : g.installed ? tx('Not played yet') : tx('Not installed')}</div></div>`;
+    <div class="t">${esc(g.name)}</div><div class="s">${r ? tx('Playing now') : g.playtimeSec ? dur(g.playtimeSec) : g.installed ? tx('Not played yet') : tx('Not installed')}${hasUpdate(g) ? ' · ' + tx('New version') : ''}</div></div>`;
 }
 const rowH = () => { const h = (k, t, c = '') => `<button class="${c}" data-sort="${k}">${t}${S.settings.sort === k ? ' ↓' : ''}</button>`; return `<div class="row h"><span></span>${h('name', tx('Name'))}<span>${tx('Store')}</span><span>${tx('Status')}</span>${h('playtimeSec', tx('Time'), 'num')}${h('lastPlayed', tx('Last played'))}${h('sizeBytes', tx('Size'), 'num')}</div>`; };
 const row = g => `<div class="row card-row ${ui.sel.has(g.id) ? 'sel' : ''}" role="button" tabindex="0" data-id="${g.id}">${g.cover || g.icon ? `<img class="th" loading="lazy" src="${media(g.cover || g.icon)}" alt="">` : '<i class="th"></i>'}
@@ -306,7 +307,7 @@ function gameMenu(at, g) {
     { t: tx('Create shortcut'), i: 'link', f: async () => await act('shortcut', { id: g.id }) && toast(tx('Shortcut created on the desktop')) },
     ui.route === 'library' && { t: tx('Select'), i: 'check', f: () => toggleSel(g.id) },
     { t: g.hidden ? tx('Unhide') : tx('Hide'), i: 'hide', f: () => patch(g, { hidden: !g.hidden }).then(render) },
-    g.installed && !['manual', 'emulator'].includes(g.source) && { t: tx('Uninstall'), i: 'trash', f: () => act('uninstall', { id: g.id }) },
+    g.installed && !['manual', 'emulator', 'recomp'].includes(g.source) && { t: tx('Uninstall'), i: 'trash', f: () => act('uninstall', { id: g.id }) },
     { t: tx('Remove from Vitrina'), i: 'x', danger: 1, f: () => removeGames([g]) },
   ]);
 }

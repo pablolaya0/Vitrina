@@ -29,6 +29,7 @@ No cubren la interfaz ni las tiendas que se leen del registro de Windows: GOG, U
 | `src/MainForm.cs` | Ventana sin marco, bandeja, pantalla completa, WebView2 |
 | `src/Bridge.cs` | Métodos que llama la interfaz, fusión de la biblioteca, cola de metadatos |
 | `src/Importers.cs`, `src/SteamFiles.cs` | Steam, Epic, GOG, Xbox, Ubisoft, EA, Battle.net, Riot, itch.io, carpetas y ROMs |
+| `src/Recomps.cs` | Detección de recomps y aviso de versiones nuevas en GitHub |
 | `src/Launcher.cs` | Lanzamiento y tiempo jugado, observando los procesos de la carpeta del juego |
 | `src/Metadata.cs` | Fichas e imágenes desde la tienda pública de Steam |
 | `src/Library.cs` | Reglas de la biblioteca: fusión con las tiendas y elementos pendientes de revisión |
@@ -51,7 +52,7 @@ Si añades un campo a `Game` que influya en qué se ejecuta, inclúyelo en `Back
 ## Datos y privacidad
 
 Todo se guarda en `%APPDATA%\Vitrina`. Con un archivo vacío `portable.txt` junto al `.exe`, se guarda en `Datos`, a su lado.
-La app no se conecta por su cuenta hasta que se acepta la bienvenida. Después consulta Steam (nombres, fichas e imágenes) y descarga carátulas de Epic e itch.io, salvo que se desactive en Ajustes. Los detalles están en la [política de privacidad](legal/PRIVACIDAD.md).
+La app no se conecta por su cuenta hasta que se acepta la bienvenida. Después consulta Steam (nombres, fichas e imágenes) y descarga carátulas de Epic e itch.io, pregunta a GitHub por las versiones de los recomps, salvo que se desactive en Ajustes. Los detalles están en la [política de privacidad](legal/PRIVACIDAD.md).
 La clave opcional de la API de Steam se cifra con tu cuenta de Windows.
 
 ## Beta

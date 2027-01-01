@@ -12,7 +12,7 @@ Si añades tu clave de la API de Steam, se guarda cifrada con tu cuenta de Windo
 
 ## Qué lee
 
-Para encontrar tus juegos, Vitrina lee los archivos y las entradas del registro de Windows que dejan las tiendas instaladas. De Steam lee también qué cuenta se usó por última vez y su tiempo jugado. Para medir tus partidas, mira qué programas se están ejecutando desde la carpeta del juego.
+Para encontrar tus juegos, Vitrina lee los archivos y las entradas del registro de Windows que dejan las tiendas instaladas. De Steam lee también qué cuenta se usó por última vez y su tiempo jugado, y de Epic Games, la lista de juegos y el tiempo jugado que su programa guarda en este equipo. Para encontrar recomps, mira en las carpetas donde ya tienes juegos y en las habituales, como «Games» o «Juegos». Para medir tus partidas, mira qué programas se están ejecutando desde la carpeta del juego.
 
 ## Con quién se conecta
 
@@ -20,6 +20,7 @@ Vitrina no se conecta por su cuenta a internet hasta que pulsas «Empezar» en l
 
 - Steam (Valve): envía los nombres de tus juegos o su número en Steam, y recibe nombres, fichas e imágenes. Se consulta en el idioma de Vitrina: en español para la región de España y en inglés para la de Estados Unidos.
 - Epic Games e itch.io: descarga las carátulas de los juegos que tengas de esas tiendas, desde la dirección que indica la propia tienda.
+- GitHub: si tienes recomps, pregunta por la última versión publicada de cada uno. Envía el nombre de su repositorio, que es público.
 
 Con esa opción desactivada, o si eliges «Ahora no», solo hay conexiones cuando tú las provocas:
 

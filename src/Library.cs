@@ -13,6 +13,7 @@ public static class Library
     public static List<(Game game, Found found)> Merge(LibraryData data, List<Found> found, string source, Emulator emu)
     {
         var added = new List<(Game, Found)>();
+        if (source == "recomp") Adopt(data, found);
         var byKey = data.Games.Where(g => g.Source == source && g.SourceId != null && (emu == null || g.EmulatorId == emu.Id))
             .GroupBy(g => g.SourceId).ToDictionary(g => g.Key, g => g.First());
         var ignored = data.Ignored.ToHashSet();
@@ -40,11 +41,25 @@ public static class Library
                 g.LaunchUri = f.Uri; g.Exe = f.Exe; g.Args = f.Args; g.WorkDir = f.WorkDir;
                 if (!g.RunAsAdmin && string.IsNullOrWhiteSpace(g.PreCommand) && string.IsNullOrWhiteSpace(g.PostCommand)) g.NeedsReview = false;
             }
+            if (f.Repo != null) g.Website ??= "https://github.com/" + f.Repo;
+            if (g.Repo != f.Repo || g.Version != f.Version || g.Built != f.Built) { (g.Repo, g.Version, g.Built) = (f.Repo, f.Version, f.Built); g.Update = null; g.UpdateChecked = 0; }
             g.PlaytimeSec = Math.Max(g.PlaytimeSec, f.PlaySec);
             g.LastPlayed = Math.Max(g.LastPlayed, f.LastPlayed);
         }
         foreach (var gone in byKey.Values) gone.Installed = false;
         return added;
+    }
+
+    /// Un recomp que se añadió a mano pasa a ser de esta fuente sin perder horas, notas, categorías ni imágenes.
+    static void Adopt(LibraryData data, List<Found> found)
+    {
+        foreach (var f in found.Where(f => !data.Ignored.Contains(Key("recomp", f.Id)) && !data.Games.Any(g => g.Source == "recomp" && g.SourceId == f.Id)))
+        {
+            var g = data.Games.FirstOrDefault(g => g.Source == "manual" && g.Exe != null && string.IsNullOrEmpty(g.LaunchUri) && g.Exe.StartsWith(f.Dir + "\\", StringComparison.OrdinalIgnoreCase));
+            if (g == null) continue;
+            if (g.Name.Equals(Path.GetFileName(f.Dir), StringComparison.OrdinalIgnoreCase) || g.Name.Equals(Path.GetFileNameWithoutExtension(g.Exe), StringComparison.OrdinalIgnoreCase)) g.Name = f.Name;
+            (g.Source, g.SourceId) = ("recomp", f.Id);
+        }
     }
 
     static Emulator EmulatorOf(LibraryData d, Game g) => g.EmulatorId == null ? null : d.Emulators.FirstOrDefault(e => e.Id == g.EmulatorId);

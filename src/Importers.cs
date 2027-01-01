@@ -19,9 +19,11 @@ public class Found
     public long Size, PlaySec, LastPlayed;
     public List<string> Developers = [], Publishers = [], Categories = [];
     public int Metacritic;
+    public string Repo, Version;
+    public long Built;
 }
 
-public record ScanOptions(HashSet<string> Disabled, bool Uninstalled, string SteamKey, bool Online = false);
+public record ScanOptions(HashSet<string> Disabled, bool Uninstalled, string SteamKey, bool Online = false, List<string> Folders = null);
 public record ScanOutcome(string Source, List<Found> Games, string Error);
 
 public static partial class Importers
@@ -37,6 +39,7 @@ public static partial class Importers
         ("battlenet", "Battle.net", _ => Task.FromResult(BattleNet())),
         ("riot", "Riot Games", _ => Task.FromResult(Riot())),
         ("itch", "itch.io", _ => Task.FromResult(Itch())),
+        ("recomp", "Recomps", o => Task.FromResult(Recomps.Scan(o.Folders ?? []))),
     ];
 
     public static async Task<List<ScanOutcome>> Scan(ScanOptions o)
@@ -102,7 +105,9 @@ public static partial class Importers
     {
         var list = new List<Found>();
         foreach (var d in Directory.EnumerateDirectories(root, "*", new EnumerationOptions { IgnoreInaccessible = true }).Take(500))
-            if (GuessExe(d) is { } exe)
+            if (Recomps.Detect(d) is { } r)
+                list.Add(new Found { Source = "manual", Id = r.Exe, Name = r.Name, Dir = d, Exe = r.Exe });
+            else if (GuessExe(d) is { } exe)
                 list.Add(new Found { Source = "manual", Id = exe, Name = Path.GetFileName(d), Dir = d, Exe = exe });
         if (list.Count == 0 && GuessExe(root) is { } e)
             list.Add(new Found { Source = "manual", Id = e, Name = Path.GetFileName(root.TrimEnd('\\')), Dir = root, Exe = e });

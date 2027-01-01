@@ -1,0 +1,173 @@
+// Vitrina - Copyright (C) 2026 pablolaya_
+// SPDX-License-Identifier: GPL-3.0-only
+
+using System.Diagnostics;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+
+namespace Vitrina;
+
+/// Recomps: juegos de consola convertidos en programas de PC por aficionados.
+/// Se reconocen por el recomplauncher.json que traen muchos (formato abierto a cualquier lanzador) o por su ejecutable.
+/// De ese archivo, escrito por terceros, solo se usan el nombre, el repositorio y un programa que esté dentro de la carpeta.
+public static partial class Recomps
+{
+    /// Marker: archivo que tiene que acompañar al ejecutable cuando su nombre no basta. VersionFile y VersionPattern: dónde apunta su versión.
+    record Known(string Exe, string Name, string Repo, string[] Marker = null, string VersionFile = null, string VersionPattern = null);
+
+    static readonly Known[] List =
+    [
+        new("dkb.exe", "Donkey Kong Bananza Recompiled", "Lucas-blip-png/dkb-pc-recomp", ["dkb_xlate.exe", "dkb-install.json"], "dkb-install.json", @"""release""\s*:\s*""(\d[\w.\-]*)"),
+        new("totk.exe", "Tears of the Kingdom Recompiled", "valentderah/totk-pc-recomp", ["totk_xlate.exe", "totk-install.json"], "totk-install.json", @"""release""\s*:\s*""(\d[\w.\-]*)"),
+        new("mkw.exe", "Mario Kart World Recompiled", "adriadam10/mkw-recomp", ["mkwgame.dll", "mkw.ini"], "recomplauncher.json", @"""--port""\s*,\s*""(\d[\w.\-]*)"),
+        new("savagewind.exe", "Savage Wind", "Revivedx/SavageWindRecomp", null, "sw-manifest.txt", @"(?m)^version (\d[\w.\-]*)"),
+        new("dusklight.exe", "Dusklight", "TwilitRealm/dusklight"),
+        new("ghostship.exe", "Ghostship", "HarbourMasters/Ghostship", ["ghostship.o2r"]),
+        new("soh.exe", "Ship of Harkinian", "HarbourMasters/Shipwright"),
+        new("2ship.exe", "2 Ship 2 Harkinian", "2ship2harkinian/2ship2harkinian"),
+        new("starship.exe", "Starship", "HarbourMasters/Starship", ["starship.o2r", "starship.otr"]),
+        new("spaghettify.exe", "SpaghettiKart", "HarbourMasters/SpaghettiKart"),
+        new("zelda64recompiled.exe", "Zelda 64: Recompiled", "Zelda64Recomp/Zelda64Recomp"),
+        new("unleashedrecomp.exe", "Unleashed Recompiled", "hedge-dev/UnleashedRecomp"),
+    ];
+
+    [GeneratedRegex(@"\A[A-Za-z0-9][\w\-]{0,60}/[\w.\-]{1,100}\z", RegexOptions.ECMAScript)] private static partial Regex RepoName();
+    public static bool ValidRepo(string repo) => repo != null && RepoName().IsMatch(repo) && !repo.EndsWith("/.") && !repo.EndsWith("/..");
+
+    // ---------- detección ----------
+
+    /// Los recomps no se apuntan en ningún registro: se mira en las carpetas donde el usuario ya tiene juegos y en las habituales.
+    public static List<string> Folders(IEnumerable<Game> games)
+    {
+        var user = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var skip = new[] { user, Path.GetDirectoryName(user), Environment.GetFolderPath(Environment.SpecialFolder.Windows), Environment.GetFolderPath(Environment.SpecialFolder.System) }.Where(d => !string.IsNullOrEmpty(d)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var list = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { Path.Combine(user, "Games"), Path.Combine(user, @"Games\Recomp Library") };
+        foreach (var d in DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Fixed))
+            foreach (var n in new[] { "Games", "Juegos", "Recomps" }) list.Add(Path.Combine(d.Name, n));
+        foreach (var g in games.Where(g => g.Source is "manual" or "recomp" && !g.NeedsReview))
+        {
+            var dir = Path.TrimEndingDirectorySeparator(g.InstallDir ?? (Path.IsPathFullyQualified(g.Exe ?? "") ? Path.GetDirectoryName(g.Exe) : null) ?? "");
+            if (!Path.IsPathFullyQualified(dir) || dir.StartsWith(@"\\")) continue;
+            for (int i = 0; i < 2 && (dir = Path.GetDirectoryName(dir)) != null && Path.GetDirectoryName(dir) != null; i++)
+                if (!skip.Contains(dir)) list.Add(dir);
+        }
+        return [.. list];
+    }
+
+    public static List<Found> Scan(IEnumerable<string> folders)
+    {
+        var list = new List<Found>();
+        foreach (var root in folders.Where(Directory.Exists))
+            foreach (var d in Directory.EnumerateDirectories(root, "*", new EnumerationOptions { IgnoreInaccessible = true }).Take(1000))
+                try { if (Detect(d) is { } f) list.Add(f); }
+                catch (Exception ex) { Log.Write($"Recomp {d}: {ex.Message}"); }
+        // Con varias copias del mismo, la más reciente
+        return [.. list.OrderByDescending(f => f.Built).GroupBy(f => f.Id).Select(g => g.First())];
+    }
+
+    public static Found Detect(string dir)
+    {
+        var exes = Directory.EnumerateFiles(dir, "*.exe").Select(Path.GetFileName).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var known = List.FirstOrDefault(k => exes.Contains(k.Exe) && (k.Marker == null || k.Marker.Any(m => File.Exists(Path.Combine(dir, m)))));
+        string name = null, repo = null, exe = null;
+        var file = Path.Combine(dir, "recomplauncher.json");
+        bool described = File.Exists(file) && new FileInfo(file).Length < 2_000_000;
+        if (described)
+            try
+            {
+                using var doc = JsonDocument.Parse(File.ReadAllText(file), new() { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip });
+                var e = doc.RootElement;
+                name = Str(e, "name")?.Trim(); repo = Str(e, "repo");
+                if (e.ValueKind == JsonValueKind.Object && e.TryGetProperty("start", out var start) && start.ValueKind == JsonValueKind.Object && start.TryGetProperty("program", out var p))
+                    exe = (p.ValueKind == JsonValueKind.Array ? p.EnumerateArray() : Enumerable.Repeat(p, 1)).Where(x => x.ValueKind == JsonValueKind.String)
+                        .Select(x => Inside(dir, x.GetString())).FirstOrDefault(x => x != null);
+            }
+            catch (JsonException ex) { Log.Write($"{file}: {ex.Message}"); described = known != null; }
+        if (!described && known == null) return null;
+        exe ??= known != null ? Path.Combine(dir, exes.First(x => x.Equals(known.Exe, StringComparison.OrdinalIgnoreCase))) : Importers.GuessExe(dir);
+        if (exe == null) return null;
+
+        if (!ValidRepo(repo)) repo = known?.Repo;
+        if (string.IsNullOrEmpty(name) || name.Length > 120) name = known?.Name ?? Path.GetFileName(dir);
+        string Art(string n) => Path.Combine(dir, "steam-art", n) is var f && File.Exists(f) ? f : null;
+        return new Found
+        {
+            Source = "recomp", Id = (repo ?? "carpeta:" + Path.GetFileName(dir)).ToLowerInvariant(), Name = name, Dir = dir, Exe = exe, Repo = repo,
+            Version = VersionOf(dir, exe, repo != null && repo.Equals(known?.Repo, StringComparison.OrdinalIgnoreCase) ? known : null),
+            Built = new DateTimeOffset(File.GetLastWriteTimeUtc(exe)).ToUnixTimeSeconds(),
+            Cover = Art("portrait.png"), Hero = Art("hero.png"), Logo = Art("logo.png"),
+        };
+    }
+
+    static string Str(JsonElement e, string name) => e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+
+    /// Solo un .exe que exista de verdad dentro de la carpeta del juego.
+    static string Inside(string dir, string program)
+    {
+        if (string.IsNullOrWhiteSpace(program) || program.IndexOfAny(['{', ':', '\0']) >= 0 || !program.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) return null;
+        var full = Path.GetFullPath(Path.Combine(dir, program));
+        return full.StartsWith(Path.TrimEndingDirectorySeparator(Path.GetFullPath(dir)) + "\\", StringComparison.OrdinalIgnoreCase) && File.Exists(full) ? full : null;
+    }
+
+    static string VersionOf(string dir, string exe, Known known)
+    {
+        if (known?.VersionFile != null && Path.Combine(dir, known.VersionFile) is var f && File.Exists(f) && new FileInfo(f).Length < 2_000_000
+            && Regex.Match(File.ReadAllText(f), known.VersionPattern) is { Success: true } m) return m.Groups[1].Value;
+        var v = FileVersionInfo.GetVersionInfo(exe);
+        if (Parse(v.ProductVersion) is { } p && p.core.Any(n => n > 0)) return string.Join('.', p.core.Concat([0, 0]).Take(Math.Max(3, p.core.Length))) + (p.pre.Length > 0 ? "-" + p.pre : "");
+        return Regex.Match(Path.GetFileName(dir), @"(?<![\w.])v?(\d+\.\d+(?:\.\d+)*)(?![\w.])") is { Success: true } d ? d.Groups[1].Value : null;
+    }
+
+    // ---------- versiones nuevas ----------
+
+    static (int[] core, string pre)? Parse(string version)
+    {
+        var m = Regex.Match(version ?? "", @"\A\D{0,20}?(\d{1,8}(?:\.\d{1,8}){0,3})(?:-([0-9A-Za-z.\-]+))?");
+        if (!m.Success) return null;
+        var core = m.Groups[1].Value.Split('.').Select(int.Parse).ToList();
+        while (core.Count > 1 && core[^1] == 0) core.RemoveAt(core.Count - 1); // 2.0.3.0 y 2.0.3 son la misma
+        return ([.. core], m.Groups[2].Value);
+    }
+
+    /// Mayor que cero si a es posterior a b; null si alguna no se entiende.
+    public static int? Compare(string a, string b)
+    {
+        if (Parse(a) is not { } x || Parse(b) is not { } y) return null;
+        for (int i = 0; i < Math.Max(x.core.Length, y.core.Length); i++)
+            if (x.core.ElementAtOrDefault(i).CompareTo(y.core.ElementAtOrDefault(i)) is not 0 and var c) return c;
+        if (x.pre == y.pre) return 0;
+        if (x.pre == "" || y.pre == "") return x.pre == "" ? 1 : -1; // la definitiva va después de sus betas
+        var (p, q) = (x.pre.Split('.', '-'), y.pre.Split('.', '-'));
+        for (int i = 0; i < Math.Min(p.Length, q.Length); i++)
+        {
+            var c = int.TryParse(p[i], out var n) && int.TryParse(q[i], out var k) ? n.CompareTo(k) : string.CompareOrdinal(p[i], q[i]);
+            if (c != 0) return c;
+        }
+        return p.Length.CompareTo(q.Length);
+    }
+
+    /// La versión que debería tener el jugador: la última definitiva o, si solo publica betas, la última beta.
+    public static (string tag, long at)? Latest(JsonElement releases)
+    {
+        if (releases.ValueKind != JsonValueKind.Array) return null;
+        var all = releases.EnumerateArray().Where(r => r.ValueKind == JsonValueKind.Object && !Is(r, "draft") && Parse(Str(r, "tag_name")) != null && DateTimeOffset.TryParse(Str(r, "published_at"), out _))
+            .Select(r => (tag: Str(r, "tag_name"), at: DateTimeOffset.Parse(Str(r, "published_at")).ToUnixTimeSeconds(), pre: Is(r, "prerelease"))).ToList();
+        if (all.Count == 0) return null;
+        if (all.Any(r => !r.pre)) all.RemoveAll(r => r.pre);
+        var best = all.Aggregate((a, b) => Compare(b.tag, a.tag) > 0 ? b : a);
+        return (best.tag, best.at);
+        static bool Is(JsonElement e, string n) => e.TryGetProperty(n, out var v) && v.ValueKind == JsonValueKind.True;
+    }
+
+    /// Sin versión conocida se compara la fecha, con dos días de margen: se publica poco después de compilar.
+    public static bool IsNewer((string tag, long at) latest, string version, long built) =>
+        Compare(latest.tag, version) is { } c ? c > 0 : built > 0 && latest.at > built + 2 * 86400;
+
+    public static async Task<(string tag, long at)?> Ask(string repo)
+    {
+        using var doc = JsonDocument.Parse(await Net.Http.GetStringAsync($"https://api.github.com/repos/{repo}/releases?per_page=15"));
+        return Latest(doc.RootElement);
+    }
+
+    public static bool ShouldAsk(Game g, long now) => g.Source == "recomp" && g.Installed && !g.NeedsReview && ValidRepo(g.Repo) && now - g.UpdateChecked > 3600;
+}

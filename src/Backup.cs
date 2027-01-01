@@ -119,6 +119,7 @@ public static partial class Backup
                 p.SetValue(g, ((List<string>)p.GetValue(g) ?? []).Where(x => x != null).ToList());
             g.Cover = Image(g, g.Cover); g.Hero = Image(g, g.Hero); g.Logo = Image(g, g.Logo); g.Icon = Image(g, g.Icon);
             if (g.SteamAppId != null && !Digits().IsMatch(g.SteamAppId)) g.SteamAppId = null;
+            if (!Recomps.ValidRepo(g.Repo)) g.Repo = null;
             g.PlaytimeSec = Math.Max(0, g.PlaytimeSec);
             g.NeedsReview = !trusted.Contains(Signature(g)) && !Standard(g);
         }

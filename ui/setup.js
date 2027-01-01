@@ -65,7 +65,14 @@ const setup = (() => {
 
   const tile = (k, v, on, body, cls = '', attr = '') => `<button class="stile glass ${cls} ${on ? 'on' : ''}" data-glass="26" data-${k}="${v}" aria-pressed="${!!on}" ${attr}>${body}<i class="tick">${ic('check')}</i></button>`;
   const head = (t, p) => `<h1>${t}</h1><p class="lead">${p}</p>`;
-  const PAD = '<svg class="padart" viewBox="0 0 240 150" aria-hidden="true"><path d="M70 22c-26 0-40 14-46 42l-9 42c-4 20 20 30 33 13l17-23h110l17 23c13 17 37 7 33-13l-9-42c-6-28-20-42-46-42-10 0-14 6-22 6H92c-8 0-12-6-22-6z"/><circle class="sk" cx="74" cy="56" r="13"/><circle class="sk" cx="146" cy="82" r="13"/><path d="M88 82h-7v-7h-8v7h-7v8h7v7h8v-7h7z"/><circle class="b0" cx="170" cy="70" r="6.500"/><circle class="b1" cx="184" cy="56" r="6.500"/><circle class="b2" cx="156" cy="56" r="6.500"/><circle class="b3" cx="170" cy="42" r="6.500"/></svg>';
+  // Fotos reales; en cada una, dónde caen los cuatro botones (abajo, derecha, izquierda y arriba), en %
+  const PICS = {
+    nintendo: ['Nintendo Switch', 520 / 421, [[80.4, 33.7], [90, 30.2], [74.6, 25.4], [83.8, 20]]],
+    xbox: ['Xbox', 520 / 478, [[70.8, 23.8], [73.1, 15.7], [61.7, 19.2], [64.6, 10.3]]],
+    playstation: ['PlayStation', 520 / 454, [[81.5, 43.8], [91.5, 40.5], [78.5, 34.1], [88.5, 31.1]]],
+  };
+  const padOn = k => (pads.choice !== 'auto' || !!pads.now) && pads.kindOf(pads.now) === k;
+  const pic = (k, [n, r, at]) => tile('pad', k, padOn(k), `<span class="padpic" style="aspect-ratio:${r}"><img src="pad-${k}.png" alt="" draggable="false">${at.map(([x, y], b) => `<i class="hit b${b}" style="left:${x}%;top:${y}%"></i>`).join('')}</span><b>${n}</b>`, 'pad');
 
   const VIEWS = {
     // Aún no se sabe qué idioma se entiende: va en los dos
@@ -75,9 +82,9 @@ const setup = (() => {
       <div class="tiles2">${[['light', tx('Light')], ['dark', tx('Dark')]].map(([k, t]) => tile('theme-set', k, S.settings.theme === k, `<span class="mini ${k}"><i></i><u></u><u></u><u></u><u></u><u></u><u></u></span><b>${t}</b>`, 'pic')).join('')}</div>
       <div class="sws" role="group" aria-label="${tx('Accent color')}">${Object.entries(ACCENTS).map(([c, n]) => `<button data-accent="${c}" style="background:${c}" class="${S.settings.accent === c ? 'on' : ''}" aria-pressed="${S.settings.accent === c}" aria-label="${n}" data-tip="${n}"></button>`).join('')}</div>`,
     pad: () => `${head(tx('Playing with a controller?'), tx('You can use Vitrina with one, and do this setup with it too. If you don’t have one, just continue.'))}
-      <div class="card1 glass" data-glass="32"><div class="padrow">${PAD}<div id="setpad">${pads.panel()}</div></div>
-      <div class="seg" role="group" aria-label="${tx('Button names')}">${[['auto', tx('Detect')], ...Object.entries(PADS).map(([k, p]) => [k, p.name])].map(([k, t]) => `<button data-pad="${k}" class="${pads.choice === k ? 'on' : ''}" aria-pressed="${pads.choice === k}">${t}</button>`).join('')}</div>
-      ${sw('startFullscreen', S.settings.startFullscreen, tx('Open in full screen'), tx('The mode made for controllers and TVs.'))}</div>`,
+      <div class="tiles3 pads">${Object.entries(PICS).map(([k, p]) => pic(k, p)).join('')}</div>
+      <div class="card1 glass" data-glass="32"><div id="setpad">${pads.panel()}</div>
+      ${sw('padAuto', pads.choice === 'auto', tx('Detect the controller'), tx('Button names change with the one you’re using. Turn this off to always use the same ones.'))}${sw('startFullscreen', S.settings.startFullscreen, tx('Open in full screen'), tx('The mode made for controllers and TVs.'))}</div>`,
     stores: () => `${head(tx('Where do you play?'), tx('Vitrina will look for games from the ones you leave on. It only reads what’s already on this PC.'))}
       <div class="stores">${S.sources.map(s => { const y = !S.settings.disabledSources.includes(s.id); return tile('store', s.id, y, `${ic(s.id === 'recomp' ? 'chip' : 'store')}<b>${esc(s.name)}</b>`, 'row1'); }).join('')}</div>`,
     online: () => `${head(tx('Your library, your choice'), tx('Your library and play time are stored only on this PC.'))}
@@ -180,7 +187,7 @@ const setup = (() => {
     const h = $('.step:not(.out) .hi', el); if (h) h.style.scale = (1 + v * .045).toFixed(4);
   }
   function open() {
-    if (on) return; on = true; leaving = false; byPad = byKey = false; closePop();
+    if (on) return; on = true; leaving = false; for (const k in PICS) { const m = new Image(); m.src = `pad-${k}.png`; m.decode().catch(() => {}); } byPad = byKey = false; closePop();
     let back = null; try { back = JSON.parse(sessionStorage.setup ?? 'null'); } catch { } sessionStorage.removeItem('setup');
     i = back?.step ?? 0; pick = S.settings.language || 'auto';
     net = { online: S.settings.autoMetadata, updates: S.settings.checkUpdates ?? true };
@@ -229,16 +236,20 @@ const setup = (() => {
     if (d.lang) { pick = d.lang; mark('[data-lang]', x => x === b); }
     else if (d.themeSet) { setting({ theme: d.themeSet }); mark('[data-theme-set]', x => x === b); }
     else if (d.accent) { setting({ accent: d.accent }); mark('[data-accent]', x => x === b); }
-    else if (d.pad) { const o = $('.seg .on', page())?.getBoundingClientRect(); setting({ padLayout: d.pad }); mark('[data-pad]', x => x === b); motion.slide(o, b); pad(); }
+    else if (d.pad) { setting({ padLayout: d.pad }); pad(); }
     else if (d.store) { const l = S.settings.disabledSources.filter(x => x !== d.store), y = b.classList.contains('on'); if (y) l.push(d.store); setting({ disabledSources: l }); b.classList.toggle('on', !y); b.setAttribute('aria-pressed', !y); motion.pop($('.tick', b)); return y ? sound.off() : sound.pick(); }
-    else if (d.sw) { const y = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', y); if (d.sw in net) net[d.sw] = y; else setting({ [d.sw]: y }); return y ? sound.pick() : sound.off(); }
+    else if (d.sw) { const y = b.getAttribute('aria-checked') === 'true'; if (d.sw === 'padAuto') { setting({ padLayout: y ? 'auto' : pads.kindOf(pads.now) }); pad(); } else if (d.sw in net) net[d.sw] = y; else setting({ [d.sw]: y }); return y ? sound.pick() : sound.off(); }
     else return;
     if (b.matches('.stile')) motion.run(b, [{ transform: 'scale(.94)' }, { transform: 'none' }], 620, { easing: motion.POP });
     sound.pick();
   }
-  function pad() { const p = on && $('#setpad', el); if (p) p.innerHTML = pads.panel(); if (on) bars(); }
+  function pad() {
+    const p = on && $('#setpad', el); if (on) bars(); if (!p) return;
+    p.innerHTML = pads.panel(); $('[data-sw=padAuto]', el)?.setAttribute('aria-checked', pads.choice === 'auto');
+    $$('.stile.pad', el).forEach(t => { const y = padOn(t.dataset.pad); if (y && !t.classList.contains('on')) motion.pop($('.tick', t)); t.classList.toggle('on', y); t.setAttribute('aria-pressed', y); });
+  }
   const lit = { 0: 0, 1: 0, 2: 0, 3: 0 };
-  function press(k, down) { if (lit[k] === down) return; lit[k] = down; if (on && name() === 'pad') $('.padart .b' + k, el)?.classList.toggle('hit', down); }
+  function press(k, down) { if (lit[k] === down) return; lit[k] = down; if (on && name() === 'pad') $$('.stile.pad .b' + k, el).forEach(x => x.classList.toggle('lit', down && padOn(x.closest('.stile').dataset.pad))); }
 
   // Salta al botón más cercano en esa dirección
   function move(dir) {
@@ -272,8 +283,9 @@ const setup = (() => {
     if (s === 'later') return later();
     if (s === 'mute') { sound.mute(!sound.muted); return bars(); }
     if (s) return void call(s);
-    choose(b);
+    if (!b.matches('.sw')) choose(b); // los interruptores los cambia pages.js, que avisa con «sw»
   });
+  el.addEventListener('sw', e => { if (on) choose(e.target); });
   let over = null;
   el.addEventListener('pointerover', e => { const b = e.target.closest('.stile,.btn,[data-accent]'); if (b && b !== over && e.pointerType === 'mouse') sound.move(); over = b; });
   el.addEventListener('pointerdown', () => { sound.wake(); use(false, false); });

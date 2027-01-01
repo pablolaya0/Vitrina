@@ -11,15 +11,19 @@ below in its original language.
 The music in the initial setup is "Bossa Nova" ("8bit Bossa"), by Joth, published at
 https://opengameart.org/content/bossa-nova under CC0 1.0 (public domain).
 
+The controller photos in the initial setup are by Evan-Amos, released into the public domain on
+Wikimedia Commons: "Nintendo-Switch-Pro-Controller-FL.jpg", "Microsoft-Xbox-One-controller.jpg" and
+"DualShock 4.jpg". Their background has been removed.
+
 The installer also includes the Microsoft Edge WebView2 Runtime setup program, owned by Microsoft
 and subject to its terms, and is made with Inno Setup,
 Copyright (C) 1997-2026 Jordan Russell, Copyright (C) 2000-2026 Martijn Laan.
 
 TRADEMARKS AND IMAGES
 Vitrina is an independent project. It is not affiliated with or endorsed by Valve, Epic Games, GOG,
-Microsoft, Ubisoft, Electronic Arts, Blizzard Entertainment, Riot Games or itch.io. Names,
-trademarks, covers and screenshots belong to their owners. Vitrina does not distribute them: it
-obtains them on each user's computer.
+Microsoft, Ubisoft, Electronic Arts, Blizzard Entertainment, Riot Games, itch.io, Nintendo or Sony.
+Names, trademarks, covers and screenshots belong to their owners. Vitrina does not distribute
+covers or screenshots: it obtains them on each user's computer.
 
 
 AVISOS DE TERCEROS
@@ -34,15 +38,19 @@ reproduce íntegra más abajo en su idioma original.
 La música de la configuración inicial es «Bossa Nova» («8bit Bossa»), de Joth, publicada en
 https://opengameart.org/content/bossa-nova con CC0 1.0 (dominio público).
 
+Las fotos de los mandos de la configuración inicial son de Evan-Amos, cedidas al dominio público en
+Wikimedia Commons: «Nintendo-Switch-Pro-Controller-FL.jpg», «Microsoft-Xbox-One-controller.jpg» y
+«DualShock 4.jpg». Se les ha quitado el fondo.
+
 El instalador incluye además el programa de instalación de Microsoft Edge WebView2 Runtime,
 propiedad de Microsoft y sujeto a sus condiciones, y está creado con Inno Setup,
 Copyright (C) 1997-2026 Jordan Russell, Copyright (C) 2000-2026 Martijn Laan.
 
 MARCAS E IMÁGENES
 Vitrina es un proyecto independiente. No está afiliado a Valve, Epic Games, GOG, Microsoft,
-Ubisoft, Electronic Arts, Blizzard Entertainment, Riot Games ni itch.io, ni cuenta con su
-respaldo. Los nombres, las marcas, las carátulas y las capturas pertenecen a sus
-propietarios. Vitrina no las distribuye: las obtiene en el equipo de cada usuario.
+Ubisoft, Electronic Arts, Blizzard Entertainment, Riot Games, itch.io, Nintendo ni Sony, ni cuenta
+con su respaldo. Los nombres, las marcas, las carátulas y las capturas pertenecen a sus
+propietarios. Vitrina no distribuye carátulas ni capturas: las obtiene en el equipo de cada usuario.
 
 
 ================================================================

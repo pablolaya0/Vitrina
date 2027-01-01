@@ -336,6 +336,18 @@ public static partial class Importers
                     list[app] = new Found { Installed = false, Name = e.S("title") ?? own.S("title") ?? app, Uri = EpicUri(ns, id.S("itemId"), app) };
                     EpicDetails(list[app], e);
                 }
+
+        // Horas de la cuenta. Epic borra esta caché al acabar cada partida y la rehace al abrir su biblioteca;
+        // mientras falta se conserva lo que ya tenía Vitrina, porque al unir gana siempre el mayor.
+        if (Directory.Exists(accounts))
+            foreach (var account in Directory.EnumerateDirectories(accounts))
+                foreach (var e in Each(At(Json(Path.Combine(account, "playtime-cache.json")), "items")))
+                    if (e.S("artifactId") is { } app && list.TryGetValue(app, out var g) && At(e, "totalTime") is { ValueKind: JsonValueKind.Number } n) g.PlaySec += (long)n.GetDouble();
+        if (Json(Path.Combine(root, "last-played.json")) is { ValueKind: JsonValueKind.Object } played)
+            foreach (var account in played.EnumerateObject().Where(a => a.Value.ValueKind == JsonValueKind.Object))
+                foreach (var p in account.Value.EnumerateObject())
+                    if (p.Name.Split(':') is [_, _, var app] && list.TryGetValue(app, out var g) && p.Value.ValueKind == JsonValueKind.String
+                        && DateTimeOffset.TryParse(p.Value.GetString(), System.Globalization.CultureInfo.InvariantCulture, out var at)) g.LastPlayed = Math.Max(g.LastPlayed, at.ToUnixTimeSeconds());
         foreach (var (k, g) in list) { g.Source = "epic"; g.Id = k; }
         return [.. list.Values];
     }

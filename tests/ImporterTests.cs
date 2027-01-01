@@ -108,15 +108,23 @@ static class ImporterTests
         t.Write(@"cache\prod\account\abc\library-cache.json", "{\"items\":[" + string.Join(",", Own("Uno", "i1"), Own("Medias", "i2"), Own("Borrado", "i3"), Own("Extra", "i4"), Own("Programa", "i5"), Own("Movil", "i6"), Own("Raro", "i8")) + "]}");
         t.Write(@"cache\disk-size-cache.json", """{"entries":[{"app_id":{"appName":"Uno"},"bytes":77.0}]}""");
 
+        t.Write(@"cache\prod\account\abc\playtime-cache.json", """{"items":[{"accountId":"abc","artifactId":"Uno","totalTime":494196},{"artifactId":"Borrado","totalTime":60},{"artifactId":"Motor","totalTime":9}]}""");
+        t.Write("last-played.json", """{"abc":{"ns:i1:Uno":"2027-01-01T16:35:12.450650500+00:00","roto":"x"}}""");
+
         using var open = new FileStream(t.Path("installations.jsonl"), FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite); // el lanzador lo tiene abierto
         var r = Importers.EpicV2(All, t.Dir, []).ToDictionary(f => f.Id);
         Check.Equal("Borrado,Medias,SinFicha,Uno", string.Join(",", r.Keys.Order()));
         Check.Equal("SinFicha,Uno", string.Join(",", r.Values.Where(g => g.Installed).Select(g => g.Id).Order()));
         Check.Equal("Juego uno", r["Uno"].Name); Check.Equal(77L, r["Uno"].Size); Check.Equal("https://x/i1.jpg", r["Uno"].Cover); Check.True(File.Exists(r["Uno"].Exe));
         Check.Equal("com.epicgames.launcher://apps/ns%3Ai1%3AUno?action=launch&silent=true", r["Uno"].Uri);
+        Check.Equal(494196L, r["Uno"].PlaySec); Check.Equal(60L, r["Borrado"].PlaySec); Check.Equal(1798821312L, r["Uno"].LastPlayed);
         Check.Equal("SinFicha,Uno", string.Join(",", Importers.EpicV2(OnlyInstalled, t.Dir, []).Select(f => f.Id).Order()));
         var d = new LibraryData(); Library.Merge(d, [.. r.Values], "epic", null);
         Backup.Clean(d, new()); Check.False(d.Games.Any(g => g.NeedsReview), "lo que genera el importador es estándar");
+
+        // Epic borra la caché de horas tras cada partida: lo ya sabido, más lo medido por Vitrina, no se pierde
+        d.Games.Single(g => g.SourceId == "Uno").PlaytimeSec += 100; File.Delete(t.Path(@"cache\prod\account\abc\playtime-cache.json"));
+        Library.Merge(d, Importers.EpicV2(All, t.Dir, []), "epic", null); Check.Equal(494296L, d.Games.Single(g => g.SourceId == "Uno").PlaytimeSec);
 
         // Sin diario ni cachés legibles queda lo que apunta Windows
         using var t2 = new Temp(); t2.Write(@"cache\prod\catalog-cache.json", "basura");

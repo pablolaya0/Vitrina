@@ -162,10 +162,14 @@ public static partial class Recomps
         return Article(root) is { } a ? ReadPage(a, out spanish) : null;
     }
 
+    /// Por la descripción corta del artículo. Las sagas, los personajes, las consolas y lo demás que rodea a los juegos no valen.
+    public static bool IsGame(string about) => about != null && Regex.IsMatch(about, @"\b(video|mobile|computer|arcade|online|browser) ?games?\b", RegexOptions.IgnoreCase)
+        && !Regex.IsMatch(about, @"\b(series|franchise|characters?|music|track|soundtrack|song|consoles?|controller|company|developers?|publishers?|studio|designer|producer|programmer|director|composer|artist|writer|genre|awards?|magazine|store|service|convention)\b", RegexOptions.IgnoreCase);
+
     public static Meta ReadPage(JsonElement a, out string spanish)
     {
         spanish = null;
-        if (Str(a, "description") is not { } about || !about.Contains("video game", StringComparison.OrdinalIgnoreCase)) return null;
+        if (Str(a, "description") is not { } about || !IsGame(about)) return null;
         if (a.TryGetProperty("langlinks", out var l) && l.ValueKind == JsonValueKind.Array && l.GetArrayLength() > 0) spanish = Str(l[0], "title");
         return new Meta
         {

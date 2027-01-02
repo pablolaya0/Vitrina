@@ -27,7 +27,7 @@ public static class Net
     }
 }
 
-public record Candidate(string AppId, string Name, string Image);
+public record Candidate(string AppId, string Name, string Image, string From = "Steam");
 
 public class Meta
 {
@@ -158,7 +158,7 @@ public static class MetadataService
     }
 
     /// Guarda una imagen (URL https o archivo local) en media/<juego>/ y devuelve su ruta relativa.
-    public static async Task<string> SaveImage(string mediaDir, string gameId, string kind, string src, bool portrait = false, bool light = false, Action<Exception> failed = null)
+    public static async Task<string> SaveImage(string mediaDir, string gameId, string kind, string src, bool portrait = false, bool? light = false, Action<Exception> failed = null)
     {
         if (string.IsNullOrEmpty(src)) return null;
         try
@@ -166,7 +166,7 @@ public static class MetadataService
             byte[] data;
             if (Uri.TryCreate(src, UriKind.Absolute, out var u) && u.Scheme is ("https" or "http")) data = await Download(u);
             else data = await File.ReadAllBytesAsync(src);
-            return SaveBytes(mediaDir, gameId, kind, portrait ? Portrait(data) : light ? Light(data) : data);
+            return SaveBytes(mediaDir, gameId, kind, portrait ? Portrait(data) : light ?? MostlyDark(data) ? Light(data) : data);
         }
         catch (Exception ex) { if (failed != null) failed(ex); else Log.Write($"Imagen {kind}: {ex.Message}"); return null; }
     }
@@ -203,6 +203,22 @@ public static class MetadataService
             return ms.ToArray();
         }
         catch (Exception ex) when (ex is ArgumentException or System.Runtime.InteropServices.ExternalException) { return data; } // formato que Windows no lee: se deja como está
+    }
+
+    /// Un logotipo hecho casi solo de negro o gris oscuro. Los que tienen color y contornos negros ya se leen bien.
+    public static bool MostlyDark(byte[] data)
+    {
+        try
+        {
+            using var src = new Bitmap(new MemoryStream(data));
+            using var tiny = new Bitmap(src, 64, 64);
+            int dark = 0, all = 0;
+            for (var y = 0; y < 64; y++)
+                for (var x = 0; x < 64; x++)
+                    if (tiny.GetPixel(x, y) is { A: > 100 } c) { all++; if (Math.Max(c.R, Math.Max(c.G, c.B)) < 110) dark++; }
+            return all < 64 * 64 && dark > all * .7;
+        }
+        catch (Exception ex) when (ex is ArgumentException or System.Runtime.InteropServices.ExternalException) { return false; }
     }
 
     /// Pasa a blanco lo negro y lo gris oscuro de un logotipo, para que se lea sobre fondos oscuros. Los colores no cambian.

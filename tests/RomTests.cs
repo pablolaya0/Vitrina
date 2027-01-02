@@ -44,6 +44,31 @@ static class RomTests
         foreach (var n in new[] { "Metal Gear Solid", "Sonic Adventure", "Sonic Battle", "Final Fantasy", "Final Fantasy IX", "Zelda", "Gran Final", "", "¿?" }) Check.Equal(null, x.Find(n), n);
     }
 
+    [Test] static void Distingue_un_juego_de_lo_que_lo_rodea()
+    {
+        foreach (var s in new[] { "2000 video game", "2002 video games", "2016 mobile game", "1998 video game developed by Rare", "2026 video game remake" }) Check.True(Recomps.IsGame(s), s);
+        foreach (var s in new[] { null, "", "City in Spain", "Video game series", "Video game franchise", "Video game music track by Koji Kondo", "Video game character", "Japanese video game producer", "Home video game console", "Video game developer", "American video game company" }) Check.False(Recomps.IsGame(s), s);
+    }
+
+    [Test] static void Con_otro_nombre_solo_se_cambia_lo_que_puso_Vitrina()
+    {
+        Game New() { var g = new Game { Source = "manual", Name = "Uno", Description = "de Steam", Genres = ["Acción"], Developers = ["Estudio"], ReleaseDate = "1998", Cover = "a/cover-1.jpg", Hero = "a/hero-1.jpg", Logo = "a/logo-1.png", AutoArt = ["a/cover-1.jpg", "a/hero-1.jpg"], SteamAppId = "70", Searched = "" }; g.AutoText = Bridge.TextOf(g); return g; }
+        var x = New(); x.Description = "mis notas"; x.Hero = "a/hero-2.jpg"; Bridge.Fresh(x);
+        Check.Equal("mis notas", x.Description); Check.Equal("a/hero-2.jpg", x.Hero); Check.Equal("a/logo-1.png", x.Logo); // lo del usuario
+        Check.Equal(null, x.Cover); Check.Equal(0, x.Genres.Count + x.Developers.Count); Check.Equal(null, x.ReleaseDate); Check.Equal(null, x.SteamAppId);
+        var y = New(); y.Searched = "Uno"; Bridge.Fresh(y); Check.Equal("de Steam", y.Description); Check.Equal("a/cover-1.jpg", y.Cover); // no ha cambiado de nombre
+        var z = New(); z.AutoText = null; z.AutoArt = null; Bridge.Fresh(z); Check.Equal("de Steam", z.Description); Check.Equal("a/cover-1.jpg", z.Cover); // de antes, sin apuntar: se respeta
+    }
+
+    [Test] static void Un_logotipo_no_hace_de_caratula()
+    {
+        static string P(string cover, string text) { var m = new Meta { Cover = cover }; Roms.Picture(m, text); return (m.Cover ?? "-") + " " + (m.Logo ?? "-"); }
+        const string at = "https://en.wikipedia.org/wiki/Special:FilePath/", box = "https://upload.wikimedia.org/wikipedia/en/4/44/Caja.png";
+        Check.Equal(box + " -", P(box, "| image = Otra.png")); Check.Equal("- " + at + "LoL_2019.svg?width=960", P("https://upload.wikimedia.org/wikipedia/commons/d/d8/LoL_2019.svg?x=1", null));
+        Check.Equal("- " + at + "Minecraft_Logo_%28hq%29.png?width=960", P(null, "{{Infobox video game\n| title = M\n| image = Minecraft Logo (hq).png\n}}")); Check.Equal("- " + at + "FortniteLogo.svg?width=960", P(null, "| image   = [[File:FortniteLogo.svg|200px]]"));
+        Check.Equal(at + "Caja_art.jpg?width=960 -", P(null, "| image = Caja art.jpg")); Check.Equal("- -", P(null, "| image = <!-- nada -->")); Check.Equal("- -", P(null, null));
+    }
+
     [Test] static async Task Un_recomp_desconocido_se_busca_por_su_nombre_completo()
     {
         using var t = new Temp(); var asked = new List<string>();

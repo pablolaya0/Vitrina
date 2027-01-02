@@ -145,7 +145,7 @@ const groupsOf = g => ({
   platform: () => [g.platform || 'PC'], year: () => [(g.releaseDate || '').slice(0, 4) || tx('No date')], letter: () => { const c = fold(g.name)[0]?.toUpperCase(); return [/[A-Z]/.test(c) ? c : '#']; },
 }[S.settings.group] ?? (() => ['']))();
 /* Una carátula o una captura pequeña, ampliada a todo el ancho, solo queda bien desenfocada */
-const softArt = g => (g.source === 'recomp' || g.source === 'emulator' && !g.steamAppId) && (!g.hero || g.hero === g.autoHero) ? 'soft' : '';
+const softArt = g => (g.hero ? g.hero === g.autoHero : !g.steamAppId && ['recomp', 'emulator'].includes(g.source)) ? 'soft' : '';
 const featured = () => S.games.reduce((m, g) => g.installed && !g.hidden && (g.hero || g.cover) && (!m || g.lastPlayed > m.lastPlayed) ? g : m, undefined);
 const activeFilters = () => { const f = ui.f; return (f.install !== 'all') + !!f.status + !!f.genre + !!f.platform; };
 const plain = () => !ui.q && JSON.stringify(ui.f) === JSON.stringify(noFilter());
@@ -258,7 +258,7 @@ function render() {
 
 /* ---------- biblioteca ---------- */
 const hasUpdate = g => g.installed && g.update && g.update !== g.updateSkipped;
-const art = g => g.cover ? `<img class="c" loading="lazy" decoding="async" src="${media(g.cover)}" alt="">` : `<div class="blank">${g.icon ? `<img src="${media(g.icon)}" alt="">` : ''}<span>${esc(g.name)}</span></div>`;
+const art = g => g.cover ? `<img class="c" loading="lazy" decoding="async" src="${media(g.cover)}" alt="">` : g.logo ? `<div class="blank dark"><img class="lg" loading="lazy" src="${media(g.logo)}" alt=""></div>` : `<div class="blank">${g.icon ? `<img src="${media(g.icon)}" alt="">` : ''}<span>${esc(g.name)}</span></div>`;
 const picked = g => ui.sel.size ? `aria-pressed="${ui.sel.has(g.id)}"` : '';
 function card(g) {
   const r = running(g.id), s = (r ? tx('Playing now') : g.playtimeSec ? dur(g.playtimeSec) : g.installed ? tx('Not played yet') : tx('Not installed')) + (hasUpdate(g) ? ' · ' + tx('New version') : '');

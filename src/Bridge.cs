@@ -18,7 +18,7 @@ public class Bridge
     (string id, CancellationTokenSource stop)? _updating;
     bool _gridOk = true;
     readonly HashSet<string> _freeTried = [];
-    readonly List<string> _sheets = []; // juegos de consola que esperan su ficha
+    readonly List<string> _sheets = []; // juegos que no están en Steam y esperan su ficha
     int _sheetFails;
     DateTime _nextSheets;
     Roms.Thumbnails _thumbs;
@@ -132,7 +132,7 @@ public class Bridge
             {
                 var g = G(a); var was = g.Name;
                 PatchGame(g, a.GetProperty("patch"));
-                if (g.Name != was && Console(g)) Again(g); // con otro nombre puede encontrarse
+                if (g.Name != was) Renamed(g);
                 _store.Save(); Emit("game", g); return g;
             }
             case "bulk":
@@ -183,8 +183,19 @@ public class Bridge
             case "setImage": return await SetImage(G(a), Str(a, "kind"), Str(a, "src"));
             case "metaSearch":
             {
-                var list = Console(G(a)) ? [] : await MetadataService.Search(Str(a, "name") ?? "");
-                return list.Count > 0 ? list : await FromWiki(() => Roms.Search(Str(a, "name"))); // los de consola no están en Steam
+                // En todas partes a la vez. Si una falla, valen los resultados de la otra
+                var name = Str(a, "name") ?? "";
+                Task<List<Candidate>> steam = MetadataService.Search(name), wiki = FromWiki(() => Roms.Search(name));
+                try { await Task.WhenAll(steam, wiki); }
+                catch when (steam.IsCompletedSuccessfully && steam.Result.Count > 0 || wiki.IsCompletedSuccessfully && wiki.Result.Count > 0) { }
+                List<Candidate> s = steam.IsCompletedSuccessfully ? steam.Result : [], w = wiki.IsCompletedSuccessfully ? wiki.Result : [];
+                // Primero el que se llama exactamente así; los de consola no suelen estar en Steam
+                if (_nextSheets < DateTime.UtcNow.AddSeconds(8)) _nextSheets = DateTime.UtcNow.AddSeconds(8); // lo que se pide a mano va antes que la cola
+                return new
+                {
+                    list = (Console(G(a)) ? w.Concat(s) : s.Concat(w)).OrderByDescending(c => MetadataService.Norm(System.Text.RegularExpressions.Regex.Replace(c.Name, @"\s*\(.*\)", "")) == MetadataService.Norm(name)),
+                    note = wiki.Exception?.InnerException is UserError busy ? busy.Message : null, // si no, parecería que no está
+                };
             }
             case "metaApply":
             {
@@ -193,12 +204,17 @@ public class Bridge
                 {
                     var title = w[Roms.Wiki.Length..];
                     if (!(await FromWiki(() => Roms.Sheets([title]))).TryGetValue(title, out var sheet)) throw new UserError(Lang.T("That game wasn’t found. Try searching for it under another name."));
-                    if (await FetchRom(g, title, true)) sheet.Cover = null; // la carátula de su consola es mejor que la del artículo
+                    if (await FetchRom(g, title, true, Console(g) || sheet.Cover == null)) sheet.Cover = null; // la carátula de su consola es mejor que la del artículo
                     await ApplyMeta(g, sheet, true);
+                    (g.Picked, g.Searched) = (true, g.Name);
+                    if (_gridOk && _store.GridKey != null) await FetchArt(g, title);
+                    _store.Save();
                     return g;
                 }
                 var appId = Str(a, "appId") ?? g.SteamAppId ?? (g.Source == "steam" ? g.SourceId : await MetadataService.Match(g.Name)) ?? throw new UserError(Lang.T("That game wasn’t found. Try searching for it under another name."));
                 await ApplyMeta(g, await MetadataService.Fetch(appId), true);
+                (g.Picked, g.Searched) = (true, g.Name);
+                _store.Save();
                 return g;
             }
 
@@ -763,14 +779,15 @@ public class Bridge
     void QueueMissingMeta()
     {
         if (!_store.Online) return;
-        foreach (var g in _store.Data.Games.Where(g => g.Source == "recomp" && g.Cover == null && g.MetaFetched && g.Searched != g.Name)) Again(g);
+        // Los que se quedaron a medias cuando solo se buscaba en Steam
+        foreach (var g in _store.Data.Games.Where(g => g.Source != "steam" && g.SteamAppId == null && g.MetaFetched && g.Searched == null && !g.Picked && (g.Cover == null || string.IsNullOrEmpty(g.Description)))) Again(g);
         foreach (var g in _store.Data.Games.Where(g => !g.MetaFetched || NeedsArt(g) || NeedsFree(g) || NeedsRom(g)).OrderByDescending(g => g.Installed).ThenByDescending(g => g.LastPlayed)) QueueMeta(g);
     }
 
     /// Juegos de consola: no están en Steam, y buscarlos allí traería la ficha de otro o la de una versión nueva.
     static bool Console(Game g) => g.Source is "recomp" or "emulator";
     bool NeedsRom(Game g) => g.Source == "emulator" && g.SteamAppId == null && !g.FreeArtFetched && !_freeTried.Contains(g.Id);
-    bool NeedsArt(Game g) => Console(g) && !g.ArtFetched && _gridOk && _store.GridKey != null;
+    bool NeedsArt(Game g) => (Console(g) || g.MetaFetched && (g.Cover == null || g.Hero == null || g.Cover == g.AutoCover)) && !g.ArtFetched && _gridOk && _store.GridKey != null;
     bool NeedsFree(Game g) => g.Source == "recomp" && !g.FreeArtFetched && !_freeTried.Contains(g.Id) && FreeArt.Of(g) != null;
 
     /// Se prueba antes de guardarla, para avisar en el momento si está mal copiada.
@@ -784,17 +801,20 @@ public class Bridge
         return _store.GridKey != null;
     }
 
-    async Task FetchArt(Game g)
+    async Task FetchArt(Game g, string title = null)
     {
         try
         {
-            if (await GridDb.Find(g.Name, GridDb.With(_store.GridKey)) is { } art)
+            if (await GridDb.Find(title ?? g.Name, GridDb.With(_store.GridKey)) is { } art)
             {
+                Fresh(g);
+                var had = Had(g);
                 var dir = _store.MediaDir;
                 Task<string> Img(string kind, string url) => url == null ? Task.FromResult<string>(null) : Task.Run(() => MetadataService.SaveImage(dir, g.Id, kind, url));
                 if (g.Cover == null || g.Cover == g.AutoCover) if (await Img("cover", art.Cover) is { } c) g.Cover = g.AutoCover = c;
                 if (g.Hero == null || g.Hero == g.AutoHero) if (await Img("hero", art.Hero) is { } h) (g.Hero, g.AutoHero) = (h, null);
                 if (g.Logo == null || g.Logo == g.AutoLogo) if (await Img("logo", art.Logo) is { } l) (g.Logo, g.AutoLogo) = (l, null);
+                Ours(g, had);
             }
             g.ArtFetched = true;
             _store.Save();
@@ -808,6 +828,8 @@ public class Bridge
     /// Logotipo y fondo que no piden clave, solo para lo que aún esté vacío. Si alguno falla, se reintenta en el próximo arranque.
     async Task FetchFree(Game g)
     {
+        Fresh(g);
+        var had = Had(g);
         _freeTried.Add(g.Id);
         var (art, dir, ok) = (FreeArt.Of(g), _store.MediaDir, true);
         async Task<string> Img(string kind, string url, bool light)
@@ -818,13 +840,62 @@ public class Bridge
         }
         if (g.Logo == null) g.Logo = g.AutoLogo = await Img("logo", art.Logo, art.Dark);
         if (g.Hero == null && art.Snap != null) g.Hero = g.AutoHero = await Img("hero", art.Snap, false);
+        Ours(g, had);
         g.FreeArtFetched = ok;
         _store.Save();
         Emit("game", g);
         await Task.Delay(500);
     }
 
-    /// Vuelve a buscar un juego de consola. Solo se rellena lo vacío y lo que puso Vitrina.
+    /// Con otro nombre puede ser otro juego: se busca en todas las fuentes. Si no aparece en ninguna, se queda como estaba.
+    void Renamed(Game g)
+    {
+        if (g.Source == "steam" || g.Picked || g.Source == "recomp" && Recomps.GameOf(g) != null) return; // ya se sabe cuál es
+        if (Console(g)) g.SteamAppId = null;
+        g.Searched = ""; g.MetaFetched = false; g.AutoText ??= [];
+        Again(g);
+    }
+
+    /// Huella de cada dato de la ficha, para saber después si sigue como lo puso Vitrina. Los vacíos no cuentan.
+    internal static Dictionary<string, string> TextOf(Game g) => new (string key, object value)[]
+    {
+        ("description", g.Description), ("developers", g.Developers), ("publishers", g.Publishers), ("genres", g.Genres), ("features", g.Features),
+        ("screenshots", g.Screenshots), ("releaseDate", g.ReleaseDate), ("website", g.Website), ("criticScore", g.CriticScore == 0 ? null : g.CriticScore),
+    }.Where(f => f.value is not (null or "" or List<string> { Count: 0 })).ToDictionary(f => f.key, f => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(f.value)), 0, 6));
+
+    /// Se ha encontrado el juego del nombre nuevo: fuera lo que Vitrina puso del anterior.
+    internal static void Fresh(Game g)
+    {
+        if (g.Searched != "") return;
+        g.Searched = null;
+        bool Mine(string cur, string auto) => cur != null && (cur == auto || g.AutoArt?.Contains(cur) == true);
+        if (Mine(g.Cover, g.AutoCover)) g.Cover = null;
+        if (Mine(g.Hero, g.AutoHero)) g.Hero = null;
+        if (Mine(g.Logo, g.AutoLogo)) g.Logo = null;
+        if (g.Source != "steam") g.SteamAppId = null;
+        var now = TextOf(g);
+        foreach (var (key, hash) in g.AutoText ?? [])
+            if (now.GetValueOrDefault(key) == hash)
+                switch (key)
+                {
+                    case "description": g.Description = null; break;
+                    case "developers": g.Developers = []; break;
+                    case "publishers": g.Publishers = []; break;
+                    case "genres": g.Genres = []; break;
+                    case "features": g.Features = []; break;
+                    case "screenshots": g.Screenshots = []; break;
+                    case "releaseDate": g.ReleaseDate = null; break;
+                    case "website": g.Website = null; break;
+                    case "criticScore": g.CriticScore = 0; break;
+                }
+        g.AutoText = [];
+    }
+
+    /// Apunta las imágenes que acaba de poner Vitrina.
+    static void Ours(Game g, string[] had) => g.AutoArt = [.. new[] { g.Cover, g.Hero, g.Logo }.Where(p => p != null && (!had.Contains(p) || g.AutoArt?.Contains(p) == true))];
+    static string[] Had(Game g) => [g.Cover, g.Hero, g.Logo];
+
+    /// Vuelve a buscar un juego. Solo se rellena lo vacío y lo que puso Vitrina.
     void Again(Game g)
     {
         if (g.SteamAppId == null && (g.Cover == null || string.IsNullOrEmpty(g.Description))) g.MetaFetched = false;
@@ -840,7 +911,7 @@ public class Bridge
     }
 
     /// Carátula, logotipo y captura de un juego emulado o de un recomp que Vitrina no conoce. Dice si tiene carátula de su consola.
-    async Task<bool> FetchRom(Game g, string title = null, bool force = false)
+    async Task<bool> FetchRom(Game g, string title = null, bool force = false, bool box = true)
     {
         _freeTried.Add(g.Id);
         bool ok = true, cover = false;
@@ -864,9 +935,12 @@ public class Bridge
             }
             if (art != null)
             {
-                if (await Img("cover", art.Covers, g.Cover, g.AutoCover) is { } c) { g.Cover = g.AutoCover = c; cover = true; }
+                Fresh(g);
+                var had = Had(g);
+                if (box && await Img("cover", art.Covers, g.Cover, g.AutoCover) is { } c) { g.Cover = g.AutoCover = c; cover = true; }
                 if (await Img("logo", art.Logos, g.Logo, g.AutoLogo) is { } l) g.Logo = g.AutoLogo = l;
                 if (await Img("hero", art.Snaps, g.Hero, g.AutoHero) is { } h) g.Hero = g.AutoHero = h;
+                Ours(g, had);
             }
             // El nombre del archivo se cambia por el del juego, si nadie lo ha tocado
             if (g.RomPath != null && g.Name == Roms.FileTitle(g.RomPath)) g.Name = title ?? art?.Title ?? Roms.Title(g.Name);
@@ -879,7 +953,7 @@ public class Bridge
         return cover;
     }
 
-    /// Fichas de los juegos emulados y de los recomps, de cinco en cinco por el límite de Wikipedia.
+    /// Fichas de lo que no está en Steam, de cinco en cinco por el límite de Wikipedia.
     async Task FetchSheets()
     {
         // La espera entre consultas no retrasa las imágenes de lo que se añada mientras tanto
@@ -898,12 +972,15 @@ public class Bridge
                 var (name, done) = (g.Name, true);
                 if (found.TryGetValue(name, out var m))
                 {
-                    if (g.Source == "recomp" && FreeArt.Of(g) == null && await FetchRom(g)) m.Cover = null;
+                    Fresh(g);
+                    // Fuera de las consolas, una caja de PlayStation o de Xbox solo sirve si no hay otra
+                    if (g.Source != "emulator" && FreeArt.Of(g) == null && await FetchRom(g, box: Console(g) || m.Cover == null)) m.Cover = null;
                     await ApplyMeta(g, m, false);
                     done = m.Cover == null || g.Cover != null; // sin carátula por un fallo de red: otro día
                 }
                 (g.MetaFetched, g.Searched) = (done, name);
                 Emit("game", g);
+                if (NeedsArt(g)) QueueMeta(g);
             }
             _sheetFails = 0;
             _store.Save();
@@ -911,7 +988,7 @@ public class Bridge
         }
         catch (Exception ex)
         {
-            Log.Write("Fichas de juegos de consola: " + ex.Message);
+            Log.Write("Fichas de Wikipedia: " + ex.Message);
             if (++_sheetFails >= 3) { _sheets.Clear(); _sheetFails = 0; return; } // otro día
             _sheets.InsertRange(0, games.Select(g => g.Id));
             _nextSheets = DateTime.UtcNow.AddSeconds(ex is HttpRequestException { StatusCode: System.Net.HttpStatusCode.TooManyRequests } ? 61 : 15);
@@ -944,8 +1021,16 @@ public class Bridge
                 if (Console(g) && g.SteamAppId == null) { if (!_sheets.Contains(g.Id)) _sheets.Add(g.Id); continue; }
                 try
                 {
-                    if ((g.SteamAppId ?? await MetadataService.Match(g.Name)) is { } app) await ApplyMeta(g, await MetadataService.Fetch(app), false);
-                    g.MetaFetched = true;
+                    var name = g.Name;
+                    if (((g.Searched == "" ? null : g.SteamAppId) ?? await MetadataService.Match(name)) is { } app)
+                    {
+                        var found = await MetadataService.Fetch(app);
+                        Fresh(g);
+                        await ApplyMeta(g, found, false);
+                        (g.MetaFetched, g.Searched) = (true, name);
+                        if (NeedsArt(g)) QueueMeta(g);
+                    }
+                    else if (!_sheets.Contains(g.Id)) _sheets.Add(g.Id); // no está en Steam: se mira en las demás
                     fails = 0;
                 }
                 catch (Exception ex)
@@ -964,27 +1049,31 @@ public class Bridge
     async Task ApplyMeta(Game g, Meta m, bool force)
     {
         static List<string> L(List<string> old, List<string> now, bool force) => now.Count > 0 && (force || old.Count == 0) ? now : old;
+        var was = TextOf(g);
         g.SteamAppId = m.AppId;
-        if (m.Description != null && (force || string.IsNullOrEmpty(g.Description) || g.Description.Length < 200)) g.Description = m.Description;
+        if (m.Description != null && (force || string.IsNullOrEmpty(g.Description) || g.AutoText == null && g.Description.Length < 200)) g.Description = m.Description;
         g.Developers = L(g.Developers, m.Developers, force); g.Publishers = L(g.Publishers, m.Publishers, force);
         g.Genres = L(g.Genres, m.Genres, force); g.Features = L(g.Features, m.Features, force);
         g.Screenshots = L(g.Screenshots, m.Screenshots, force);
         if (m.Released != null && (force || g.ReleaseDate == null)) g.ReleaseDate = m.Released;
         if (m.Website != null && (force || g.Website == null)) g.Website = m.Website;
         if (m.Critic > 0) g.CriticScore = m.Critic;
+        g.AutoText = TextOf(g).Where(f => was.GetValueOrDefault(f.Key) != f.Value || g.AutoText?.GetValueOrDefault(f.Key) == f.Value).ToDictionary();
+        var before = Had(g);
         var dir = _store.MediaDir;
         async Task<string> Img(string kind, string cur, params string[] urls)
         {
             if (cur != null && !force) return cur;
             foreach (var u in urls)
-                if (await Task.Run(() => MetadataService.SaveImage(dir, g.Id, kind, u, kind == "cover" && Console(g))) is { } r) return r;
+                if (await Task.Run(() => MetadataService.SaveImage(dir, g.Id, kind, u, kind == "cover" && m.AppId == null, kind == "logo" && m.AppId == null ? null : false)) is { } r) return r;
             return cur;
         }
         var had = g.Cover;
         g.Cover = await Img("cover", g.Cover, m.Cover, m.Header);
-        if (Console(g) && g.Cover != had) g.AutoCover = g.Cover;
+        if (m.AppId == null && g.Cover != had) g.AutoCover = g.Cover;
         g.Hero = await Img("hero", g.Hero, m.Hero, m.Screenshots.FirstOrDefault());
         g.Logo = await Img("logo", g.Logo, m.Logo);
+        Ours(g, before);
         g.MetaFetched = true;
         _store.Save();
         Emit("game", g);

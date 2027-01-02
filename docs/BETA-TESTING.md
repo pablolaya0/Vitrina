@@ -57,6 +57,8 @@ Note the controller's brand and model.
 - [ ] The games appear in the library and open with the emulator.
 - [ ] Within seconds the cover, logo and background appear, and then the description. Note the ones left empty or with images from another game, and their file names.
 - [ ] If you give an unknown recomp the original game’s name, its images appear.
+- [ ] If you add a game by hand with its full name, its details fill in by themselves, even if it isn’t on Steam.
+- [ ] If you change its name to another game’s, the details change and what you wrote is kept.
 - [ ] Play time is counted.
 
 ## Backups ★

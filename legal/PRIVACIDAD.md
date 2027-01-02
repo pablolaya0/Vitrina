@@ -20,16 +20,16 @@ Vitrina no se conecta por su cuenta a internet hasta que pulsas «Empezar» casi
 
 - Steam (Valve): envía los nombres de tus juegos o su número en Steam, y recibe nombres, fichas e imágenes. Se consulta en el idioma de Vitrina: en español para la región de España y en inglés para la de Estados Unidos.
 - Epic Games e itch.io: descarga las carátulas de los juegos que tengas de esas tiendas, desde la dirección que indica la propia tienda.
-- Wikipedia y Wikidata: si tienes juegos emulados o recomps, envía el nombre de cada juego y recibe su ficha y su carátula. No se envían tus archivos ni sus rutas.
-- Wikimedia Commons y Libretro: si tienes juegos emulados o recomps conocidos, descarga de ellos carátulas, logotipos y capturas. Para eso la dirección pedida lleva la consola o el nombre del juego.
-- SteamGridDB: solo si añades tu clave. Envía la clave y el nombre de cada juego emulado y del juego original de cada recomp, y recibe fondos, logotipos y carátulas.
+- Wikipedia y Wikidata: envía el nombre de tus juegos emulados, de tus recomps y de los que no encuentra en Steam, y recibe su ficha y su carátula. No se envían tus archivos ni sus rutas.
+- Wikimedia Commons y Libretro: para esos mismos juegos, descarga carátulas, logotipos y capturas. Para eso la dirección pedida lleva la consola o el nombre del juego.
+- SteamGridDB: solo si añades tu clave. Envía la clave y el nombre de tus juegos emulados, de tus recomps y de los que no tienen carátula o fondo, y recibe fondos, logotipos y carátulas.
 - GitHub: si tienes recomps, pregunta por la última versión publicada de cada uno. Envía el nombre de su repositorio, que es público. Si pulsas Actualizar o Instalar, descarga el programa de ahí.
 
 Aparte, si «Buscar versiones nuevas de Vitrina» está activado, Vitrina pregunta a GitHub al abrirse, y una vez al día si sigue abierta, cuál es su última versión publicada. No envía nada sobre ti ni sobre tus juegos. Si pulsas Actualizar, descarga de ahí el instalador.
 
 Con esas dos opciones desactivadas, o si eliges «Ahora no», solo hay conexiones cuando tú las provocas:
 
-- Buscas la ficha de un juego o abres una ficha que ya tiene capturas de pantalla (Steam, o Wikipedia, Wikidata y Libretro si es un juego emulado).
+- Buscas la ficha de un juego o abres una ficha que ya tiene capturas de pantalla (Steam, Wikipedia, Wikidata, Libretro y, con tu clave, SteamGridDB).
 - Usas tu clave de la API de Steam: se envían a Steam la clave y el número de tu cuenta para pedir tu lista de juegos.
 - Pegas el enlace de una imagen, abres un enlace web o lanzas un juego desde su tienda.
 

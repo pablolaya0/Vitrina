@@ -57,6 +57,8 @@ Anota la marca y el modelo del mando.
 - [ ] Los juegos aparecen en la biblioteca y se abren con el emulador.
 - [ ] En unos segundos aparecen la carátula, el logotipo y el fondo, y después la descripción. Anota los que salgan vacíos o con las imágenes de otro juego, y el nombre de su archivo.
 - [ ] Si le pones a un recomp desconocido el nombre del juego original, aparecen sus imágenes.
+- [ ] Si añades un juego a mano con su nombre completo, se rellenan solos sus datos, aunque no esté en Steam.
+- [ ] Si le cambias el nombre por el de otro juego, cambian los datos y se conserva lo que escribiste tú.
 - [ ] Se cuenta el tiempo jugado.
 
 ## Copias de seguridad ★

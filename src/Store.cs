@@ -67,8 +67,13 @@ public class Game
     public string AutoHero { get; set; }
     public string AutoLogo { get; set; }
     public bool MetaFetched { get; set; }
-    /// Nombre con el que se buscó un recomp: si se queda sin carátula y se le cambia, se busca otra vez.
+    /// Nombre con el que se buscó en todas las fuentes. Vacío, que no nulo: se le ha cambiado y hay que buscarlo otra vez.
     public string Searched { get; set; }
+    /// Lo que puso Vitrina: si cambia el nombre, se sustituye por lo del juego nuevo. Lo que haya tocado el usuario se queda.
+    public List<string> AutoArt { get; set; } = [];
+    public Dictionary<string, string> AutoText { get; set; }
+    /// El usuario eligió el juego a mano en «Buscar información»: cambiar el nombre ya no lo busca.
+    public bool Picked { get; set; }
     /// El usuario cambió cómo se lanza: la importación no lo sobrescribe.
     public bool CustomLaunch { get; set; }
     /// Llegó en una copia de seguridad y el usuario no ha aprobado aún lo que ejecuta.

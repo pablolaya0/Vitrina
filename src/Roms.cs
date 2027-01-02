@@ -234,11 +234,12 @@ public static partial class Roms
         var found = new Dictionary<string, (Meta m, string es, string item)>();
         const string query = "action=query&redirects=1&format=json&formatversion=2&exintro=1&explaintext=1&exlimit=max&titles=";
         static string[] Ways(string t) => [t.Replace("|", ""), Regex.Replace(t.Replace("|", ""), @" Version\z", "") + " (video game)", Regex.Replace(t.Replace("|", ""), @" Version\z", "")];
-        using (var en = await ask("https://en.wikipedia.org/w/api.php?prop=pageimages|langlinks|description|extracts|pageprops&ppprop=wikibase_item&piprop=original&pilicense=any&lllang=es&lllimit=max&" + query + Join(titles.SelectMany(Ways).Distinct())))
+        using (var en = await ask("https://en.wikipedia.org/w/api.php?prop=pageimages|langlinks|description|extracts|pageprops|revisions&rvprop=content&rvslots=main&rvsection=0&ppprop=wikibase_item&piprop=original&pilicense=any&lllang=es&lllimit=max&" + query + Join(titles.SelectMany(Ways).Distinct())))
             foreach (var t in titles)
                 foreach (var way in Ways(t))
-                    if (Page(en.RootElement, way) is { } p && !Regex.IsMatch(Str(p, "description") ?? "", @"\b(series|franchise|character)\b", RegexOptions.IgnoreCase) && Recomps.ReadPage(p, out var es) is { } m)
+                    if (Page(en.RootElement, way) is { } p && Recomps.ReadPage(p, out var es) is { } m)
                     {
+                        Picture(m, At(p, "revisions") is { ValueKind: JsonValueKind.Array } r && r.GetArrayLength() > 0 && At(r[0], "slots", "main") is { } text ? Str(text, "content") : null);
                         found[t] = (m, es, p.TryGetProperty("pageprops", out var pp) ? Str(pp, "wikibase_item") : null);
                         break;
                     }
@@ -251,6 +252,19 @@ public static partial class Roms
         foreach (var f in found.Values) if (f.m.Description != null) f.m.Description += "\n\n" + Lang.T("Source: Wikipedia (CC BY-SA 4.0).");
         if (found.Values.Where(f => f.item != null).Select(f => f.item).Distinct().ToList() is { Count: > 0 } items) await Facts(items, found.Values.Select(f => (f.m, f.item)), ask);
         return found.ToDictionary(f => f.Key, f => f.Value.m);
+    }
+
+    [GeneratedRegex(@"\|\s*(?:image|cover)\s*=\s*(?:\[\[)?(?:(?:File|Image):)?\s*([^|\]\[\n<>{}#?]+\.(?:png|jpe?g|svg|gif|webp))", RegexOptions.IgnoreCase)] private static partial Regex Infobox();
+
+    /// Muchos juegos que no se venden en tiendas solo tienen su logotipo en el artículo, casi siempre en SVG: se pide en PNG y no se usa de carátula.
+    internal static void Picture(Meta m, string text)
+    {
+        var file = m.Cover != null ? Uri.UnescapeDataString(new Uri(m.Cover).AbsolutePath.Split('/')[^1]) : Infobox().Match(text ?? "") is { Success: true } x ? x.Groups[1].Value.Trim() : null;
+        if (file == null) return;
+        var logo = Regex.IsMatch(file, @"\.svg\z|logo|wordmark", RegexOptions.IgnoreCase);
+        if (m.Cover != null && !logo) return;
+        var url = "https://en.wikipedia.org/wiki/Special:FilePath/" + Uri.EscapeDataString(file.Replace(' ', '_')) + "?width=960";
+        m.Cover = logo ? null : url; m.Logo = logo ? url : null;
     }
 
     static async Task Facts(List<string> items, IEnumerable<(Meta m, string item)> games, Func<string, Task<JsonDocument>> ask)
@@ -293,11 +307,18 @@ public static partial class Roms
     public static async Task<List<Candidate>> Search(string name)
     {
         if (string.IsNullOrWhiteSpace(name)) return [];
-        using var d = await Ask("https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=prefixsearch&gpslimit=20&prop=description|pageimages&piprop=thumbnail&pithumbsize=160&pilicense=any&pilimit=max&gpssearch=" + Uri.EscapeDataString(Title(name)));
+        // Primero como empieza el nombre, que vale a medio escribir; si no sale ningún juego, por las palabras sueltas
+        var list = await Articles("prefixsearch&gpslimit=20&gpssearch=" + Uri.EscapeDataString(Title(name)));
+        return list.Count > 0 ? list : await Articles("search&gsrlimit=20&gsrsearch=" + Uri.EscapeDataString(Title(name) + " video game"));
+    }
+
+    static async Task<List<Candidate>> Articles(string generator)
+    {
+        using var d = await Ask("https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&prop=description|pageimages&piprop=thumbnail&pithumbsize=160&pilicense=any&pilimit=max&generator=" + generator);
         return At(d.RootElement, "query", "pages") is not { ValueKind: JsonValueKind.Array } pages ? [] :
-            [.. pages.EnumerateArray().Where(p => Regex.IsMatch(Str(p, "description") ?? "", @"video game(?!.*\b(series|franchise|character)\b)", RegexOptions.IgnoreCase))
+            [.. pages.EnumerateArray().Where(p => Recomps.IsGame(Str(p, "description")))
                 .OrderBy(p => At(p, "index") is { ValueKind: JsonValueKind.Number } i ? i.GetInt32() : 99)
-                .Select(p => new Candidate(Wiki + Str(p, "title"), $"{Str(p, "title")} ({Str(p, "description")})", At(p, "thumbnail") is { } t && Str(t, "source") is { } u && u.StartsWith("https://upload.wikimedia.org/", StringComparison.Ordinal) ? u : null))];
+                .Select(p => new Candidate(Wiki + Str(p, "title"), $"{Str(p, "title")} ({Str(p, "description")})", At(p, "thumbnail") is { } t && Str(t, "source") is { } u && (u.StartsWith("https://upload.wikimedia.org/", StringComparison.Ordinal) || u.StartsWith("https://thumb.wikimedia.org/", StringComparison.Ordinal)) ? u : null, "Wikipedia"))];
     }
     public const string Wiki = "wiki:";
 

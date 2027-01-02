@@ -126,6 +126,7 @@ svg.i.fl{fill:currentColor;stroke:none}
 .card.off .cover img.c{filter:grayscale(.75) brightness(.72)}
 .card.sel .cover{box-shadow:0 0 0 4px var(--focus)}
 .blank{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;text-align:center;font-weight:600;color:#26242e}
+.blank.dark{background:linear-gradient(160deg,#3a3550,#16141f)}.blank.dark .lg{width:84%;max-height:60%;object-fit:contain}
 .blank img{width:44%;filter:drop-shadow(0 6px 14px rgba(70,55,110,.3))}
 .card .t{margin:10px 4px 0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .card .s{margin:1px 4px 0;font-size:12.5px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

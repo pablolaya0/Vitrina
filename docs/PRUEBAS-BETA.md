@@ -55,6 +55,7 @@ Anota la marca y el modelo del mando.
 
 - [ ] En **Ajustes > Emuladores** puedes añadir un emulador y la carpeta con tus juegos.
 - [ ] Los juegos aparecen en la biblioteca y se abren con el emulador.
+- [ ] En unos segundos aparecen la carátula, el logotipo y el fondo, y después la descripción. Anota los que salgan vacíos o con las imágenes de otro juego, y el nombre de su archivo.
 - [ ] Se cuenta el tiempo jugado.
 
 ## Copias de seguridad ★
@@ -81,6 +82,6 @@ Solo si tu equipo todavía no lo tiene. **No lo desinstales para probarlo:** otr
 
 ## Al terminar
 
-- [ ] ★ Si tienes la 0.11.0, actualiza desde Vitrina: en **Ajustes > Acerca de Vitrina**, pulsa **Actualizar a 0.12.0**. Se cierra, se instala y se vuelve a abrir con tu biblioteca intacta. Después, Vitrina avisa de que se ha actualizado.
+- [ ] ★ Si tienes la 0.12.0, actualiza desde Vitrina: en **Ajustes > Acerca de Vitrina**, pulsa **Actualizar a 0.13.0**. Se cierra, se instala y se vuelve a abrir con tu biblioteca intacta. Después, Vitrina avisa de que se ha actualizado.
 - [ ] Instalar otra vez encima, con Vitrina abierta, la cierra y conserva tu biblioteca.
 - [ ] Al desinstalar, pregunta si quieres borrar tus datos y respeta lo que elijas. Si eliges **Sí**, se borran la biblioteca, las notas y el tiempo jugado.

@@ -33,6 +33,7 @@ Code comments are in Spanish.
 | `src/Importers.cs`, `src/SteamFiles.cs` | Steam, Epic, GOG, Xbox, Ubisoft, EA, Battle.net, Riot, itch.io, folders and ROMs |
 | `src/Recomps.cs` | Recomp detection, details of the original game and new-version notices |
 | `src/GridDb.cs` | Backgrounds, logos and covers from SteamGridDB |
+| `src/Roms.cs` | Emulated games: console, Libretro images and details from Wikipedia and Wikidata |
 | `src/FreeArt.cs` | Logos and screenshots from Wikimedia Commons and Libretro, no key needed |
 | `src/Updater.cs` | Recomp installs and updates from GitHub, save copies and rollback |
 | `src/SelfUpdate.cs` | New-version notice for Vitrina and its own update |
@@ -61,12 +62,12 @@ If you add a field to `Game` that affects what gets run, include it in `Backup.S
 ## Data and privacy
 
 Everything is stored in `%APPDATA%\Vitrina`. With an empty `portable.txt` file next to the `.exe`, it is stored in a `Datos` folder beside it.
-The app doesn't connect on its own until you accept during the initial setup. After that it queries Steam (names, details and images) and downloads covers from Epic and itch.io, and looks up recomps on Wikipedia, Wikimedia Commons, Libretro and GitHub, unless this is turned off in Settings. See the [privacy policy](legal/PRIVACY.md) for details.
+The app doesn't connect on its own until you accept during the initial setup. After that it queries Steam (names, details and images) and downloads covers from Epic and itch.io, and looks up emulated games and recomps on Wikipedia, Wikidata, Wikimedia Commons, Libretro and GitHub, unless this is turned off in Settings. See the [privacy policy](legal/PRIVACY.md) for details.
 The optional Steam and SteamGridDB keys are encrypted with your Windows account.
 
 ## Beta
 
-- [Release notes for 0.12.0](docs/notas/0.12.0.md)
+- [Release notes for 0.13.0](docs/notas/0.13.0.md)
 - [Testing checklist](docs/BETA-TESTING.md), for anyone who wants to help test it
 
 ## License

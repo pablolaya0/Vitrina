@@ -55,6 +55,7 @@ Note the controller's brand and model.
 
 - [ ] In **Settings > Emulators** you can add an emulator and the folder with your games.
 - [ ] The games appear in the library and open with the emulator.
+- [ ] Within seconds the cover, logo and background appear, and then the description. Note the ones left empty or with images from another game, and their file names.
 - [ ] Play time is counted.
 
 ## Backups ★
@@ -81,6 +82,6 @@ Only if your PC doesn't have it yet. **Don't uninstall it to test this:** other 
 
 ## When you finish
 
-- [ ] ★ If you have 0.11.0, update from Vitrina: in **Settings > About Vitrina**, select **Update to 0.12.0**. It closes, installs and opens again with your library intact. Vitrina then tells you that it has been updated.
+- [ ] ★ If you have 0.12.0, update from Vitrina: in **Settings > About Vitrina**, select **Update to 0.13.0**. It closes, installs and opens again with your library intact. Vitrina then tells you that it has been updated.
 - [ ] Installing again on top, with Vitrina open, closes it and keeps your library.
 - [ ] When uninstalling, it asks whether you want to delete your data and respects your choice. If you choose **Yes**, your library, notes and play time are deleted.

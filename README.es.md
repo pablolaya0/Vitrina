@@ -31,6 +31,7 @@ No cubren la interfaz ni las tiendas que se leen del registro de Windows: GOG, U
 | `src/Importers.cs`, `src/SteamFiles.cs` | Steam, Epic, GOG, Xbox, Ubisoft, EA, Battle.net, Riot, itch.io, carpetas y ROMs |
 | `src/Recomps.cs` | Detección de recomps, ficha del juego original y aviso de versiones nuevas |
 | `src/GridDb.cs` | Fondos, logotipos y carátulas de SteamGridDB |
+| `src/Roms.cs` | Juegos emulados: consola, imágenes de Libretro y ficha de Wikipedia y Wikidata |
 | `src/FreeArt.cs` | Logotipos y capturas de Wikimedia Commons y Libretro, sin clave |
 | `src/Updater.cs` | Instalación y actualización de recomps desde GitHub, copia de partidas y vuelta atrás |
 | `src/SelfUpdate.cs` | Aviso de versiones nuevas de Vitrina y su actualización |
@@ -59,12 +60,12 @@ Si añades un campo a `Game` que influya en qué se ejecuta, inclúyelo en `Back
 ## Datos y privacidad
 
 Todo se guarda en `%APPDATA%\Vitrina`. Con un archivo vacío `portable.txt` junto al `.exe`, se guarda en `Datos`, a su lado.
-La app no se conecta por su cuenta hasta que se acepta en la configuración inicial. Después consulta Steam (nombres, fichas e imágenes) y descarga carátulas de Epic e itch.io, consulta Wikipedia, Wikimedia Commons, Libretro y GitHub para los recomps, salvo que se desactive en Ajustes. Los detalles están en la [política de privacidad](legal/PRIVACIDAD.md).
+La app no se conecta por su cuenta hasta que se acepta en la configuración inicial. Después consulta Steam (nombres, fichas e imágenes) y descarga carátulas de Epic e itch.io, consulta Wikipedia, Wikidata, Wikimedia Commons, Libretro y GitHub para los juegos emulados y los recomps, salvo que se desactive en Ajustes. Los detalles están en la [política de privacidad](legal/PRIVACIDAD.md).
 Las claves opcionales de Steam y SteamGridDB se cifran con tu cuenta de Windows.
 
 ## Beta
 
-- [Notas de la versión 0.12.0](docs/notas/0.12.0.es.md)
+- [Notas de la versión 0.13.0](docs/notas/0.13.0.es.md)
 - [Lista de pruebas](docs/PRUEBAS-BETA.md), para quien quiera ayudar a probarla
 
 ## Licencia

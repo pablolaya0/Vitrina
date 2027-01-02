@@ -145,7 +145,7 @@ const groupsOf = g => ({
   platform: () => [g.platform || 'PC'], year: () => [(g.releaseDate || '').slice(0, 4) || tx('No date')], letter: () => { const c = fold(g.name)[0]?.toUpperCase(); return [/[A-Z]/.test(c) ? c : '#']; },
 }[S.settings.group] ?? (() => ['']))();
 /* Una carátula o una captura pequeña, ampliada a todo el ancho, solo queda bien desenfocada */
-const softArt = g => g.source === 'recomp' && (!g.hero || g.hero === g.autoHero) ? 'soft' : '';
+const softArt = g => (g.source === 'recomp' || g.source === 'emulator' && !g.steamAppId) && (!g.hero || g.hero === g.autoHero) ? 'soft' : '';
 const featured = () => S.games.reduce((m, g) => g.installed && !g.hidden && (g.hero || g.cover) && (!m || g.lastPlayed > m.lastPlayed) ? g : m, undefined);
 const activeFilters = () => { const f = ui.f; return (f.install !== 'all') + !!f.status + !!f.genre + !!f.platform; };
 const plain = () => !ui.q && JSON.stringify(ui.f) === JSON.stringify(noFilter());

@@ -280,8 +280,8 @@
   "Searching…": "Buscando…",
   "Select": "Seleccionar",
   "Select several games": "Seleccionar varios juegos",
-  "Sends your games’ names to Steam to complete their details. Downloads covers from Epic and itch.io, and looks up your recomps on Wikipedia, Wikimedia Commons, Libretro and GitHub.": "Envía a Steam los nombres de tus juegos para completar las fichas. De Epic e itch.io descarga carátulas, y consulta tus recomps en Wikipedia, Wikimedia Commons, Libretro y GitHub.",
-  "Sends your games’ names to Steam to get descriptions and images. From Epic and itch.io it only downloads covers. For your recomps, it gets the original game’s details and images from Wikipedia, Wikimedia Commons and Libretro, and asks GitHub about new versions.": "Envía a Steam los nombres de tus juegos para traer descripciones e imágenes. De Epic e itch.io solo descarga carátulas. Para tus recomps, busca la ficha y las imágenes del juego original en Wikipedia, Wikimedia Commons y Libretro, y pregunta a GitHub por versiones nuevas.",
+  "Sends your games’ names to Steam to complete their details. Downloads covers from Epic and itch.io, and looks up your emulated games and recomps on Wikipedia, Wikidata, Wikimedia Commons, Libretro and GitHub.": "Envía a Steam los nombres de tus juegos para completar las fichas. De Epic e itch.io descarga carátulas, y consulta tus juegos emulados y tus recomps en Wikipedia, Wikidata, Wikimedia Commons, Libretro y GitHub.",
+  "Sends your games’ names to Steam to get descriptions and images. From Epic and itch.io it only downloads covers. For your emulated games and recomps, it gets details and images from Wikipedia, Wikidata, Wikimedia Commons and Libretro, and asks GitHub about new recomp versions.": "Envía a Steam los nombres de tus juegos para traer descripciones e imágenes. De Epic e itch.io solo descarga carátulas. Para tus juegos emulados y tus recomps, busca la ficha y las imágenes en Wikipedia, Wikidata, Wikimedia Commons y Libretro, y pregunta a GitHub por versiones nuevas de los recomps.",
   "Sessions": "Partidas",
   "Set up emulators": "Configurar emuladores",
   "Set up later": "Configurar más tarde",
@@ -418,8 +418,8 @@
   "You already have the latest version.": "Ya tienes la última versión.",
   "{0} is now on version {1}.": "{0} está ahora en la versión {1}.",
   "SteamGridDB doesn’t accept that key. Check that you’ve copied all of it.": "SteamGridDB no acepta esa clave. Comprueba que la has copiado entera.",
-  "Recomp artwork": "Imágenes de los recomps",
-  "Your recomps already get a logo and a background from Wikimedia Commons and Libretro. With your own SteamGridDB key, which is free, they get better backgrounds and vertical covers.": "Tus recomps ya traen logotipo y fondo de Wikimedia Commons y Libretro. Con tu propia clave de SteamGridDB, que es gratuita, tendrán mejores fondos y carátulas verticales.",
+  "Artwork for emulated games and recomps": "Imágenes de juegos emulados y recomps",
+  "They already get free images from Libretro, Wikipedia and Wikimedia Commons. With your own SteamGridDB key, which is free, they get better backgrounds and vertical covers.": "Ya tienen imágenes gratuitas de Libretro, Wikipedia y Wikimedia Commons. Con tu propia clave de SteamGridDB, que es gratuita, tendrán mejores fondos y carátulas verticales.",
   "SteamGridDB API key (optional)": "Clave de la API de SteamGridDB (opcional)",
   "Sign in to SteamGridDB, open Preferences and then API, and copy your key.": "Entra en SteamGridDB, abre Preferences y después API, y copia tu clave.",
   "Open SteamGridDB": "Abrir SteamGridDB",
@@ -512,5 +512,6 @@
   "No file there is named like a game in your library": "Ningún archivo de ahí se llama como un juego de tu biblioteca",
   "Music found for 1 game": "Música encontrada para 1 juego",
   "Music found for {0} games": "Música encontrada para {0} juegos",
-  "Choose a song": "Elige una canción"
+  "Choose a song": "Elige una canción",
+  "Wikipedia is busy. Try again in a minute.": "Wikipedia está ocupada. Inténtalo de nuevo en un minuto."
 }

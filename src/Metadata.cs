@@ -158,7 +158,7 @@ public static class MetadataService
     }
 
     /// Guarda una imagen (URL https o archivo local) en media/<juego>/ y devuelve su ruta relativa.
-    public static async Task<string> SaveImage(string mediaDir, string gameId, string kind, string src, bool portrait = false, bool light = false)
+    public static async Task<string> SaveImage(string mediaDir, string gameId, string kind, string src, bool portrait = false, bool light = false, Action<Exception> failed = null)
     {
         if (string.IsNullOrEmpty(src)) return null;
         try
@@ -168,16 +168,17 @@ public static class MetadataService
             else data = await File.ReadAllBytesAsync(src);
             return SaveBytes(mediaDir, gameId, kind, portrait ? Portrait(data) : light ? Light(data) : data);
         }
-        catch (Exception ex) { Log.Write($"Imagen {kind}: {ex.Message}"); return null; }
+        catch (Exception ex) { if (failed != null) failed(ex); else Log.Write($"Imagen {kind}: {ex.Message}"); return null; }
     }
 
     /// Las cajas de algunas consolas son apaisadas: se ponen enteras sobre un fondo vertical hecho con la misma imagen desenfocada.
+    /// Las casi cuadradas, como las de PlayStation o Game Boy, también: al llenar la tarjeta perderían los lados.
     public static byte[] Portrait(byte[] data)
     {
         try
         {
             using var src = new Bitmap(new MemoryStream(data));
-            if (src.Width <= src.Height) return data;
+            if (src.Width <= src.Height * .85) return data;
             const int w = 600, h = 900, margin = 20;
             using var tiny = new Bitmap(10, 15);
             using (var g = Graphics.FromImage(tiny))

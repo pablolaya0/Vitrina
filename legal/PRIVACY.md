@@ -20,16 +20,16 @@ Vitrina doesn't connect to the internet on its own until you select "Get started
 
 - Steam (Valve): it sends your games' names or their Steam number, and receives names, details and images. Requests are made in Vitrina's language: for the United States region in English and for the Spain region in Spanish.
 - Epic Games and itch.io: it downloads the covers of the games you have from those stores, from the address the store itself provides.
-- Wikipedia: if you have recomps, it sends the name of each one's original game and receives its description and cover.
-- Wikimedia Commons and Libretro: if you have known recomps, it downloads the original game's logo and a screenshot from them. The address requested includes the name of the game.
-- SteamGridDB: only if you add your key. It sends the key and the name of each recomp's original game, and receives backgrounds, logos and covers.
+- Wikipedia and Wikidata: if you have emulated games or recomps, it sends the name of each game and receives its details and cover. Your files and their paths aren't sent.
+- Wikimedia Commons and Libretro: if you have emulated games or known recomps, it downloads covers, logos and screenshots from them. The address requested includes the console or the name of the game.
+- SteamGridDB: only if you add your key. It sends the key and the name of each emulated game and of each recomp's original game, and receives backgrounds, logos and covers.
 - GitHub: if you have recomps, it asks for the latest published version of each one. It sends the name of its repository, which is public. If you press Update or Install, it downloads the program from there.
 
 Separately, if "Look for new versions of Vitrina" is on, Vitrina asks GitHub when it opens, and once a day if it stays open, which is its latest published version. It sends nothing about you or your games. If you press Update, it downloads the installer from there.
 
 With both options off, or if you choose "Not now", connections only happen when you cause them:
 
-- You look up a game's details or open a game that already has screenshots (Steam).
+- You look up a game's details or open a game that already has screenshots (Steam, or Wikipedia, Wikidata and Libretro for an emulated game).
 - You use your Steam API key: the key and your account number are sent to Steam to request your list of games.
 - You paste an image link, open a web link or launch a game from its store.
 

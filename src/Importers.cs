@@ -620,7 +620,7 @@ public static partial class Importers
             .Select(f => new Found
             {
                 Source = "emulator", Id = f, Size = new FileInfo(f).Length,
-                Name = Regex.Replace(Path.GetFileNameWithoutExtension(f), @"\s*[\(\[][^\)\]]*[\)\]]", "").Replace('_', ' ').Trim() is { Length: > 0 } n ? n : Path.GetFileNameWithoutExtension(f),
+                Name = Vitrina.Roms.FileTitle(f),
             })];
     }
 }

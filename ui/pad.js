@@ -5,13 +5,13 @@
    Los números son posiciones del mando estándar: 0 abajo, 1 derecha, 2 izquierda, 3 arriba. */
 const shape = d => `<svg viewBox="0 0 24 24">${d}</svg>`;
 const PADS = {
-  xbox: { name: 'Xbox', ok: 0, back: 1, keys: ['A', 'B', 'X', 'Y'], l: 'LB', r: 'RB', combo: tx('View + Menu') },
+  xbox: { name: 'Xbox', ok: 0, back: 1, keys: ['A', 'B', 'X', 'Y'], l: 'LB', r: 'RB', m: 'RS', combo: tx('View + Menu') },
   playstation: {
-    name: 'PlayStation', ok: 0, back: 1, keys: [tx('Cross'), tx('Circle'), tx('Square'), tx('Triangle')], l: 'L1', r: 'R1', combo: 'Create + Options',
+    name: 'PlayStation', ok: 0, back: 1, keys: [tx('Cross'), tx('Circle'), tx('Square'), tx('Triangle')], l: 'L1', r: 'R1', m: 'R3', combo: 'Create + Options',
     art: [shape('<path d="M5 5l14 14M19 5L5 19"/>'), shape('<circle cx="12" cy="12" r="8"/>'), shape('<path d="M5 5h14v14H5z"/>'), shape('<path d="M12 4l9 15.5H3z"/>')],
   },
   // En Nintendo se confirma con el botón derecho (A) y se vuelve con el de abajo (B)
-  nintendo: { name: 'Nintendo', ok: 1, back: 0, keys: ['B', 'A', 'Y', 'X'], l: 'L', r: 'R', combo: tx('− and +') },
+  nintendo: { name: 'Nintendo', ok: 1, back: 0, keys: ['B', 'A', 'Y', 'X'], l: 'L', r: 'R', m: 'RS', combo: tx('− and +') },
 };
 const MODELS = {
   '054c:0ce6': 'DualSense', '054c:0df2': 'DualSense Edge', '054c:05c4': 'DualShock 4', '054c:09cc': 'DualShock 4', '054c:0268': 'DualShock 3',
@@ -45,7 +45,7 @@ const pads = {
   },
   panel() {
     const l = this.layout, both = `<b class="k">${l.l}</b><b class="k">${l.r}</b>`;
-    const rows = [[this.key(l.ok), tx('Play')], [this.key(l.back), tx('Back')], [this.key(2), tx('Favorite')], [this.key(3), tx('Random')], [both, tx('Switch tabs')]];
+    const rows = [[this.key(l.ok), tx('Play')], [this.key(l.back), tx('Back')], [this.key(2), tx('Favorite')], [this.key(3), tx('Random')], [both, tx('Switch tabs')], [`<b class="k">${l.m}</b>`, tx('Music')]];
     return `<p>${this.now ? tx('Controller in use: {0}', esc(padInfo(this.now.id).model)) : tx('Press any button on the controller so Vitrina can recognize it.')}</p>
       <div class="padkeys">${rows.map(([k, t]) => `<span>${k}${t}</span>`).join('')}</div>`;
   },
@@ -67,12 +67,12 @@ function pad() {
     const l = PADS[pads.kindOf(p)], b = i => p.buttons[i]?.pressed, x = p.axes[0] || 0, y = p.axes[1] || 0;
     if (Math.abs(x) > .55 || Math.abs(y) > .55 || p.buttons.some(q => q.pressed)) pads.use(p);
     if (setup.on) for (let n = 0; n < 4; n++) setup.press(n, !!b(n));
-    const k = { ok: b(l.ok), back: b(l.back), fav: b(2), rand: b(3), prev: b(4), next: b(5), left: b(14) || x < -.55, right: b(15) || x > .55, up: b(12) || y < -.55, down: b(13) || y > .55, combo: b(8) && b(9) };
+    const k = { ok: b(l.ok), back: b(l.back), fav: b(2), rand: b(3), prev: b(4), next: b(5), left: b(14) || x < -.55, right: b(15) || x > .55, up: b(12) || y < -.55, down: b(13) || y > .55, combo: b(8) && b(9), mute: b(11) };
     for (const a in k) {
       const id = p.index + ':' + a;
       if (!k[a]) { held[id] = undefined; continue; }
       if (held[id] === undefined) held[id] = now + 380; else if (['left', 'right', 'up', 'down'].includes(a) && now > held[id]) held[id] = now + 110; else continue;
-      if (setup.on) { if (a !== 'combo') setup.do(a); continue; }
+      if (setup.on) { if (a !== 'combo' && a !== 'mute') setup.do(a); continue; }
       if (a === 'up' || a === 'down') continue;
       if (a === 'combo') { big.padOn = true; if (big.on) big.close(); else big.open(); continue; }
       if (big.on) { big.padOn = true; big.do(a); }

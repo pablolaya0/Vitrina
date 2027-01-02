@@ -48,6 +48,9 @@ Entra con `F11` o, desde el mando, con los dos botones pequeños del centro a la
 
 Anota la marca y el modelo del mando.
 
+- [ ] A pantalla completa, párate en un juego: su música, o una pieza ambiental, entra poco a poco. Se calla al abrir un juego y **M** la silencia.
+- [ ] Si tienes bandas sonoras de Steam instaladas, suenan en su juego.
+
 ## Emuladores ★
 
 - [ ] En **Ajustes > Emuladores** puedes añadir un emulador y la carpeta con tus juegos.
@@ -78,6 +81,6 @@ Solo si tu equipo todavía no lo tiene. **No lo desinstales para probarlo:** otr
 
 ## Al terminar
 
-- [ ] ★ Si tienes la 0.10.1, actualiza desde Vitrina: en **Ajustes > Acerca de Vitrina**, pulsa **Actualizar a 0.11.0**. Se cierra, se instala y se vuelve a abrir con tu biblioteca intacta. Después, Vitrina avisa de que se ha actualizado.
+- [ ] ★ Si tienes la 0.11.0, actualiza desde Vitrina: en **Ajustes > Acerca de Vitrina**, pulsa **Actualizar a 0.12.0**. Se cierra, se instala y se vuelve a abrir con tu biblioteca intacta. Después, Vitrina avisa de que se ha actualizado.
 - [ ] Instalar otra vez encima, con Vitrina abierta, la cierra y conserva tu biblioteca.
 - [ ] Al desinstalar, pregunta si quieres borrar tus datos y respeta lo que elijas. Si eliges **Sí**, se borran la biblioteca, las notas y el tiempo jugado.

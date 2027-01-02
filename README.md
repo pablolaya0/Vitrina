@@ -42,10 +42,12 @@ Code comments are in Spanish.
 | `src/Library.cs` | Library rules: merging with stores and items pending review |
 | `src/Backup.cs` | Backups and their validation |
 | `src/Store.cs` | JSON data with atomic writes and a daily backup |
+| `src/Music.cs` | Which music file on this PC belongs to each game |
 | `src/Lang.cs`, `ui/es.json` | Languages: text is written in English (`Lang.T`, `tx`) and translated by `es.json`. A test reports missing or unused entries |
 | `ui/glass.js` | Glass engine: SVG displacement maps for each surface |
 | `ui/app.js`, `ui/pages.js`, `ui/big.js` | Library; game details, settings and statistics; full screen |
 | `ui/pad.js` | Controller: which model it is, which buttons are shown and what each one does |
+| `ui/music.js` | Full-screen music: crossfades between games and ambient pieces, composed in the code itself |
 | `ui/motion.js` | Animations: only `transform` and `opacity`, and none if they are turned off in Windows |
 
 To add a store, all you need is a function that returns `List<Found>` and a line in `Importers.All`.
@@ -64,7 +66,7 @@ The optional Steam and SteamGridDB keys are encrypted with your Windows account.
 
 ## Beta
 
-- [Release notes for 0.11.0](docs/notas/0.11.0.md)
+- [Release notes for 0.12.0](docs/notas/0.12.0.md)
 - [Testing checklist](docs/BETA-TESTING.md), for anyone who wants to help test it
 
 ## License

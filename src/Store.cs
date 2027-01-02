@@ -35,6 +35,8 @@ public class Game
     public string Hero { get; set; }
     public string Logo { get; set; }
     public string Icon { get; set; }
+    /// Archivo de este equipo que suena a pantalla completa, o "none" si no se quiere ninguno. Vacío: la que encuentre Vitrina.
+    public string Music { get; set; }
     public string Description { get; set; }
     public List<string> Developers { get; set; } = [];
     public List<string> Publishers { get; set; } = [];
@@ -128,6 +130,11 @@ public class Settings
     /// Botones del mando que se muestran: auto, xbox, playstation o nintendo.
     public string PadLayout { get; set; } = "auto";
     public bool AmbientArt { get; set; } = true;
+    /// Música a pantalla completa: la de cada juego y, si no tiene, una ambiental según su género.
+    public bool BigMusic { get; set; } = true;
+    public bool MusicAmbient { get; set; } = true;
+    public int MusicVolume { get; set; } = 50;
+    public string MusicFolder { get; set; }
     public bool CloseToTray { get; set; }
     public bool StartMinimized { get; set; }
     public bool StartFullscreen { get; set; }
@@ -154,6 +161,8 @@ public class LibraryData
     public List<Emulator> Emulators { get; set; } = [];
     /// Juegos de tienda que el usuario quitó: "origen:id". No se vuelven a importar.
     public List<string> Ignored { get; set; } = [];
+    /// Al restaurar una copia, melodías que hay que volver a elegir.
+    [JsonIgnore] public int MusicLost;
 }
 
 /// Estado persistente. Solo se modifica desde el hilo de la interfaz.
@@ -269,6 +278,7 @@ public class Store
         if (File.Exists(LibFile)) File.Copy(LibFile, LibFile + ".antes-de-restaurar", true);
         settings.SteamKeyProtected = Settings.SteamKeyProtected;
         settings.GridKeyProtected = Settings.GridKeyProtected;
+        settings.MusicFolder = Settings.MusicFolder;
         settings.Window = Settings.Window;
         settings.WelcomeDone = Settings.WelcomeDone;
         settings.Language = Settings.Language;

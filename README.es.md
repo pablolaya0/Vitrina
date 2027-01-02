@@ -40,10 +40,12 @@ No cubren la interfaz ni las tiendas que se leen del registro de Windows: GOG, U
 | `src/Library.cs` | Reglas de la biblioteca: fusión con las tiendas y elementos pendientes de revisión |
 | `src/Backup.cs` | Copias de seguridad y su validación |
 | `src/Store.cs` | Datos en JSON con escritura atómica y copia diaria |
+| `src/Music.cs` | Qué archivo de música de este equipo corresponde a cada juego |
 | `src/Lang.cs`, `ui/es.json` | Idiomas: los textos se escriben en inglés (`Lang.T`, `tx`) y `es.json` los traduce. Una prueba avisa si falta o sobra alguno |
 | `ui/glass.js` | Motor de cristal: mapas de desplazamiento SVG por superficie |
 | `ui/app.js`, `ui/pages.js`, `ui/big.js` | Biblioteca; ficha, ajustes y estadísticas; pantalla completa |
 | `ui/pad.js` | Mando: qué modelo es, qué botones se muestran y qué hace cada uno |
+| `ui/music.js` | Música a pantalla completa: fundidos entre juegos y piezas ambientales, compuestas en el propio código |
 | `ui/motion.js` | Animaciones: solo `transform` y `opacity`, y ninguna si Windows las tiene desactivadas |
 
 Para añadir una tienda basta con una función que devuelva `List<Found>` y una línea en `Importers.All`.
@@ -62,7 +64,7 @@ Las claves opcionales de Steam y SteamGridDB se cifran con tu cuenta de Windows.
 
 ## Beta
 
-- [Notas de la versión 0.11.0](docs/notas/0.11.0.es.md)
+- [Notas de la versión 0.12.0](docs/notas/0.12.0.es.md)
 - [Lista de pruebas](docs/PRUEBAS-BETA.md), para quien quiera ayudar a probarla
 
 ## Licencia

@@ -33,7 +33,7 @@ public static partial class Backup
             Json("library.json", data);
             // Las claves no viajan en la copia: solo sirven en este equipo.
             var clean = JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(settings, Store.Json), Store.Json);
-            clean.SteamKeyProtected = clean.GridKeyProtected = null;
+            clean.SteamKeyProtected = clean.GridKeyProtected = clean.MusicFolder = null;
             Json("settings.json", clean);
             foreach (var f in Directory.EnumerateFiles(mediaDir, "*", SearchOption.AllDirectories))
                 zip.CreateEntryFromFile(f, "media/" + Path.GetRelativePath(mediaDir, f).Replace('\\', '/'), CompressionLevel.NoCompression);
@@ -110,8 +110,11 @@ public static partial class Backup
             e.NeedsReview = !trustedEmus.Contains(Signature(e));
         }
         seen.Clear();
+        // La música no viaja en la copia, y una ruta ajena podría apuntar a otro equipo: solo vale la que ya estaba aquí
+        var songs = current.Games.Where(g => g.Music != null).GroupBy(g => g.Id).ToDictionary(g => g.Key, g => g.First().Music);
         foreach (var g in d.Games)
         {
+            if (g.Music != null && g.Music != Music.None && !(g.Id != null && songs.GetValueOrDefault(g.Id) == g.Music)) { g.Music = null; d.MusicLost++; }
             if (!ValidId(g.Id) || !seen.Add(g.Id)) g.Id = NewId(seen);
             g.Name = string.IsNullOrWhiteSpace(g.Name) ? Lang.T("Untitled") : g.Name;
             g.Source ??= "manual"; g.Status ??= "none";
@@ -135,6 +138,7 @@ public static partial class Backup
         s.View = s.View == "list" ? "list" : "grid";
         if (s.PadLayout is not ("xbox" or "playstation" or "nintendo")) s.PadLayout = def.PadLayout;
         s.Sort ??= def.Sort; s.Group ??= def.Group;
+        s.MusicVolume = Math.Clamp(s.MusicVolume, 0, 100); s.MusicFolder = null;
         s.Blur = Math.Clamp(s.Blur, 0, 30); s.Refraction = Math.Clamp(s.Refraction, 0, 100); s.CardSize = Math.Clamp(s.CardSize, 120, 280);
         s.DisabledSources = [.. (s.DisabledSources ?? []).Where(x => x != null)];
         s.Window = null; // la posición es de otra pantalla

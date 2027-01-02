@@ -106,12 +106,31 @@ public class MainForm : Form
     void Serve(object sender, CoreWebView2WebResourceRequestedEventArgs e)
     {
         var path = new Uri(e.Request.Uri).AbsolutePath.TrimStart('/');
+        if (path.StartsWith("music/")) { e.Response = Song(e.Request, _bridge.MusicOf(path[6..])); return; }
         var stream = path == "lang.js" ? new MemoryStream(System.Text.Encoding.UTF8.GetBytes(Lang.Script())) : Assembly.GetExecutingAssembly().GetManifestResourceStream("ui/" + path);
         var mime = Path.GetExtension(path) switch
         { ".html" => "text/html", ".css" => "text/css", ".js" => "text/javascript", ".svg" => "image/svg+xml", ".png" => "image/png", ".mp3" => "audio/mpeg", _ => "application/octet-stream" };
         e.Response = stream == null
             ? Web.Environment.CreateWebResourceResponse(null, 404, "Not Found", "")
             : Web.Environment.CreateWebResourceResponse(stream, 200, "OK", $"Content-Type: {mime}; charset=utf-8\nCache-Control: no-store");
+    }
+
+    CoreWebView2WebResourceResponse Song(CoreWebView2WebResourceRequest request, string file)
+    {
+        try
+        {
+            if (Music.Mime(file) is { } mime)
+            {
+                var f = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                var r = Music.Range(request.Headers.Contains("Range") ? request.Headers.GetHeader("Range") : null, f.Length);
+                var (from, to) = r ?? (0, f.Length - 1);
+                var head = $"Content-Type: {mime}\nAccept-Ranges: bytes\nContent-Length: {to - from + 1}\nCache-Control: no-store";
+                if (r != null) head += $"\nContent-Range: bytes {from}-{to}/{f.Length}";
+                return Web.Environment.CreateWebResourceResponse(new Music.Slice(f, from, to - from + 1), r == null ? 200 : 206, r == null ? "OK" : "Partial Content", head);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Write("Música: " + ex.Message); }
+        return Web.Environment.CreateWebResourceResponse(null, 404, "Not Found", "");
     }
 
     // ---------- comandos externos y bandeja ----------

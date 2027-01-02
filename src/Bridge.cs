@@ -141,6 +141,23 @@ public class Bridge
             case "pickExe": return Pick(Lang.T("Choose the executable"), Lang.T("Programs") + "|*.exe;*.lnk;*.bat;*.cmd;*.url|" + Lang.T("All files") + "|*.*");
             case "pickImage": return Pick(Lang.T("Choose an image"), Lang.T("Images") + "|*.jpg;*.jpeg;*.png;*.webp;*.gif;*.avif");
             case "pickFolder": return PickFolder();
+            case "music": return await FindMusic();
+            case "musicPick":
+            {
+                var g = G(a);
+                if (Pick(Lang.T("Choose a song"), Lang.T("Music") + "|" + Music.Filter) is not { } f) return null;
+                g.Music = f; _store.Save(); Emit("game", g);
+                return await FindMusic();
+            }
+            // Vacío: la que encuentre Vitrina. "none": ninguna
+            case "musicSet": { var g = G(a); g.Music = Bool(a, "none") ? Music.None : null; _store.Save(); Emit("game", g); return await FindMusic(); }
+            case "musicFolder":
+            {
+                var dir = Bool(a, "clear") ? null : PickFolder();
+                if (dir == null && !Bool(a, "clear")) return null;
+                _store.Settings.MusicFolder = dir; _store.Save();
+                return new { folder = dir ?? "", count = (await FindMusic()).Values.Count(t => t.from == "folder") };
+            }
             case "describeExe": return Describe(Str(a, "path"));
             case "drop":
                 if (files == null) return null;
@@ -196,6 +213,7 @@ public class Bridge
                 if (f == null) return null;
                 _metaQueue.Clear();
                 _store.Import(f);
+                _music = [];
                 return State();
             }
 
@@ -223,6 +241,7 @@ public class Bridge
         settings = _store.Settings, games = _store.Data.Games, sessions = _store.Data.Sessions, emulators = _store.Data.Emulators,
         sources = Importers.All.Select(s => new { s.id, s.name }), running = Launcher.Active, ignored = _store.Data.Ignored.Count,
         systemLanguage = Lang.System, scanning = scanning || _scanning, steamKeySet = _store.SteamKey != null, gridKeySet = _store.GridKey != null, autostart = Native.Autostart, dataDir = _store.Dir,
+        musicLost = _store.Data.MusicLost,
         maximized = _form.WindowState == FormWindowState.Maximized, fullscreen = _form.Fullscreen,
     };
 
@@ -452,6 +471,21 @@ public class Bridge
         var icon = File.Exists(g.Exe) ? g.Exe : Directory.Exists(g.InstallDir) ? Importers.GuessExe(g.InstallDir, g.Name) : null;
         Native.CreateShortcut(lnk, Environment.ProcessPath, "--launch " + g.Id, icon);
         return lnk;
+    }
+
+    // ---------- música ----------
+    Dictionary<string, Music.Track> _music = [];
+    public string MusicOf(string id) => _music.GetValueOrDefault(id)?.Path;
+
+    /// A la interfaz solo le llega el nombre del archivo; el reproductor lo pide por el identificador del juego.
+    record Song(string name, string from);
+    async Task<Dictionary<string, Song>> FindMusic()
+    {
+        var games = _store.Data.Games.Select(g => new Music.Ask(g.Id, g.Name, g.Music, g.Source == "steam" && g.Installed ? g.InstallDir : null)).ToList();
+        var folder = _store.Settings.MusicFolder;
+        try { _music = await Task.Run(() => Music.Find(games, folder, Importers.SteamPath() is { } root ? Importers.SteamLibraries(root) : [])); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Write("Música: " + ex.Message); }
+        return _music.ToDictionary(m => m.Key, m => new Song(Path.GetFileNameWithoutExtension(m.Value.Path), m.Value.From));
     }
 
     string Pick(string title, string filter)

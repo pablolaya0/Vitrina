@@ -128,6 +128,14 @@ public static partial class Importers
 
     const long SteamIdBase = 76561197960265728;
 
+    public static HashSet<string> SteamLibraries(string root)
+    {
+        var libs = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { root };
+        foreach (var l in Vdf.Load(Path.Combine(root, @"steamapps\libraryfolders.vdf"))?["libraryfolders"]?.Kids.Values ?? Enumerable.Empty<Vdf>())
+            if (l.Str("path") is { } p) libs.Add(Path.GetFullPath(p));
+        return libs;
+    }
+
     static async Task<List<Found>> Steam(ScanOptions o) => SteamPath() is { } root ? await Steam(o, root) : [];
 
     internal static async Task<List<Found>> Steam(ScanOptions o, string root)
@@ -135,10 +143,7 @@ public static partial class Importers
         var games = new Dictionary<uint, Found>();
 
         // 1. Instalados, en todas las bibliotecas
-        var libs = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { root };
-        foreach (var l in Vdf.Load(Path.Combine(root, @"steamapps\libraryfolders.vdf"))?["libraryfolders"]?.Kids.Values ?? Enumerable.Empty<Vdf>())
-            if (l.Str("path") is { } p) libs.Add(Path.GetFullPath(p));
-        foreach (var lib in libs)
+        foreach (var lib in SteamLibraries(root))
         {
             var apps = Path.Combine(lib, "steamapps");
             if (!Directory.Exists(apps)) continue;

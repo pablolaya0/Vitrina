@@ -65,18 +65,24 @@ let S = null;
 const ui = { route: 'library', gameId: null, q: '', sel: new Set(), scroll: 0, scanning: false, meta: null, f: null };
 const noFilter = () => ({ source: null, cat: null, fav: false, hidden: false, install: 'all', status: null, genre: null, platform: null });
 ui.f = noFilter();
-const game = id => S.games.find(g => g.id === id);
+// Índice por identificador: con miles de juegos, buscarlos uno a uno se nota
+const at = { list: null, n: 0, map: new Map() };
+function indexOf(id) {
+  if (at.list !== S.games || at.n !== S.games.length) { at.list = S.games; at.n = S.games.length; at.map = new Map(S.games.map((g, i) => [g.id, i])); }
+  return at.map.get(id) ?? -1;
+}
+const game = id => S.games[indexOf(id)];
 const running = id => S.running.find(r => r.gameId === id);
 const srcName = id => S.sources.find(s => s.id === id)?.name ?? { manual: tx('Added manually'), emulator: tx('Emulated') }[id] ?? id;
 
 const events = {
-  running(d) { S.running = d; dock(); big.on && big.render(); ui.route === 'game' && actions(); $$('.card').forEach(c => refreshCard(c.dataset.id)); },
+  running(d) { const ids = new Set([...S.running, ...d].map(r => r.gameId)); S.running = d; dock(); big.on && big.render(); ui.route === 'game' && actions(); ids.forEach(refreshCard); },
   game(g) {
     if (setup.on) return setup.news(() => { const i = S.games.findIndex(x => x.id === g.id); i < 0 ? S.games.push(g) : S.games[i] = g; });
-    const i = S.games.findIndex(x => x.id === g.id);
+    const i = indexOf(g.id);
     if (i < 0) { S.games.push(g); renderSoon(); return; }
     const liked = g.favorite && !S.games[i].favorite;
-    S.games[i] = g; side(); refreshCard(g.id);
+    S.games[i] = g; sideSoon(); refreshCard(g.id);
     if (ui.route === 'game' && ui.gameId === g.id) keepScroll(render);
     if (liked) $$(`[data-a=fav] svg, #view .card[data-id="${g.id}"] .badge i`).forEach(motion.pop);
     if (ui.route === 'library') { const f = featured(); if (f?.id === g.id) feature(); ambient(f); }
@@ -90,7 +96,21 @@ const events = {
   selfUpdate(d) { selfProgress(d); },
   meta(d) { ui.meta = d.left ? d : null; metaLine(); },
 };
-const keepScroll = f => { const v = $('#view'), y = v.scrollTop; f(); v.scrollTop = y; };
+const keepScroll = f => { const v = $('#view'), y = v.scrollTop; f(); v.scrollTop = y; lots.paint(); };
+const sideSoon = debounce(() => side(), 60); // al cambiar muchos juegos a la vez se redibuja una sola vez
+
+/* Al redibujar una parte de la página, el foco del teclado sigue en el mismo control */
+function keyOf(a) {
+  const k = ['id', 'name', 'role', 'type'].filter(n => a.getAttribute?.(n)).map(n => `[${n}="${CSS.escape(a.getAttribute(n))}"]`).join('');
+  const d = [...a.attributes].filter(x => x.name.startsWith('data-') && !/^data-(tip|glass|since)/.test(x.name)).map(x => `[${x.name}="${CSS.escape(x.value)}"]`).join('');
+  return k + d && a.localName + k + d;
+}
+function keepFocus(root, f) {
+  const a = document.activeElement, key = a && a !== root && root.contains(a) ? keyOf(a) : '';
+  const r = f();
+  if (key && !a.isConnected) $(key, root)?.focus({ preventScroll: true });
+  return r;
+}
 const renderSoon = debounce(() => { side(); keepScroll(render); }, 80);
 
 /* ---------- apariencia ---------- */
@@ -126,12 +146,13 @@ const groupsOf = g => ({
 }[S.settings.group] ?? (() => ['']))();
 /* Una carátula o una captura pequeña, ampliada a todo el ancho, solo queda bien desenfocada */
 const softArt = g => g.source === 'recomp' && (!g.hero || g.hero === g.autoHero) ? 'soft' : '';
-const featured = () => S.games.filter(g => g.installed && !g.hidden && (g.hero || g.cover)).sort((a, b) => b.lastPlayed - a.lastPlayed)[0];
+const featured = () => S.games.reduce((m, g) => g.installed && !g.hidden && (g.hero || g.cover) && (!m || g.lastPlayed > m.lastPlayed) ? g : m, undefined);
 const activeFilters = () => { const f = ui.f; return (f.install !== 'all') + !!f.status + !!f.genre + !!f.platform; };
 const plain = () => !ui.q && JSON.stringify(ui.f) === JSON.stringify(noFilter());
 
 /* ---------- barra lateral ---------- */
-function side() {
+const side = () => keepFocus($('#side'), drawSide);
+function drawSide() {
   const all = S.games.filter(g => !g.hidden), f = ui.f, lib = ui.route === 'library';
   const n = (id, icon, label, on, count) => `<button class="nav ${on ? 'on' : ''}" data-nav="${esc(id)}" ${on ? 'aria-current="page"' : ''}>${ic(icon)}<span>${esc(label)}</span>${count ? `<b>${count}</b>` : ''}</button>`;
   const cnt = k => { const m = new Map(); all.forEach(g => [].concat(k(g)).forEach(v => m.set(v, (m.get(v) || 0) + 1))); return [...m]; };
@@ -165,7 +186,8 @@ $('#side').addEventListener('click', e => {
 });
 
 /* ---------- barra superior ---------- */
-function top_() {
+const top_ = () => keepFocus($('#top'), drawTop);
+function drawTop() {
   const lib = ui.route === 'library', t = $('#top'), s = S.settings, nf_ = activeFilters();
   t.innerHTML = `${lib ? `<label class="pill glass search" data-glass="23">${ic('search')}<input id="q" type="text" placeholder="${tx('Search games')}" aria-label="${tx('Search games')}" value="${esc(ui.q)}" spellcheck="false"></label>
     <div class="pill glass" data-glass="23"><button class="lb" data-top="sort" aria-haspopup="menu" aria-label="${tx('Sort and group')}">${ic('sort')}<span>${SORTS[s.sort]}</span></button>
@@ -204,42 +226,49 @@ function filterMenu(anchor) {
       <h3>${tx('Genre')}</h3><div class="chips">${uniq(g => g.genres).map(x => c('genre', x, x)).join('') || '<small>' + tx('They’ll appear as game details are completed.') + '</small>'}</div>
       ${activeFilters() ? '<hr><button class="mi" data-clear>' + ic('x') + '<span>' + tx('Clear filters') + '</span></button>' : ''}`;
   };
-  const p = popover(anchor, draw());
+  const p = popover(anchor, draw(), tx('Filters'));
+  $('button', p)?.focus({ focusVisible: false });
   p.addEventListener('click', e => {
     const c = e.target.closest('[data-k]');
     if (c) { const k = c.dataset.k, off = k === 'install' ? 'all' : null; ui.f[k] = ui.f[k] === c.dataset.v ? off : c.dataset.v; }
     else if (e.target.closest('[data-clear]')) Object.assign(ui.f, { install: 'all', status: null, genre: null, platform: null });
     else return;
-    p.innerHTML = draw(); top_(); side(); render();
+    keepFocus(p, () => { p.innerHTML = draw(); }); top_(); side(); render();
   });
 }
 
 /* ---------- navegación ---------- */
 async function go(route, back) {
   if (ui.route === 'library' && route !== 'library') ui.scroll = $('#view').scrollTop;
+  const moved = ui.route !== route, from = ui.route;
   ui.route = route; closePop(); side(); top_(); render(); dock();
-  $('#view').scrollTop = route === 'library' && back ? ui.scroll : 0;
+  const v = $('#view'); v.scrollTop = route === 'library' && back ? ui.scroll : 0; lots.paint();
+  // Si el control que tenía el foco ya no existe, se sigue desde la página nueva o desde el juego que se estaba viendo
+  if (moved && [document.body, v].includes(document.activeElement)) (route === 'library' && from === 'game' && $(`.card[data-id="${ui.gameId}"],.card-row[data-id="${ui.gameId}"]`, v) || v).focus({ preventScroll: true });
 }
 function openGame(id) { motion.pick(id); ui.gameId = id; ui.sel.clear(); go('game'); }
 function render() {
-  const was = motion.before();
-  $('#view').classList.toggle('bleed', ui.route === 'game');
-  ({ library, game: gamePage, stats: statsPage, settings: settingsPage })[ui.route]();
+  const was = motion.before(), v = $('#view');
+  v.classList.toggle('bleed', ui.route === 'game');
+  v.setAttribute('aria-label', { game: game(ui.gameId)?.name, stats: tx('Statistics'), settings: tx('Settings') }[ui.route] ?? tx('Library'));
+  lots.clear();
+  keepFocus(v, { library, game: gamePage, stats: statsPage, settings: settingsPage }[ui.route]);
   queueMicrotask(() => motion.after(was)); // cuando ya se ha repuesto el desplazamiento
 }
 
 /* ---------- biblioteca ---------- */
 const hasUpdate = g => g.installed && g.update && g.update !== g.updateSkipped;
 const art = g => g.cover ? `<img class="c" loading="lazy" decoding="async" src="${media(g.cover)}" alt="">` : `<div class="blank">${g.icon ? `<img src="${media(g.icon)}" alt="">` : ''}<span>${esc(g.name)}</span></div>`;
+const picked = g => ui.sel.size ? `aria-pressed="${ui.sel.has(g.id)}"` : '';
 function card(g) {
-  const r = running(g.id);
-  return `<div class="card ${g.installed ? '' : 'off'} ${ui.sel.has(g.id) ? 'sel' : ''}" role="button" tabindex="0" data-id="${g.id}" aria-label="${esc(g.name)}">
+  const r = running(g.id), s = (r ? tx('Playing now') : g.playtimeSec ? dur(g.playtimeSec) : g.installed ? tx('Not played yet') : tx('Not installed')) + (hasUpdate(g) ? ' · ' + tx('New version') : '');
+  return `<div class="card ${g.installed ? '' : 'off'} ${ui.sel.has(g.id) ? 'sel' : ''}" role="button" tabindex="0" data-id="${g.id}" ${picked(g)} aria-label="${esc(g.name)}, ${s}${g.favorite ? ', ' + tx('Favorite') : ''}">
     <div class="cover">${art(g)}<div class="badge">${g.favorite ? `<i>${ic('heartf')}</i>` : ''}</div>
     <button class="go ${r ? 'live' : ''}" tabindex="-1" data-go aria-label="${r ? tx('Running') : g.installed ? tx('Play {0}', esc(g.name)) : tx('Install {0}', esc(g.name))}">${r ? '<i class="pulse"></i>' : ic(g.installed ? 'play' : 'down')}</button></div>
-    <div class="t">${esc(g.name)}</div><div class="s">${r ? tx('Playing now') : g.playtimeSec ? dur(g.playtimeSec) : g.installed ? tx('Not played yet') : tx('Not installed')}${hasUpdate(g) ? ' · ' + tx('New version') : ''}</div></div>`;
+    <div class="t">${esc(g.name)}</div><div class="s">${s}</div></div>`;
 }
 const rowH = () => { const h = (k, t, c = '') => `<button class="${c}" data-sort="${k}">${t}${S.settings.sort === k ? ' ↓' : ''}</button>`; return `<div class="row h"><span></span>${h('name', tx('Name'))}<span>${tx('Store')}</span><span>${tx('Status')}</span>${h('playtimeSec', tx('Time'), 'num')}${h('lastPlayed', tx('Last played'))}${h('sizeBytes', tx('Size'), 'num')}</div>`; };
-const row = g => `<div class="row card-row ${ui.sel.has(g.id) ? 'sel' : ''}" role="button" tabindex="0" data-id="${g.id}">${g.cover || g.icon ? `<img class="th" loading="lazy" src="${media(g.cover || g.icon)}" alt="">` : '<i class="th"></i>'}
+const row = g => `<div class="row card-row ${ui.sel.has(g.id) ? 'sel' : ''}" role="button" tabindex="0" data-id="${g.id}" ${picked(g)}>${g.cover || g.icon ? `<img class="th" loading="lazy" src="${media(g.cover || g.icon)}" alt="">` : '<i class="th"></i>'}
   <b>${esc(g.name)}</b><span>${esc(srcName(g.source))}</span><span>${g.status === 'none' ? (g.installed ? tx('Installed~one') : tx('Not installed')) : STATUS[g.status]}</span><span class="num">${dur(g.playtimeSec)}</span><span>${ago(g.lastPlayed)}</span><span class="num">${size(g.sizeBytes)}</span></div>`;
 function refreshCard(id) { const g = game(id); if (g) $$(`#view [data-id="${id}"].card, #view [data-id="${id}"].card-row`).forEach(c => { const had = c === document.activeElement; const t = document.createElement('template'); t.innerHTML = c.classList.contains('card') ? card(g) : row(g); const n = t.content.firstElementChild; c.replaceWith(n); had && n.focus({ preventScroll: true }); }); }
 
@@ -250,14 +279,14 @@ function feature() {
     <div class="bar glass" data-glass="30" data-blur="5"><button class="btn pri" data-go>${r ? tx('Running') : ic('play') + (g.lastPlayed ? tx('Keep playing') : tx('Play'))}</button><small>${g.lastPlayed ? tx('{0}, {1} in total', ago(g.lastPlayed), dur(g.playtimeSec)) : tx('You haven’t played it yet')}</small></div></div>`;
 }
 function library() {
-  const list = visible(), v = $('#view'), f = ui.f, s = S.settings, showF = plain() && featured();
+  const list = visible(), v = $('#view'), y = v.scrollTop, f = ui.f, s = S.settings, showF = plain() && featured();
   ambient(featured());
   if (!S.games.length) {
     v.innerHTML = `<div class="empty"><img src="logo.png" alt=""><h2>${ui.scanning ? tx('Looking for your games…') : tx('Your Vitrina is empty')}</h2><p>${ui.scanning ? tx('Checking Steam, Epic, GOG, Xbox and the other stores on this PC.') : tx('Vitrina brings together the games from all your stores. You can also drop an executable or a shortcut here.')}</p>
       ${ui.scanning ? '' : `<div><button class="btn pri" data-do="scan">${ic('sync')}${tx('Find games')}</button><button class="btn" data-do="add">${ic('plus')}${tx('Add manually')}</button></div>`}</div>`; return;
   }
   const title = ui.q ? tx('Results') : f.hidden ? tx('Hidden') : f.fav ? tx('Favorites') : f.cat || (f.source ? srcName(f.source) : f.install === 'yes' ? tx('Installed') : tx('All games'));
-  const wrap = l => s.view === 'grid' ? `<div class="grid">${l.map(card).join('')}</div>` : `<div class="list">${rowH()}${l.map(row).join('')}</div>`;
+  const wrap = l => s.view === 'grid' ? lots.add(l, 'grid') : `<div class="list">${rowH()}${lots.add(l, 'list')}</div>`;
   let body;
   if (!list.length) body = `<div class="empty"><h2>${tx('No games here')}</h2><p>${ui.q ? tx('Nothing matches “{0}”.', esc(ui.q)) : f.fav ? tx('Mark a game as a favorite and it will show up in this list.') : tx('No games match these filters.')}</p>${plain() ? '' : '<div><button class="btn" data-do="reset">' + tx('Show all games') + '</button></div>'}</div>`;
   else if (s.group === 'none') body = wrap(list);
@@ -267,6 +296,7 @@ function library() {
   }
   v.innerHTML = `${showF ? '<div id="feature"></div>' : ''}<div class="head"><h2>${esc(title)}</h2><span>${list.length}</span></div>${body}`;
   if (showF) feature();
+  lots.start(y);
 }
 
 const play = async g => { if (running(g.id)) return; if (pending_(g)) return review(g); if (!g.installed) return g.source === 'recomp' ? addRecomp() : act('install', { id: g.id }); if (await act('launch', { id: g.id })) toast(tx('Opening {0}', g.name)); };
@@ -347,10 +377,13 @@ $('#dock').addEventListener('click', async e => {
 });
 
 /* ---------- menús, diálogos, avisos ---------- */
-function closePop() { for (const p of [...$('#pop').children]) motion.leave(p, null, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.96)' }], 110); }
-function popover(at, html) {
-  closePop();
-  const p = document.createElement('div'); p.className = 'menu glass'; p.dataset.glass = 22; p.dataset.blur = 26; p.setAttribute('role', 'menu'); p.innerHTML = html;
+function closePop() { const o = $('#pop').lastChild, had = o?.contains(document.activeElement); dropPop(); if (had) (o._last.isConnected ? o._last : o._key && $(o._key))?.focus({ preventScroll: true }); }
+function dropPop() { for (const p of [...$('#pop').children]) motion.leave(p, null, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.96)' }], 110); }
+function popover(at, html, label) {
+  closePop(); const last = document.activeElement;
+  const p = document.createElement('div'); p.className = 'menu glass'; p.dataset.glass = 22; p.dataset.blur = 26; p.setAttribute('role', label ? 'dialog' : 'menu'); label && p.setAttribute('aria-label', label); p.innerHTML = html;
+  p._last = last; p._key = last === document.body ? '' : keyOf(last);
+  p.addEventListener('keydown', e => { if (e.key !== 'Tab') return; e.preventDefault(); const l = $$('button', p), i = l.indexOf(document.activeElement); l[(i + (e.shiftKey ? -1 : 1) + l.length) % l.length]?.focus(); });
   $('#pop').append(p);
   const r = at instanceof Element ? at.getBoundingClientRect() : { left: at.clientX, bottom: at.clientY - 8, right: at.clientX, top: at.clientY };
   p.style.left = Math.max(10, Math.min(r.left, innerWidth - p.offsetWidth - 10)) + 'px';
@@ -359,7 +392,7 @@ function popover(at, html) {
 }
 function menu(at, items) {
   items = items.filter(Boolean);
-  const p = popover(at, items.map((m, i) => m.hr ? '<hr>' : m.h ? `<h3>${m.h}</h3>` : `<button class="mi ${m.danger ? 'danger' : ''}" role="menuitem" data-i="${i}">${m.i ? ic(m.i) : ''}<span>${esc(m.t)}</span>${m.on ? ic('check') : ''}</button>`).join(''));
+  const p = popover(at, items.map((m, i) => m.hr ? '<hr>' : m.h ? `<h3>${m.h}</h3>` : `<button class="mi ${m.danger ? 'danger' : ''}" role="${m.on != null ? 'menuitemradio' : 'menuitem'}" ${m.on != null ? `aria-checked="${!!m.on}"` : ''} data-i="${i}">${m.i ? ic(m.i) : ''}<span>${esc(m.t)}</span>${m.on ? ic('check') : ''}</button>`).join(''));
   p.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) { closePop(); items[b.dataset.i].f(); } });
   p.addEventListener('keydown', e => { const l = $$('.mi', p), i = l.indexOf(document.activeElement); if (e.key === 'ArrowDown') l[(i + 1) % l.length].focus(); else if (e.key === 'ArrowUp') l[(i - 1 + l.length) % l.length].focus(); else return; e.preventDefault(); });
   $('.mi', p)?.focus({ focusVisible: false });
@@ -421,12 +454,12 @@ addEventListener('keydown', e => {
   }
   const dir = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[e.key];
   if (dir && ui.route === 'library' && !$('#pop').children.length) {
-    const l = $$('.card,.card-row'); if (!l.length) return; e.preventDefault();
-    if (!c) return l[0].focus();
+    lots.paint(); const l = $$('#view .card,#view .card-row'); if (!l.length) return; e.preventDefault();
+    if (!c) return (l.find(x => x.getBoundingClientRect().top > 70) ?? l[0]).focus();
     let i = l.indexOf(c);
     if (dir[0]) i += dir[0];
     else { const r = c.getBoundingClientRect(); const o = l.map((x, k) => [k, x.getBoundingClientRect()]).filter(([, q]) => dir[1] > 0 ? q.top > r.top + 9 : q.top < r.top - 9).sort((a, b) => Math.abs(a[1].top - r.top) - Math.abs(b[1].top - r.top) || Math.abs(a[1].left - r.left) - Math.abs(b[1].left - r.left)); if (!o.length) return; i = o[0][0]; }
-    l[i]?.focus();
+    l[i]?.focus(); lots.paint();
   }
 });
 addEventListener('dragover', e => e.preventDefault());

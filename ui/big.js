@@ -5,7 +5,7 @@
 const big = {
   on: false, tab: 0, i: 0, list: [], bg: 0, src: null,
   tabs() { return [[tx('Recent'), g => g.lastPlayed], [tx('Favorites'), g => g.favorite], [tx('Installed'), g => g.installed], [tx('All'), () => true]].map(([t, f]) => [t, S.games.filter(g => !g.hidden && f(g)).sort((a, b) => t === tx('All') ? cmp(a.name, b.name) : b.lastPlayed - a.lastPlayed || cmp(a.name, b.name))]).filter(([t, l]) => l.length || t === tx('All')); },
-  open() { if (this.on) return; this.on = true; this.src = null; this.tab = this.i = 0; closePop(); call('fullscreen', { on: true }); document.activeElement?.blur(); $('#big').hidden = false; $('#big').innerHTML = '<div class="bgs"><img alt=""><img alt=""></div><div class="sh"></div><div class="hd"><div class="pill glass tabs" data-glass="60"></div><span class="clock"></span></div><div class="info"></div><div class="rowb"><div class="track"></div></div><div class="pill glass hints" data-glass="60"></div>'; this.sig = null; motion.busy(700); this.render();
+  open() { if (this.on) return; this.on = true; this.src = null; this.tab = this.i = 0; closePop(); call('fullscreen', { on: true }); document.activeElement?.blur(); $('#big').hidden = false; $('#big').innerHTML = '<div class="bgs"><img alt=""><img alt=""></div><div class="sh"></div><div class="hd"><div class="pill glass tabs" data-glass="60"></div><span class="clock"></span></div><div class="info" aria-live="polite"></div><div class="rowb"><div class="track"></div></div><div class="pill glass hints" data-glass="60"></div>'; this.sig = null; motion.busy(700); this.render();
     motion.run($('#big'), [{ opacity: 0 }, { opacity: 1 }], 260); motion.rise($('#big .track'), 3, 60, 620); motion.rise($('#big .tabs'), 2, -30, 480); motion.rise($('#big .hints'), 6, 30, 480); },
   close() { this.on = false; motion.busy(400); $('#big').hidden = true; $('#big').innerHTML = ''; call('fullscreen', { on: false }); render(); },
   render() {
@@ -15,15 +15,31 @@ const big = {
     this.i = Math.max(0, Math.min(this.i, this.list.length - 1));
     $('.tabs', el).innerHTML = '<b class="lr" hidden></b>' + T.map(([t], k) => `<button tabindex="-1" class="${k === this.tab ? 'on' : ''}" data-t="${k}">${t}</button>`).join('') + '<b class="lr" hidden></b>';
     const sig = this.tab + this.list.map(g => g.id + g.cover + g.installed).join();
-    if (sig !== this.sig) { this.sig = sig; $('.track', el).innerHTML = this.list.map((g, k) => `<div class="bc ${g.installed ? '' : 'off'}" data-c="${k}">${art(g)}</div>`).join(''); }
+    if (sig !== this.sig) { this.sig = sig; $('.track', el).innerHTML = ''; }
     this.focus();
+  },
+  // Solo existen las carátulas cercanas a la elegida; el hueco de las anteriores es el margen de la primera
+  strip(tr) {
+    const a = Math.max(0, this.i - 18), b = Math.min(this.list.length, this.i + 19), have = new Map([...tr.children].map(c => [+c.dataset.c, c]));
+    for (const [k, c] of have) { c.style.marginLeft = ''; if (k < a || k >= b) c.remove(); }
+    let next = tr.firstChild;
+    for (let k = a; k < b; k++) {
+      if (have.has(k)) { next = have.get(k).nextSibling; continue; }
+      const g = this.list[k], t = document.createElement('template');
+      t.innerHTML = `<div class="bc ${g.installed ? '' : 'off'}" data-c="${k}">${art(g)}</div>`; tr.insertBefore(t.content.firstChild, next);
+    }
+    const c = tr.firstChild, s = c.offsetWidth + parseFloat(getComputedStyle(tr).columnGap);
+    c.style.marginLeft = a * s + 'px';
+    return { s, far: have.size > 0 && !have.has(this.i) };
   },
   focus() {
     const el = $('#big'), g = this.list[this.i], tr = $('.track', el);
     $('.bc.on', el)?.classList.remove('on'); $('.clock', el).textContent = new Date().toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' });
     if (!g) { $('.info', el).innerHTML = '<p>' + tx('There are no games in the library yet.') + '</p>'; return; }
-    const c = tr.children[this.i]; c.classList.add('on');
-    const pad = parseFloat(getComputedStyle(tr).paddingLeft); tr.style.transform = `translateX(${-Math.max(0, Math.min(c.offsetLeft - pad - c.offsetWidth * 1.2, tr.scrollWidth - innerWidth))}px)`;
+    const { s, far } = this.strip(tr), c = $(`[data-c="${this.i}"]`, tr), pad = parseFloat(getComputedStyle(tr).paddingLeft); c.classList.add('on');
+    if (far) tr.style.transition = 'none'; // un salto largo cruzaría un hueco vacío
+    tr.style.transform = `translateX(${-Math.max(0, Math.min(this.i * s - c.offsetWidth * 1.2, this.list.length * s + 2 * pad - innerWidth))}px)`;
+    if (far) { tr.offsetWidth; tr.style.transition = ''; }
     const r = running(g.id);
     const other = this.shown !== g.id; this.shown = g.id;
     $('.info', el).innerHTML = `${g.logo ? `<img class="logo" src="${media(g.logo)}" alt="${esc(g.name)}">` : `<h1>${esc(g.name)}</h1>`}<p>${r ? (r.state === 'running' ? tx('Playing now') : tx('Opening…')) : g.lastPlayed ? tx('{0}, {1} in total', ago(g.lastPlayed), dur(g.playtimeSec)) : g.installed ? tx('Not played yet') : tx('Not installed')}</p>`;

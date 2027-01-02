@@ -25,11 +25,12 @@ button{background:none;border:0;cursor:pointer;text-align:inherit;padding:0}
 button:disabled{opacity:.45;cursor:default}
 :focus{outline:none}
 :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+#view:focus-visible{outline:0}
 h1,h2,h3{font-family:"Segoe UI Variable Display","Segoe UI",sans-serif;font-weight:500;letter-spacing:-.01em;line-height:1.15;text-wrap:balance}
 svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 svg.i.fl{fill:currentColor;stroke:none}
 ::-webkit-scrollbar{width:12px;height:12px}
-::-webkit-scrollbar-thumb{background:var(--hair);border-radius:9px;border:3px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb{background:var(--hair);border-radius:9px;border:3px solid transparent;background-clip:content-box;min-height:52px}
 ::-webkit-scrollbar-thumb:hover{background-color:var(--faint)}
 
 /* fondo */
@@ -114,7 +115,7 @@ svg.i.fl{fill:currentColor;stroke:none}
 
 /* rejilla */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--card),1fr));gap:24px 18px}
-.card{position:relative;display:block;width:100%;content-visibility:auto;contain-intrinsic-size:auto 300px;padding:4px;margin:-4px;border-radius:24px}
+.card{position:relative;display:block;width:100%;contain:layout paint;padding:4px;margin:-4px;border-radius:24px}
 .cover{position:relative;aspect-ratio:2/3;border-radius:20px;overflow:hidden;background:linear-gradient(150deg,#f7f5f3,color-mix(in oklab,var(--accent) 34%,#efeaf0) 45%,#f6e9e0 72%,#e2efee);box-shadow:0 8px 22px var(--shade);transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s}
 .cover img.c{width:100%;height:100%;object-fit:cover;display:block}
 :is(.hero,.feature)>img.bg.soft{filter:blur(26px) saturate(1.15);transform:scale(1.12)}
@@ -137,8 +138,8 @@ svg.i.fl{fill:currentColor;stroke:none}
 
 /* lista */
 .list{border-radius:24px;background:var(--tint);overflow:hidden;box-shadow:inset 0 0 0 1px var(--hair)}
-.row{display:grid;grid-template-columns:44px minmax(150px,1fr) 120px 125px 90px 125px 84px;gap:14px;align-items:center;width:100%;padding:7px 16px;border-top:1px solid var(--hair);color:var(--dim);content-visibility:auto;contain-intrinsic-size:auto 60px}
-.row:first-child{border:0}.row:hover{background:var(--hover)}.row.sel{background:color-mix(in srgb,var(--accent) 24%,transparent)}
+.row{display:grid;grid-template-columns:44px minmax(150px,1fr) 120px 125px 90px 125px 84px;gap:14px;align-items:center;width:100%;padding:7px 16px;border-top:1px solid var(--hair);color:var(--dim);contain:layout paint}
+.row.h{border:0}.row:hover{background:var(--hover)}.row.sel{background:color-mix(in srgb,var(--accent) 24%,transparent)}
 .row b{color:var(--ink);font-weight:600}.row>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row .th{width:34px;height:46px;border-radius:8px;object-fit:cover;background:var(--field)}
 .row.h{font-size:12.5px;padding-block:9px;color:var(--faint)}.row.h:hover{background:none}
@@ -271,3 +272,18 @@ kbd{font:12px "Segoe UI";padding:2px 8px;border-radius:7px;background:var(--fiel
 .shots button{transition:transform .3s cubic-bezier(.2,.8,.2,1)}.shots button:hover{transform:scale(1.025)}
 /* Con una ventana abierta o al cambiar de página, lo de detrás usa un cristal ligero: apenas se nota y deja la gráfica libre para la animación */
 body:is(.moving,:has(.back)) :is(#side,#top .glass,.feature .glass,.hero .glass){backdrop-filter:blur(6px) saturate(1.5)!important}
+/* Alto contraste de Windows: sin cristal, con bordes y con lo elegido marcado por el color de selección del sistema */
+@media(forced-colors:active){
+  #ambient,.glass:before,.glass:after,.mark{display:none}
+  .glass{background:Canvas!important;backdrop-filter:none!important;outline:1px solid CanvasText;outline-offset:-1px}
+  input[type=range]{forced-color-adjust:none;background:Canvas;border:1px solid CanvasText}
+  input[type=range]::-webkit-slider-thumb{background:Highlight;box-shadow:none}
+  :is(.btn,.chip,.in1,select,textarea):not(:focus-visible){outline:1px solid CanvasText;outline-offset:-1px}
+  .menu .mi:focus-visible{outline:2px solid Highlight;outline-offset:-2px}
+  :is(.nav.on,.chip.on,.seg .on,.row.sel),:is(.nav.on,.row.sel) *{forced-color-adjust:none;background:Highlight;color:HighlightText}
+  .card.sel .cover,.sws .on,#big .bc.on{outline:4px solid Highlight;outline-offset:2px}
+  .sw>i,.sws button,.rank i,.days i{forced-color-adjust:none}
+  .sw>i{background:Canvas;box-shadow:inset 0 0 0 2px CanvasText}.sw>i:after{background:CanvasText;box-shadow:none}
+  .sw[aria-checked=true]>i{background:Highlight!important;box-shadow:none}.sw[aria-checked=true]>i:after{background:HighlightText}
+  :is(.rank,.days) i{background:Highlight}
+}

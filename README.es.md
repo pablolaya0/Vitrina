@@ -62,7 +62,7 @@ Las claves opcionales de Steam y SteamGridDB se cifran con tu cuenta de Windows.
 
 ## Beta
 
-- [Notas de la versión 0.10.1](docs/notas/0.10.1.es.md)
+- [Notas de la versión 0.11.0](docs/notas/0.11.0.es.md)
 - [Lista de pruebas](docs/PRUEBAS-BETA.md), para quien quiera ayudar a probarla
 
 ## Licencia

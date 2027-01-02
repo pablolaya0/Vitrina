@@ -23,9 +23,13 @@ static class LauncherTests
         var (s, l, g) = Setup(t, 4);
         await l.Launch(g);
         try { await l.Launch(g); throw new Exception("permitió abrirlo dos veces"); } catch (UserError) { }
+        // Se compara con lo que ha durado de verdad: si se pierde una respuesta, ping tarda más
+        await Until(() => l.Active[0].Pids?.Count > 0);
+        using var p = System.Diagnostics.Process.GetProcessById(l.Active[0].Pids.First()); _ = p.Handle;
+        await p.WaitForExitAsync(); var real = (p.ExitTime - p.StartTime).TotalSeconds;
         await Until(() => l.Active.Count == 0);
         Check.Equal(1, g.LaunchCount); Check.Equal(1, s.Data.Sessions.Count);
-        Check.True(g.PlaytimeSec is >= 3 and <= 5, $"segundos: {g.PlaytimeSec}");
+        Check.True(Math.Abs(g.PlaytimeSec - real) < 1.6, $"segundos: {g.PlaytimeSec}, reales: {real:0.0}");
         Check.Equal(g.PlaytimeSec, s.Data.Sessions[0].Seconds);
     }
 

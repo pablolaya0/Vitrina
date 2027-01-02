@@ -64,6 +64,9 @@ Restoring **replaces** your entire library and settings with the ones in the bac
 
 ## Display and performance
 
+- [ ] With lots of games, scrolling is smooth and nothing freezes when a game opens or closes.
+- [ ] With the keyboard only, you can find a game, filter, open its page and come back to the same place.
+- [ ] With Windows high contrast on, you can see what is selected and which switches are on.
 - [ ] The interface looks right at your Windows scale (100%, 125%, 150%…) and when moving between monitors.
 - [ ] It moves smoothly. If it doesn't, try setting **Glass refraction** to zero in Settings and tell us whether it helps.
 
@@ -75,6 +78,6 @@ Only if your PC doesn't have it yet. **Don't uninstall it to test this:** other 
 
 ## When you finish
 
-- [ ] ★ If you have 0.10.0, update from Vitrina: in **Settings > About Vitrina**, select **Update to 0.10.1**. It closes, installs and opens again with your library intact.
+- [ ] ★ If you have 0.10.1, update from Vitrina: in **Settings > About Vitrina**, select **Update to 0.11.0**. It closes, installs and opens again with your library intact. Vitrina then tells you that it has been updated.
 - [ ] Installing again on top, with Vitrina open, closes it and keeps your library.
 - [ ] When uninstalling, it asks whether you want to delete your data and respects your choice. If you choose **Yes**, your library, notes and play time are deleted.

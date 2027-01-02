@@ -7,7 +7,7 @@
     <Nullable>disable</Nullable>
     <RootNamespace>Vitrina</RootNamespace>
     <AssemblyName>Vitrina</AssemblyName>
-    <Version>0.10.1</Version>
+    <Version>0.11.0</Version>
     <Product>Vitrina</Product>
     <Company>pablolaya_</Company>
     <Copyright>Copyright (C) 2026 pablolaya_. GPL-3.0-only</Copyright>

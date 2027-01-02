@@ -64,6 +64,9 @@ Restaurar **sustituye** toda tu biblioteca y tus ajustes por los de la copia.
 
 ## Pantalla y rendimiento
 
+- [ ] Con muchos juegos, el desplazamiento es fluido y nada se congela al abrir o cerrar un juego.
+- [ ] Solo con el teclado puedes buscar un juego, filtrar, abrir su ficha y volver al mismo sitio.
+- [ ] Con el alto contraste de Windows se ve qué está elegido y qué interruptores están activados.
 - [ ] La interfaz se ve bien con tu escala de Windows (100 %, 125 %, 150 %…) y al pasar de un monitor a otro.
 - [ ] Se mueve con fluidez. Si no, prueba a poner **Refracción del cristal** a cero en Ajustes y cuéntanos si mejora.
 
@@ -75,6 +78,6 @@ Solo si tu equipo todavía no lo tiene. **No lo desinstales para probarlo:** otr
 
 ## Al terminar
 
-- [ ] ★ Si tienes la 0.10.0, actualiza desde Vitrina: en **Ajustes > Acerca de Vitrina**, pulsa **Actualizar a 0.10.1**. Se cierra, se instala y se vuelve a abrir con tu biblioteca intacta.
+- [ ] ★ Si tienes la 0.10.1, actualiza desde Vitrina: en **Ajustes > Acerca de Vitrina**, pulsa **Actualizar a 0.11.0**. Se cierra, se instala y se vuelve a abrir con tu biblioteca intacta. Después, Vitrina avisa de que se ha actualizado.
 - [ ] Instalar otra vez encima, con Vitrina abierta, la cierra y conserva tu biblioteca.
 - [ ] Al desinstalar, pregunta si quieres borrar tus datos y respeta lo que elijas. Si eliges **Sí**, se borran la biblioteca, las notas y el tiempo jugado.

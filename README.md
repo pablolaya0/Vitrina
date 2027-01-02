@@ -64,7 +64,7 @@ The optional Steam and SteamGridDB keys are encrypted with your Windows account.
 
 ## Beta
 
-- [Release notes for 0.10.1](docs/notas/0.10.1.md)
+- [Release notes for 0.11.0](docs/notas/0.11.0.md)
 - [Testing checklist](docs/BETA-TESTING.md), for anyone who wants to help test it
 
 ## License

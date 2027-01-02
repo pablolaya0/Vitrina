@@ -32,11 +32,11 @@ public static partial class Importers
     [
         ("steam", "Steam", Steam),
         ("epic", "Epic Games", o => Task.FromResult(Epic(o))),
-        ("gog", "GOG", _ => Task.FromResult(Gog())),
+        ("gog", "GOG", _ => Task.FromResult(Gog(null))),
         ("xbox", "Xbox", _ => Task.FromResult(Xbox())),
-        ("ubisoft", "Ubisoft Connect", _ => Task.FromResult(Ubisoft())),
-        ("ea", "EA app", _ => Task.FromResult(Ea())),
-        ("battlenet", "Battle.net", _ => Task.FromResult(BattleNet())),
+        ("ubisoft", "Ubisoft Connect", _ => Task.FromResult(Ubisoft(null))),
+        ("ea", "EA app", _ => Task.FromResult(Ea(null))),
+        ("battlenet", "Battle.net", _ => Task.FromResult(BattleNet(null))),
         ("riot", "Riot Games", _ => Task.FromResult(Riot())),
         ("itch", "itch.io", _ => Task.FromResult(Itch())),
         ("recomp", "Recomps", o => Task.FromResult(Recomps.Scan(o.Folders ?? [], o.Recomps))),
@@ -70,8 +70,11 @@ public static partial class Importers
         }
     }
 
-    static IEnumerable<(string name, RegistryKey key)> Uninstall() =>
-        SubKeys(RegistryHive.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall");
+    /// Claves del equipo. Las pruebas pasan en `test` una clave de HKCU que hace de HKLM.
+    static IEnumerable<(string name, RegistryKey key)> Machine(string path, string test) =>
+        test == null ? SubKeys(RegistryHive.LocalMachine, path) : SubKeys(RegistryHive.CurrentUser, test + "\\" + path);
+
+    static IEnumerable<(string name, RegistryKey key)> Uninstall(string test = null) => Machine(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall", test);
 
     static string S(this RegistryKey k, string name) => k.GetValue(name)?.ToString();
 
@@ -407,20 +410,21 @@ public static partial class Importers
     }
 
     // ---------- GOG ----------
-    static List<Found> Gog() => SubKeys(RegistryHive.LocalMachine, @"SOFTWARE\GOG.com\Games")
+    internal static List<Found> Gog(string test) => Machine(@"SOFTWARE\GOG.com\Games", test)
         .Where(k => string.IsNullOrEmpty(k.key.S("dependsOn")))
         .Select(k => new Found
         {
             Source = "gog", Id = k.key.S("gameID") ?? k.name, Name = k.key.S("gameName") ?? k.name,
             Dir = k.key.S("path"), Exe = k.key.S("exe"), Args = k.key.S("launchParam"), WorkDir = k.key.S("workingDir"),
-        }).Where(f => Directory.Exists(f.Dir)).Unique();
+        }).Where(f => Directory.Exists(f.Dir)).Select(f => { if (!File.Exists(f.Exe)) { f.Exe = GuessExe(f.Dir, f.Name); f.Args = f.WorkDir = null; } return f; })
+        .Where(f => f.Exe != null).Unique();
 
     // ---------- Ubisoft ----------
-    static List<Found> Ubisoft()
+    internal static List<Found> Ubisoft(string test)
     {
-        var names = Uninstall().Where(u => u.name.StartsWith("Uplay Install ")).Select(u => (id: u.name[14..], n: u.key.S("DisplayName")))
+        var names = Uninstall(test).Where(u => u.name.StartsWith("Uplay Install ")).Select(u => (id: u.name[14..], n: u.key.S("DisplayName")))
             .GroupBy(x => x.id).ToDictionary(g => g.Key, g => g.First().n);
-        return SubKeys(RegistryHive.LocalMachine, @"SOFTWARE\Ubisoft\Launcher\Installs").Select(k =>
+        return Machine(@"SOFTWARE\Ubisoft\Launcher\Installs", test).Select(k =>
         {
             var dir = k.key.S("InstallDir")?.Replace('/', '\\').TrimEnd('\\');
             return new Found
@@ -432,27 +436,34 @@ public static partial class Importers
     }
 
     // ---------- EA ----------
-    static List<Found> Ea()
+    internal static List<Found> Ea(string test)
     {
         var list = new List<Found>();
-        foreach (var path in new[] { @"SOFTWARE\EA Games", @"SOFTWARE\Electronic Arts" })
-            foreach (var (name, key) in SubKeys(RegistryHive.LocalMachine, path))
+        var dirs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        void Add(string name, string title, string dir)
+        {
+            dir = dir?.Replace('/', '\\').TrimEnd('\\');
+            if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir) || !dirs.Add(dir)) return;
+            var f = new Found { Source = "ea", Id = name, Name = title ?? name, Dir = dir };
+            var xml = Path.Combine(dir, EaManifest);
+            try
             {
-                var dir = key.S("Install Dir")?.TrimEnd('\\');
-                if (dir == null || !Directory.Exists(dir)) continue;
-                var f = new Found { Source = "ea", Id = name, Name = key.S("DisplayName") ?? name, Dir = dir };
-                var xml = Path.Combine(dir, @"__Installer\installerdata.xml");
-                try
-                {
-                    if (File.Exists(xml) && XDocument.Load(xml).Descendants("contentID").FirstOrDefault()?.Value is { Length: > 0 } cid)
-                        f.Uri = "origin2://game/launch?offerIds=" + Uri.EscapeDataString(cid);
-                }
-                catch (Exception ex) { Log.Write("EA: " + ex.Message); }
-                f.Exe = GuessExe(dir, f.Name);
-                if (f.Uri != null || f.Exe != null) list.Add(f);
+                if (File.Exists(xml) && XDocument.Load(xml).Descendants("contentID").FirstOrDefault()?.Value.Trim() is { Length: > 0 } cid)
+                    f.Uri = "origin2://game/launch?offerIds=" + Uri.EscapeDataString(cid);
             }
+            catch (Exception ex) { Log.Write("EA: " + ex.Message); }
+            f.Exe = GuessExe(dir, f.Name);
+            if (f.Uri != null || f.Exe != null) list.Add(f);
+        }
+        // Cada estudio de EA apunta sus juegos en su propia clave
+        foreach (var studio in new[] { "EA Games", "Electronic Arts", "Respawn", "Maxis", "BioWare", "Criterion Games", "EA Sports" })
+            foreach (var (name, key) in Machine(@"SOFTWARE\" + studio, test)) Add(name, key.S("DisplayName"), key.S("Install Dir"));
+        // Y los de cualquier otro se reconocen porque llevan dentro la ficha del instalador de EA
+        foreach (var (name, key) in Uninstall(test))
+            if (key.S("InstallLocation") is { Length: > 0 } dir && dir.IndexOfAny(Path.GetInvalidPathChars()) < 0 && File.Exists(Path.Combine(dir, EaManifest))) Add(name, key.S("DisplayName"), dir);
         return list.Unique();
     }
+    const string EaManifest = @"__Installer\installerdata.xml";
 
     // ---------- Battle.net ----------
     static readonly Dictionary<string, string> Blizz = new()
@@ -462,14 +473,14 @@ public static partial class Importers
         ["auks"] = "AUKS", ["zeus"] = "ZEUS", ["viper"] = "VIPR", ["lazr"] = "LAZR", ["fore"] = "FORE", ["rtro"] = "RTRO", ["w1r"] = "W1R", ["w2r"] = "W2R",
     };
 
-    static List<Found> BattleNet()
+    internal static List<Found> BattleNet(string test)
     {
         string client = null;
         var list = new List<Found>();
-        foreach (var (name, key) in Uninstall())
+        foreach (var (name, key) in Uninstall(test))
         {
             var dir = key.S("InstallLocation");
-            if (string.IsNullOrEmpty(dir)) continue;
+            if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) continue;
             if (name == "Battle.net") { client = Path.Combine(dir, "Battle.net.exe"); continue; }
             var m = Regex.Match(key.S("UninstallString") ?? "", @"--uid=""?([a-z0-9_]+)", RegexOptions.IgnoreCase);
             if (!m.Success || m.Groups[1].Value == "battle.net") continue;
@@ -477,7 +488,8 @@ public static partial class Importers
         }
         foreach (var f in list)
         {
-            if (client != null && File.Exists(client) && Blizz.TryGetValue(f.Id, out var code)) { f.Exe = client; f.Args = $"--exec=\"launch {code}\""; }
+            // Algunos llevan el idioma detrás: diablo3_eses
+            if (client != null && File.Exists(client) && (Blizz.TryGetValue(f.Id, out var code) || Blizz.TryGetValue(Regex.Replace(f.Id, "_[a-z]{4}$", ""), out code))) { f.Exe = client; f.Args = $"--exec=\"launch {code}\""; }
             else f.Exe = GuessExe(f.Dir, f.Name);
         }
         return list.Where(f => f.Exe != null).Unique();

@@ -69,6 +69,13 @@ public static partial class Roms
         return list;
     }
 
+    /// Donde buscar un recomp que Vitrina no conoce, porque nada dice de qué consola es.
+    public static readonly string[] Recompiled =
+    [
+        "Nintendo - Nintendo 64", "Nintendo - Nintendo 3DS", "Nintendo - GameCube", "Nintendo - Wii", "Nintendo - Wii U", "Microsoft - Xbox 360", "Microsoft - Xbox", "Sony - PlayStation 2",
+        "Sony - PlayStation", "Sony - PlayStation 3", "Sega - Dreamcast", "Nintendo - Nintendo DS", "Nintendo - Game Boy Advance", "Nintendo - Super Nintendo Entertainment System", "Sega - Mega Drive - Genesis", "Nintendo - Nintendo Entertainment System",
+    ];
+
     static string Disc(string rom)
     {
         try
@@ -141,13 +148,13 @@ public static partial class Roms
 
         /// El mismo nombre o, si no está, uno más completo que acabe igual («Zelda Twilight Princess»), siempre que no haya dudas ni cambien los números.
         public string Find(string name, string rom = null) => All(name, rom).FirstOrDefault();
-        public List<string> All(string name, string rom = null)
+        public List<string> All(string name, string rom = null, bool exact = false)
         {
             var w = Words(name); var key = string.Concat(w);
             if (key.Length < 2) return [];
             if (!_files.TryGetValue(key, out var l))
             {
-                if (w.Length < 2 || key.Length < 8) return [];
+                if (exact || w.Length < 2 || key.Length < 8) return [];
                 var near = _titles.Where(t => t.words.Length > w.Length && t.words[^1] == w[^1] && Inside(w, t.words)).Take(2).ToList();
                 if (near.Count != 1) return [];
                 l = _files[near[0].key];
@@ -197,12 +204,13 @@ public static partial class Roms
             return _read[system + kind] = await Task.Run(() => new Index(names));
         }
 
-        /// Null si no hay nada suyo en ninguna de sus consolas.
-        public async Task<Art> Find(IEnumerable<string> systems, string name, string rom)
+        /// Null si no hay nada suyo en ninguna de sus consolas. Exact: con la consola sin confirmar, solo vale el nombre completo.
+        public async Task<Art> Find(IEnumerable<string> systems, string name, string rom, bool exact = false)
         {
             foreach (var s in systems)
             {
-                var covers = (await List(s, "Boxarts")).All(name, rom); var known = covers.FirstOrDefault() ?? name;
+                var covers = (await List(s, "Boxarts")).All(name, rom, exact); var known = covers.FirstOrDefault() ?? name;
+                if (exact && covers.Count == 0) continue;
                 List<string> logos = (await List(s, "Logos")).All(known, rom), snaps = (await List(s, "Snaps")).All(known, rom);
                 if (covers.Concat(logos).Concat(snaps).FirstOrDefault() is not { } any) continue;
                 List<string> Url(string kind, List<string> l) => [.. l.Select(f => $"{Site}{Uri.EscapeDataString(s)}/Named_{kind}/{Uri.EscapeDataString(f)}.png")];

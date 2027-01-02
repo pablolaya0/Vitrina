@@ -44,6 +44,15 @@ static class RomTests
         foreach (var n in new[] { "Metal Gear Solid", "Sonic Adventure", "Sonic Battle", "Final Fantasy", "Final Fantasy IX", "Zelda", "Gran Final", "", "¿?" }) Check.Equal(null, x.Find(n), n);
     }
 
+    [Test] static async Task Un_recomp_desconocido_se_busca_por_su_nombre_completo()
+    {
+        using var t = new Temp(); var asked = new List<string>();
+        Task<string> Get(string u) { asked.Add(u); return Task.FromResult(u.Contains("3DS") ? "<a href=\"Legend%20of%20Zelda%2C%20The%20-%20Majora%27s%20Mask%203D%20%28USA%29.png\">x</a>" : "<a href=\"Mario%20Party%20%28USA%29.png\">x</a>"); }
+        var a = await new Roms.Thumbnails(t.Path("c"), Get).Find(Roms.Recompiled, "The Legend of Zelda: Majora's Mask 3D", null, true);
+        Check.Equal("The Legend of Zelda: Majora's Mask 3D", a.Title); Check.Equal(4, asked.Count); // de las demás consolas solo se miran las carátulas
+        Check.Equal(null, await new Roms.Thumbnails(t.Path("c"), Get).Find(Roms.Recompiled, "Zelda Mask 3D", null, true)); // sin saber la consola, nada de parecidos
+    }
+
     [Test] static async Task Las_listas_se_piden_una_vez_al_mes()
     {
         using var t = new Temp(); var asked = 0;

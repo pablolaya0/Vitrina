@@ -67,6 +67,8 @@ public class Game
     public string AutoHero { get; set; }
     public string AutoLogo { get; set; }
     public bool MetaFetched { get; set; }
+    /// Nombre con el que se buscó un recomp: si se queda sin carátula y se le cambia, se busca otra vez.
+    public string Searched { get; set; }
     /// El usuario cambió cómo se lanza: la importación no lo sobrescribe.
     public bool CustomLaunch { get; set; }
     /// Llegó en una copia de seguridad y el usuario no ha aprobado aún lo que ejecuta.

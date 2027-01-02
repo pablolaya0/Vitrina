@@ -144,22 +144,6 @@ public static partial class Recomps
 
     // ---------- ficha del juego original ----------
 
-    /// Los juegos de consola no están en Steam. Wikipedia tiene su carátula y una descripción, y no pide cuenta.
-    public static async Task<Meta> Original(string game)
-    {
-        const string query = "action=query&redirects=1&format=json&formatversion=2&exintro=1&explaintext=1&titles=";
-        using var en = JsonDocument.Parse(await Net.Http.GetStringAsync("https://en.wikipedia.org/w/api.php?prop=pageimages|langlinks|description|extracts&piprop=original&pilicense=any&lllang=es&" + query + Uri.EscapeDataString(game)));
-        var m = ReadArticle(en.RootElement, out var spanish);
-        if (m == null) return null;
-        if (Lang.Current == "es" && spanish != null)
-        {
-            using var es = JsonDocument.Parse(await Net.Http.GetStringAsync("https://es.wikipedia.org/w/api.php?prop=extracts&" + query + Uri.EscapeDataString(spanish)));
-            if (Article(es.RootElement) is { } a && Str(a, "extract") is { Length: > 40 } text) m.Description = Tidy(text);
-        }
-        if (m.Description != null) m.Description += "\n\n" + Lang.T("Source: Wikipedia (CC BY-SA 4.0).");
-        return m;
-    }
-
     /// Quita el título en japonés y su pronunciación, que van entre paréntesis en la primera frase.
     public static string Tidy(string text)
     {

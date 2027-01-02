@@ -56,6 +56,7 @@ Note the controller's brand and model.
 - [ ] In **Settings > Emulators** you can add an emulator and the folder with your games.
 - [ ] The games appear in the library and open with the emulator.
 - [ ] Within seconds the cover, logo and background appear, and then the description. Note the ones left empty or with images from another game, and their file names.
+- [ ] If you give an unknown recomp the original game’s name, its images appear.
 - [ ] Play time is counted.
 
 ## Backups ★

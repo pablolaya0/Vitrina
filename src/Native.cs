@@ -58,6 +58,31 @@ public static class Native
         catch (Exception ex) { Log.Write("Icono: " + ex.Message); return null; }
     }
 
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    struct DISPLAY_DEVICE
+    {
+        public int Size;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Name;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Text;
+        public int Flags;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Id;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Key;
+    }
+    [DllImport("user32", CharSet = CharSet.Unicode)] static extern bool EnumDisplayDevices(string device, int n, ref DISPLAY_DEVICE d, int flags);
+
+    /// Modelos de las tarjetas gráficas.
+    public static List<string> Graphics()
+    {
+        var l = new List<string>();
+        for (int i = 0; i < 32; i++)
+        {
+            var d = new DISPLAY_DEVICE { Size = Marshal.SizeOf<DISPLAY_DEVICE>() };
+            if (!EnumDisplayDevices(null, i, ref d, 0)) break;
+            if (!l.Contains(d.Text)) l.Add(d.Text);
+        }
+        return l;
+    }
+
     // ---------- accesos directos ----------
     static dynamic Shell() => Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
 

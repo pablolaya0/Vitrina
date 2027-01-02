@@ -30,6 +30,16 @@ static class SelfUpdateTests
             Check.True(Find("0.10.0", r) is { Version: "1.0.0", Setup: null });
     }
 
+    [Test] static void Se_sabe_si_la_actualizacion_termino_bien()
+    {
+        using var t = new Temp();
+        Check.Equal(null, SelfUpdate.Outcome(t.Dir, "0.10.1"));
+        SelfUpdate.Expect(t.Dir, "0.11.0"); Check.Equal(("0.11.0", false), SelfUpdate.Outcome(t.Dir, "0.10.1").Value);
+        Check.Equal(null, SelfUpdate.Outcome(t.Dir, "0.10.1")); // solo se dice una vez
+        SelfUpdate.Expect(t.Dir, "0.11.0"); Check.Equal(("0.11.0", true), SelfUpdate.Outcome(t.Dir, "0.11.0").Value);
+        t.Write("actualizando.txt", "roto"); Check.Equal(null, SelfUpdate.Outcome(t.Dir, "0.10.1"));
+    }
+
     [Test] static void Las_consultas_se_respetan()
     {
         // Quien no quiso consultas en internet no las encuentra activadas al actualizar

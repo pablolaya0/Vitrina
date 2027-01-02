@@ -4,7 +4,7 @@
 
 Thanks for testing Vitrina. You don't need to complete the whole list: pick whatever you can test with your setup. The basics take about 15 minutes.
 
-If something doesn't work as described, open a report in the Issues tab. If everything works, that's useful to know too, especially for the items marked with ★.
+If something doesn't work as described, open a report in the Issues tab. In **Settings > About Vitrina**, **Report a problem** prepares the details that help. If everything works, that's useful to know too, especially for the items marked with ★.
 
 ## Before you start
 
@@ -75,5 +75,6 @@ Only if your PC doesn't have it yet. **Don't uninstall it to test this:** other 
 
 ## When you finish
 
+- [ ] ★ If you have 0.10.0, update from Vitrina: in **Settings > About Vitrina**, select **Update to 0.10.1**. It closes, installs and opens again with your library intact.
 - [ ] Installing again on top, with Vitrina open, closes it and keeps your library.
 - [ ] When uninstalling, it asks whether you want to delete your data and respects your choice. If you choose **Yes**, your library, notes and play time are deleted.

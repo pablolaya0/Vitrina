@@ -50,7 +50,7 @@ body:
     attributes:
       label: 'Vitrina version'
       description: 'You can find it in Settings, under About Vitrina.'
-      placeholder: '0.10.0'
+      placeholder: '0.10.1'
     validations:
       required: true
   - type: input

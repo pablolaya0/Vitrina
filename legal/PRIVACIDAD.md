@@ -1,12 +1,12 @@
 # Privacidad de Vitrina
 
-Última actualización: 1 de enero de 2027
+Última actualización: 2 de enero de 2027
 
 Vitrina funciona en tu ordenador. No tiene cuentas, publicidad ni estadísticas de uso, y pablolaya_, responsable del proyecto, no recibe ningún dato tuyo.
 
 ## Qué guarda en tu equipo
 
-En %APPDATA%\Vitrina (o en la carpeta Datos, si usas la versión portátil) se guardan tu biblioteca, tus notas, tus categorías, el tiempo jugado, las imágenes, los ajustes, copias diarias y un registro de errores que puede contener nombres de juegos y rutas de tu equipo. Ese registro no se envía a nadie.
+En %APPDATA%\Vitrina (o en la carpeta Datos, si usas la versión portátil) se guardan tu biblioteca, tus notas, tus categorías, el tiempo jugado, las imágenes, los ajustes, copias diarias y un registro de errores que puede contener nombres de juegos y rutas de tu equipo. Ese registro no se envía a nadie. Si pulsas «Informar de un fallo», en Ajustes, Vitrina te enseña un informe con el final de ese registro, sin los nombres de juegos, las rutas, tu usuario ni tus claves, y con datos básicos de tu equipo: versión de Windows, memoria, gráfica y pantallas. Solo sale de tu equipo si lo copias y lo pegas tú.
 
 Si añades tu clave de la API de Steam o la de SteamGridDB, se guardan cifradas con tu cuenta de Windows y no se incluyen en las copias de seguridad.
 

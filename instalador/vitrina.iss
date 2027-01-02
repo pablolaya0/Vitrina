@@ -85,6 +85,10 @@ const
   ClaveInicio = 'Software\Microsoft\Windows\CurrentVersion\Run';
   ClaveWebView = 'Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
 
+var
+  Programa: String;
+  Terminado: Boolean;
+
 function Reabrir: Boolean;
 begin
   Result := WizardSilent and (ExpandConstant('{param:REABRIR|0}') = '1');
@@ -120,8 +124,22 @@ end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
+  Programa := ExpandConstant('{app}\Vitrina.exe');
   CerrarVitrina;
   Result := '';
+#ifdef Prueba
+  if ExpandConstant('{param:FALLAR|0}') = '1' then Result := 'Fallo de prueba';
+#endif
+end;
+
+{ Si la actualización pedida desde Vitrina no termina, se vuelve a abrir la que había: ella avisa de que no se ha instalado. }
+procedure DeinitializeSetup;
+var
+  Codigo: Integer;
+begin
+  if Terminado or not Reabrir or (Programa = '') or not FileExists(Programa) then Exit;
+  Log('No ha terminado: se vuelve a abrir la versión anterior');
+  Exec(Programa, '', '', SW_SHOWNORMAL, ewNoWait, Codigo);
 end;
 
 procedure InstalarWebView2;
@@ -141,6 +159,7 @@ procedure CurStepChanged(CurStep: TSetupStep);
 var
   Falta: Boolean;
 begin
+  if CurStep = ssDone then Terminado := True;
   if CurStep <> ssPostInstall then Exit;
   Falta := not HayWebView2;
 #ifdef Prueba

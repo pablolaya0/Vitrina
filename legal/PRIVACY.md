@@ -1,12 +1,12 @@
 # Vitrina privacy
 
-Last updated: January 1, 2027
+Last updated: January 2, 2027
 
 Vitrina runs on your computer. It has no accounts, advertising or usage statistics, and pablolaya_, who is responsible for the project, receives no data about you.
 
 ## What it stores on your PC
 
-Your library, notes, categories, play time, images, settings, daily backups and an error log, which may contain game names and paths from your PC, are stored in %APPDATA%\Vitrina (or in the Datos folder if you use the portable version). That log isn't sent to anyone.
+Your library, notes, categories, play time, images, settings, daily backups and an error log, which may contain game names and paths from your PC, are stored in %APPDATA%\Vitrina (or in the Datos folder if you use the portable version). That log isn't sent to anyone. If you select "Report a problem" in Settings, Vitrina shows you a report with the end of that log, without game names, paths, your user name or your keys, and with basic details of your PC: Windows version, memory, graphics card and screens. It only leaves your PC if you copy it and paste it yourself.
 
 If you add your Steam or SteamGridDB API key, it is encrypted with your Windows account and isn't included in backups.
 

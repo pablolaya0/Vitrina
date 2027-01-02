@@ -469,5 +469,17 @@
   "{0}%": "{0} %",
   "{0}, {1} in total": "{0}, {1} en total",
   "{rom} is replaced with the game file.": "{rom} se sustituye por el archivo del juego.",
-  "− and +": "− y +"
+  "− and +": "− y +",
+  "Another program is using the clipboard. Try again.": "Otro programa está usando el portapapeles. Inténtalo otra vez.",
+  "Copy": "Copiar",
+  "Copy and open GitHub": "Copiar y abrir GitHub",
+  "Game names, folders, your Windows user name and your keys are removed. Even so, read it before you share it, because GitHub is public. You can change or delete whatever you want.": "Se quitan los nombres de tus juegos, las carpetas, tu usuario de Windows y tus claves. Aun así, léelo antes de compartirlo, porque GitHub es público. Puedes cambiar o borrar lo que quieras.",
+  "On GitHub you need an account. Describe what happened and paste the report in the last box.": "En GitHub necesitas una cuenta. Cuenta qué ha pasado y pega el informe en el último cuadro.",
+  "Report": "Informe",
+  "Report a problem": "Informar de un fallo",
+  "Report copied.": "Informe copiado.",
+  "Report copied. Paste it on GitHub.": "Informe copiado. Pégalo en GitHub.",
+  "There’s nothing to copy.": "No hay nada que copiar.",
+  "This report helps find the problem. Vitrina doesn’t send it anywhere: you copy it and paste it yourself.": "Este informe ayuda a encontrar el fallo. Vitrina no lo envía a ningún sitio: lo copias y lo pegas tú.",
+  "Vitrina {0} couldn’t be installed. You still have version {1}.": "Vitrina {0} no se ha podido instalar. Sigues con la versión {1}."
 }

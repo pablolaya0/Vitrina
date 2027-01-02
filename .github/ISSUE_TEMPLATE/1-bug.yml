@@ -29,7 +29,7 @@ body:
     attributes:
       label: 'Vitrina version'
       description: 'You can find it in Settings, under About Vitrina.'
-      placeholder: '0.10.0'
+      placeholder: '0.10.1'
     validations:
       required: true
   - type: input
@@ -59,6 +59,6 @@ body:
   - type: textarea
     id: extra
     attributes:
-      label: 'Screenshots or error log'
+      label: 'Report and screenshots'
       description: |
-        Optional. The log is the vitrina.log file, in the folder shown in Settings under Your data. It may contain game names, paths and your Windows user name: check it and paste only the lines that matter.
+        Optional, but it helps a lot. In Vitrina, open Settings, go to About Vitrina and select "Report a problem". Copy the report, read it and paste it here. If Vitrina doesn't open, the log is the vitrina.log file in %APPDATA%\Vitrina: it may contain game names, paths and your Windows user name, so paste only the lines that matter.

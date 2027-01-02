@@ -232,7 +232,7 @@ function settingsPage() {
   <div class="panel"><h2>${tx('Controller')}</h2><div class="f"><span>${tx('Buttons shown')}</span><div class="seg" style="max-width:520px">${[['auto', tx('Automatic')], ...Object.entries(PADS).map(([k, l]) => [k, l.name])].map(([k, n]) => `<button data-pad="${k}" class="${pads.choice === k ? 'on' : ''}" aria-pressed="${pads.choice === k}">${n}</button>`).join('')}</div><small>${tx('On automatic they match the last controller you used. Choose them yourself if your controller poses as another one, as can happen with Steam Input or DS4Windows.')}</small></div><div id="padinfo">${pads.panel()}</div></div>
   <div class="panel"><h2>${tx('Your data')}</h2><p>${tx('Everything is stored in {0}', esc(S.dataDir))}</p><div class="chips"><button class="btn" data-set="export">${tx('Save a backup')}</button><button class="btn" data-set="restore">${tx('Restore a backup')}</button>${S.ignored ? '<button class="btn" data-set="ignored">' + tx('Bring back removed games') + '</button>' : ''}</div></div>
   <div class="panel"><h2>${tx('Shortcuts')}</h2><div class="keys"><kbd>Ctrl F</kbd><span>${tx('Search')}</span><kbd>Ctrl N</kbd><span>${tx('Add a game')}</span><kbd>F5</kbd><span>${tx('Refresh library')}</span><kbd>F11</kbd><span>${tx('Full screen')}</span><kbd>${tx('Ctrl click')}</kbd><span>${tx('Select several games')}</span><kbd data-combo>${pads.combo}</kbd><span>${tx('Full screen from the controller')}</span></div></div>
-  <div class="panel"><h2>${tx('About Vitrina')}</h2><div class="about"><img src="logo.png" alt=""><div><b>Vitrina</b>${tx('Version {0}', esc(S.version))}</div></div>${sw('checkUpdates', updatesOn(), tx('Look for new versions of Vitrina'), tx('Asks GitHub when Vitrina opens. Nothing about you or your games is sent.'))}<div class="chips" style="margin:8px 0 14px">${S.news ? `<button class="btn pri" data-set="selfupdate">${tx('Update to {0}', esc(S.news.version))}</button>` : `<button class="btn" data-set="selfcheck">${tx('Look for updates')}</button>`}<button class="btn" data-set="setup">${tx('Repeat the initial setup')}</button></div><p>Copyright © 2026 pablolaya_.<br>${tx('Free software under the GPL-3.0 license: you can use, study, modify and share it, always under the same license. It comes with no warranty.')}</p><p>${tx('It’s an independent project, not affiliated with Valve or any other store. Trademarks and covers belong to their owners.')}</p><div class="chips">${Object.entries(LEGAL).map(([k, t]) => `<button class="btn" data-legal="${k}">${t}</button>`).join('')}</div></div></div>`;
+  <div class="panel"><h2>${tx('About Vitrina')}</h2><div class="about"><img src="logo.png" alt=""><div><b>Vitrina</b>${tx('Version {0}', esc(S.version))}</div></div>${sw('checkUpdates', updatesOn(), tx('Look for new versions of Vitrina'), tx('Asks GitHub when Vitrina opens. Nothing about you or your games is sent.'))}<div class="chips" style="margin:8px 0 14px">${S.news ? `<button class="btn pri" data-set="selfupdate">${tx('Update to {0}', esc(S.news.version))}</button>` : `<button class="btn" data-set="selfcheck">${tx('Look for updates')}</button>`}<button class="btn" data-set="setup">${tx('Repeat the initial setup')}</button><button class="btn" data-set="report">${tx('Report a problem')}</button></div><p>Copyright © 2026 pablolaya_.<br>${tx('Free software under the GPL-3.0 license: you can use, study, modify and share it, always under the same license. It comes with no warranty.')}</p><p>${tx('It’s an independent project, not affiliated with Valve or any other store. Trademarks and covers belong to their owners.')}</p><div class="chips">${Object.entries(LEGAL).map(([k, t]) => `<button class="btn" data-legal="${k}">${t}</button>`).join('')}</div></div></div>`;
 }
 $('#view').addEventListener('sw', async e => {
   const { k, on } = e.detail;
@@ -258,6 +258,7 @@ $('#view').addEventListener('click', async e => {
   if (d.set === 'delgrid') { await act('setGridKey', { key: '' }); S.gridKeySet = false; keepScroll(render); }
   if (d.set === 'selfupdate') updateSelf();
   if (d.set === 'setup') setup.open();
+  if (d.set === 'report') report();
   if (d.set === 'selfcheck') { const r = await act('selfCheck'); if (r === true) toast(tx('You already have the latest version.')); else if (r) updateSelf(); }
   if (d.set === 'getgrid') act('openWeb', { url: 'https://www.steamgriddb.com/profile/preferences/api' });
   if (d.set === 'export') { const f = await act('export'); if (typeof f === 'string') toast(tx('Backup saved to {0}', f)); }
@@ -328,6 +329,18 @@ function updateSelf() {
     },
   });
   $('[data-news]', d.el).onclick = () => act('openWeb', { url: n.page });
+}
+/* Vitrina no envía el informe: se enseña entero, se puede cambiar y lo pega el usuario */
+async function report() {
+  const r = await act('report'); if (!r?.text) return;
+  const copy = async () => await act('reportCopy', { text: $('[name=report]', d.el).value }) !== null;
+  const d = dialog({
+    title: tx('Report a problem'), w: 720, okText: tx('Copy and open GitHub'), cancel: tx('Close'),
+    extra: `<button type="button" class="btn" data-copy style="margin-right:auto">${tx('Copy')}</button>`,
+    body: `<p>${tx('This report helps find the problem. Vitrina doesn’t send it anywhere: you copy it and paste it yourself.')}</p><p style="color:var(--dim);margin:10px 0 14px">${tx('Game names, folders, your Windows user name and your keys are removed. Even so, read it before you share it, because GitHub is public. You can change or delete whatever you want.')}</p><textarea name="report" class="report" spellcheck="false" aria-label="${tx('Report')}">${esc(r.text)}</textarea><p style="color:var(--dim);margin-top:12px">${tx('On GitHub you need an account. Describe what happened and paste the report in the last box.')}</p>`,
+    async ok() { if (!await copy()) return false; act('openWeb', { url: r.url }); toast(tx('Report copied. Paste it on GitHub.')); },
+  });
+  $('[data-copy]', d.el).onclick = async () => { if (await copy()) toast(tx('Report copied.')); };
 }
 let selfBar = null;
 function selfProgress({ done, total }) {

@@ -50,7 +50,7 @@ body:
     attributes:
       label: 'Versión de Vitrina'
       description: 'Está en Ajustes, en el apartado Acerca de Vitrina.'
-      placeholder: '0.10.0'
+      placeholder: '0.10.1'
     validations:
       required: true
   - type: input

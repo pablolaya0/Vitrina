@@ -36,6 +36,7 @@ Code comments are in Spanish.
 | `src/FreeArt.cs` | Logos and screenshots from Wikimedia Commons and Libretro, no key needed |
 | `src/Updater.cs` | Recomp installs and updates from GitHub, save copies and rollback |
 | `src/SelfUpdate.cs` | New-version notice for Vitrina and its own update |
+| `src/Report.cs` | Problem report without personal data, to copy and paste |
 | `src/Launcher.cs` | Launching and play time, by watching the processes in the game's folder |
 | `src/Metadata.cs` | Details and images from Steam's public store |
 | `src/Library.cs` | Library rules: merging with stores and items pending review |
@@ -63,7 +64,7 @@ The optional Steam and SteamGridDB keys are encrypted with your Windows account.
 
 ## Beta
 
-- [Release notes for 0.10.0](docs/notas/0.10.0.md)
+- [Release notes for 0.10.1](docs/notas/0.10.1.md)
 - [Testing checklist](docs/BETA-TESTING.md), for anyone who wants to help test it
 
 ## License

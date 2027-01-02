@@ -195,7 +195,7 @@ button.chip:hover{background:var(--hover)}.chip.on{background:var(--ink);color:v
 .in1,select,textarea{width:100%;background:var(--field);border:0;box-shadow:inset 0 0 0 1px var(--hair);border-radius:14px;padding:9px 13px;outline:0;user-select:text}
 .in1:focus,select:focus,textarea:focus{box-shadow:inset 0 0 0 2px var(--focus)}
 option{background:var(--base);color:var(--ink)}
-textarea{resize:vertical;min-height:88px}
+textarea{resize:vertical;min-height:88px}textarea.report{height:min(300px,34vh);font:12.5px/1.55 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}.with{display:flex;gap:8px}.with .btn{flex:none}
 .sw{display:flex;align-items:center;gap:16px;padding:11px 0;width:100%}.sw>div{flex:1}.sw small{display:block;color:var(--dim);font-size:13px}
 .sw>i{width:46px;height:28px;border-radius:14px;background:var(--field);box-shadow:inset 0 0 0 1px var(--hair);position:relative;flex:none;transition:.2s}

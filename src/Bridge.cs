@@ -20,6 +20,7 @@ public class Bridge
     readonly HashSet<string> _freeTried = [];
     SelfUpdate.News _news;
     CancellationTokenSource _selfStop;
+    (string version, bool ok)? _updated;
     bool _watching;
     bool _ready, _scanning, _metaRunning, _checking;
     readonly Queue<string> _metaQueue = new();
@@ -29,6 +30,8 @@ public class Bridge
         _store = store;
         _form = form;
         Launcher = new Launcher(store);
+        _updated = SelfUpdate.Outcome(store.Dir, SelfUpdate.Current);
+        if (_updated is { } u) Log.Write($"Vitrina: la actualización a {u.version} {(u.ok ? "ha terminado bien" : "no se ha instalado")}");
         Launcher.Busy = g => _updating?.id == g.Id;
         Launcher.Changed += () => Emit("running", Launcher.Active);
         Launcher.Started += g =>
@@ -98,6 +101,8 @@ public class Bridge
             case "selfCheck": await CheckSelf(); return News();
             case "selfUpdate": await UpdateSelf(); return null;
             case "selfCancel": _selfStop?.Cancel(); return null;
+            case "report": return new { text = Report.Build(_store.Data, _store.Settings, Computer(), _store.Dir, _updated is { ok: false }), url = Report.Form(SelfUpdate.Current, Environment.OSVersion.Version) };
+            case "reportCopy": CopyReport(Str(a, "text")); return null;
             case "setSteamKey": _store.SteamKey = Str(a, "key"); _store.Save(); return _store.SteamKey != null;
             case "setGridKey": return await SetGridKey(Str(a, "key")?.Trim());
             case "setAutostart": Native.Autostart = Bool(a, "on"); return Native.Autostart;
@@ -214,12 +219,29 @@ public class Bridge
 
     object State(bool scanning = false) => new
     {
-        version = SelfUpdate.Current, news = News(),
+        version = SelfUpdate.Current, news = News(), updated = _updated is { } u ? new { u.version, u.ok } : null,
         settings = _store.Settings, games = _store.Data.Games, sessions = _store.Data.Sessions, emulators = _store.Data.Emulators,
         sources = Importers.All.Select(s => new { s.id, s.name }), running = Launcher.Active, ignored = _store.Data.Ignored.Count,
         systemLanguage = Lang.System, scanning = scanning || _scanning, steamKeySet = _store.SteamKey != null, gridKeySet = _store.GridKey != null, autostart = Native.Autostart, dataDir = _store.Dir,
         maximized = _form.WindowState == FormWindowState.Maximized, fullscreen = _form.Fullscreen,
     };
+
+    // ---------- informe de fallos ----------
+
+    IEnumerable<string> Computer()
+    {
+        yield return $"Vitrina {SelfUpdate.Current} ({(SelfUpdate.Installed ? "installed" : "portable")}), language {Lang.Current}";
+        yield return $"{Report.Windows(Environment.OSVersion.Version)}, {System.Runtime.InteropServices.RuntimeInformation.OSArchitecture}, WebView2 {_form.Web.Environment.BrowserVersionString}";
+        yield return $"{Environment.ProcessorCount} threads, {GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / 1073741824.0:0} GB of memory, {string.Join(" + ", Native.Graphics())}";
+        yield return $"Screens: {string.Join(", ", Screen.AllScreens.Select(s => $"{s.Bounds.Width}x{s.Bounds.Height}"))}, scale {_form.DeviceDpi * 100 / 96} %";
+    }
+
+    static void CopyReport(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) throw new UserError(Lang.T("There’s nothing to copy."));
+        try { Clipboard.SetText(text.Length > Report.MaxText ? text[..Report.MaxText] : text); }
+        catch (System.Runtime.InteropServices.ExternalException) { throw new UserError(Lang.T("Another program is using the clipboard. Try again.")); }
+    }
 
     // ---------- versión nueva de Vitrina ----------
 
@@ -260,7 +282,9 @@ public class Bridge
             stop.Token.ThrowIfCancellationRequested();
             _store.Flush();
             Log.Write($"Vitrina: de {SelfUpdate.Current} a {_news.Version}");
-            SelfUpdate.Run(file);
+            SelfUpdate.Expect(_store.Dir, _news.Version);
+            try { SelfUpdate.Run(file, _store.Dir); }
+            catch { SelfUpdate.Outcome(_store.Dir, SelfUpdate.Current); throw; } // no ha llegado a empezar
             _form.Quit();
         }
         catch (OperationCanceledException) when (stop.IsCancellationRequested) { }

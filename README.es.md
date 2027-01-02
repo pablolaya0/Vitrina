@@ -34,6 +34,7 @@ No cubren la interfaz ni las tiendas que se leen del registro de Windows: GOG, U
 | `src/FreeArt.cs` | Logotipos y capturas de Wikimedia Commons y Libretro, sin clave |
 | `src/Updater.cs` | Instalación y actualización de recomps desde GitHub, copia de partidas y vuelta atrás |
 | `src/SelfUpdate.cs` | Aviso de versiones nuevas de Vitrina y su actualización |
+| `src/Report.cs` | Informe de fallos sin datos personales, para copiarlo y pegarlo |
 | `src/Launcher.cs` | Lanzamiento y tiempo jugado, observando los procesos de la carpeta del juego |
 | `src/Metadata.cs` | Fichas e imágenes desde la tienda pública de Steam |
 | `src/Library.cs` | Reglas de la biblioteca: fusión con las tiendas y elementos pendientes de revisión |
@@ -61,7 +62,7 @@ Las claves opcionales de Steam y SteamGridDB se cifran con tu cuenta de Windows.
 
 ## Beta
 
-- [Notas de la versión 0.10.0](docs/notas/0.10.0.es.md)
+- [Notas de la versión 0.10.1](docs/notas/0.10.1.es.md)
 - [Lista de pruebas](docs/PRUEBAS-BETA.md), para quien quiera ayudar a probarla
 
 ## Licencia

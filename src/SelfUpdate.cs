@@ -73,10 +73,29 @@ public static partial class SelfUpdate
         return path;
     }
 
-    /// El instalador enseña su progreso, cierra Vitrina si sigue abierta y la vuelve a abrir al acabar.
-    public static void Run(string setup)
+    public const string LogName = "instalar.log";
+    static string Mark(string data) => Path.Combine(data, "actualizando.txt");
+
+    /// Deja apuntado a qué versión se va, para saber al volver si ha salido bien.
+    public static void Expect(string data, string version) => File.WriteAllText(Mark(data), version);
+
+    /// Cómo terminó la última actualización. Null si no había ninguna a medias; solo se responde una vez.
+    public static (string version, bool ok)? Outcome(string data, string current)
     {
-        using var p = Process.Start(new ProcessStartInfo(setup, "/SILENT /SUPPRESSMSGBOXES /NORESTART /REABRIR=1") { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(setup) });
+        try
+        {
+            if (!File.Exists(Mark(data))) return null;
+            var t = File.ReadAllText(Mark(data)).Trim();
+            File.Delete(Mark(data));
+            return Version.TryParse(t, out var v) ? (v.ToString(), Version.Parse(current) >= v) : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    /// El instalador enseña su progreso, cierra Vitrina si sigue abierta y la vuelve a abrir al acabar, también si falla.
+    public static void Run(string setup, string data)
+    {
+        using var p = Process.Start(new ProcessStartInfo(setup, $"/SILENT /SUPPRESSMSGBOXES /NORESTART /REABRIR=1 /LOG=\"{Path.Combine(data, LogName)}\"") { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(setup) });
     }
 
     /// Quita el instalador de la vez anterior.

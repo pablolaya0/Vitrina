@@ -29,7 +29,7 @@ body:
     attributes:
       label: 'Versión de Vitrina'
       description: 'Está en Ajustes, en el apartado Acerca de Vitrina.'
-      placeholder: '0.10.0'
+      placeholder: '0.10.1'
     validations:
       required: true
   - type: input
@@ -59,6 +59,6 @@ body:
   - type: textarea
     id: extra
     attributes:
-      label: 'Capturas o registro de errores'
+      label: 'Informe y capturas'
       description: |
-        Opcional. El registro es el archivo vitrina.log, en la carpeta que indica Ajustes, en Tus datos. Puede contener nombres de juegos, rutas y tu nombre de usuario de Windows: revísalo y pega solo las líneas necesarias.
+        Opcional, pero ayuda mucho. En Vitrina, abre Ajustes, ve a Acerca de Vitrina y pulsa «Informar de un fallo». Copia el informe, léelo y pégalo aquí. Si Vitrina no se abre, el registro es el archivo vitrina.log, en %APPDATA%\Vitrina: puede contener nombres de juegos, rutas y tu usuario de Windows, así que pega solo las líneas necesarias.

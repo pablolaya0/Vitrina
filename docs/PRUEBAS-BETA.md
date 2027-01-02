@@ -4,7 +4,7 @@
 
 Gracias por probar Vitrina. No hace falta completar la lista: elige lo que puedas probar con tu equipo. Lo básico lleva unos 15 minutos.
 
-Si algo no va como se describe, abre un informe en la pestaña Issues. Si todo va bien, también nos sirve saberlo, sobre todo en las tiendas marcadas con ★.
+Si algo no va como se describe, abre un informe en la pestaña Issues. En **Ajustes > Acerca de Vitrina**, **Informar de un fallo** te prepara los datos que hacen falta. Si todo va bien, también nos sirve saberlo, sobre todo en las tiendas marcadas con ★.
 
 ## Antes de empezar
 
@@ -75,5 +75,6 @@ Solo si tu equipo todavía no lo tiene. **No lo desinstales para probarlo:** otr
 
 ## Al terminar
 
+- [ ] ★ Si tienes la 0.10.0, actualiza desde Vitrina: en **Ajustes > Acerca de Vitrina**, pulsa **Actualizar a 0.10.1**. Se cierra, se instala y se vuelve a abrir con tu biblioteca intacta.
 - [ ] Instalar otra vez encima, con Vitrina abierta, la cierra y conserva tu biblioteca.
 - [ ] Al desinstalar, pregunta si quieres borrar tus datos y respeta lo que elijas. Si eliges **Sí**, se borran la biblioteca, las notas y el tiempo jugado.

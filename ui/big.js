@@ -64,6 +64,7 @@ pad();
   S = await call('init'); ui.scanning = S.scanning;
   if (sessionStorage.route) { ui.route = sessionStorage.route; sessionStorage.route = ''; }
   applyLook(); side(); top_(); render(); dock(); Glass.scan();
+  if (S.updated) toast(S.updated.ok ? tx('{0} is now on version {1}.', 'Vitrina', S.version) : tx('Vitrina {0} couldn’t be installed. You still have version {1}.', S.updated.version, S.version));
   if (!S.settings.welcomeDone || sessionStorage.setup) return setup.open();
   if (!S.settings.language) await chooseLanguage();
   if (S.settings.startFullscreen) big.open();
